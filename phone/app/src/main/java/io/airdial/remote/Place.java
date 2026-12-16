@@ -32,7 +32,7 @@ final class Place {
                 a.setLatitude(Double.parseDouble(parts[0]));a.setLongitude(Double.parseDouble(parts[1]));
                 result.add(a);
             }else if(Geocoder.isPresent()){
-                List<Address> found=new Geocoder(owner.getApplicationContext(),Locale.getDefault()).getFromLocationName(query,4);
+                List<Address> found=new Geocoder(owner.getApplicationContext(),Ui.locale()).getFromLocationName(query,4);
                 if(found!=null)result.addAll(found);
             }
         }catch(Exception ignored){}

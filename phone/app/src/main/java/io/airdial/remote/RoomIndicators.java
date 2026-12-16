@@ -14,9 +14,11 @@ import org.json.JSONArray;
 final class RoomIndicators {
     private static final int[] MODES={0,R.drawable.autoonly,R.drawable.snow,R.drawable.dry,R.drawable.sun,R.drawable.fan};
     private static final int[] SWING={0,R.drawable.swingh,R.drawable.swingv,R.drawable.swingboth};
-    private static final String[] AXES={"",Ui.t("Влево-вправо","Left/right"),Ui.t("Вверх-вниз","Up/down"),Ui.t("Обе оси","Both axes")};
+    private static final String[] AXES_RU={"","Влево-вправо","Вверх-вниз","Обе оси"};
+    private static final String[] AXES_EN={"","Left/right","Up/down","Both axes"};
     private static final int[] AC={R.drawable.leaf,R.drawable.shield,R.drawable.quiet,R.drawable.wind,R.drawable.turbo,R.drawable.moon};
-    private static final String[] FEATURES={Ui.t("Экономия","Eco"),Ui.t("Защита от грибка","Anti-mildew"),Ui.t("Тихий режим","Quiet"),Ui.ionizer(),Ui.turbo(),Ui.t("Ночной","Night")};
+    private static final String[] FEATURES_RU={"Экономия","Защита от грибка","Тихий режим","Ионизация","Турбо","Ночной"};
+    private static final String[] FEATURES_EN={"Eco","Anti-mildew","Quiet","Ionizer","Turbo","Night"};
     private final TextView view;
     private final SpannableStringBuilder line=new SpannableStringBuilder();
     private final int side;
@@ -45,9 +47,9 @@ final class RoomIndicators {
         if(mode<=2){
             int icon=mode==1?(damper<0?R.drawable.manual:direction)
                 :damper<0?R.drawable.autoonly:damper==0?R.drawable.autowind:R.drawable.auto;
-            icon(icon,State.MODES[mode]+(damper<0?"":" · "+path),side);
+            icon(icon,State.modeName(mode)+(damper<0?"":" · "+path),side);
         }else{
-            icon(mode==3?R.drawable.moon:R.drawable.turbo,State.MODES[mode],side);
+            icon(mode==3?R.drawable.moon:R.drawable.turbo,State.modeName(mode),side);
             if(damper>=0)icon(direction,path,side);
         }
         firstFeature=true;
@@ -56,13 +58,13 @@ final class RoomIndicators {
         if(row.optInt(11,-1)>1)icon(R.drawable.music,Ui.t("Мелодия","Melody"),side);
     }
     private void split(int mode,int flags){
-        icon(MODES[mode],AcState.MODES[mode],side);
+        icon(MODES[mode],AcState.modeName(mode),side);
         firstFeature=true;
         int axes=flags&3;
         int count=Integer.bitCount(flags>>2)+(axes==0?0:1);
         int size=count<=4?side:Math.round(side*4f/count);
-        if(axes!=0)icon(SWING[axes],AXES[axes],size);
-        for(int i=0;i<AC.length;i++)if((flags&(4<<i))!=0)icon(AC[i],FEATURES[i],size);
+        if(axes!=0)icon(SWING[axes],(Ui.english()?AXES_EN:AXES_RU)[axes],size);
+        for(int i=0;i<AC.length;i++)if((flags&(4<<i))!=0)icon(AC[i],(Ui.english()?FEATURES_EN:FEATURES_RU)[i],size);
     }
     private void icon(int resource,String description,int size){
         Drawable image=view.getContext().getDrawable(resource);

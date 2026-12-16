@@ -125,6 +125,7 @@ public final class MainActivity extends Activity {
     private AppUpdates appUpdates;
     public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        ((AirBalluApp)getApplication()).syncLanguage();
         appUpdates=new AppUpdates(this);
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
             android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::navigateBack);
@@ -354,7 +355,7 @@ public final class MainActivity extends Activity {
             int intake=u.ac()?(a.optInt(4,-1)>0?a.optInt(4)*10:-1000):a.optInt(15,-1000);
             if(intake!=-1000){
                 TextView t=new TextView(this);t.setTextColor(GOLD);t.setTextSize(20);
-                t.setText(String.format(Locale.getDefault(),"%d°",Math.round(intake/10.0)));row.addView(t,-2,-2);
+                t.setText(String.format(Ui.locale(),"%d°",Math.round(intake/10.0)));row.addView(t,-2,-2);
             }
         }
         TextView more=new TextView(this);more.setText("  ›");more.setTextSize(28);more.setTextColor(MUTED);
@@ -486,14 +487,14 @@ public final class MainActivity extends Activity {
         if(service!=Bridge.running)return;
         long now=Recorder.tick();
         List<int[]> log=service.recentAc(u.id,now);
-        java.text.SimpleDateFormat clock=new java.text.SimpleDateFormat("HH:mm",Locale.getDefault());
+        java.text.SimpleDateFormat clock=new java.text.SimpleDateFormat("HH:mm",Ui.locale());
         String[] lines=new String[log.size()];
         for(int i=0;i<log.size();i++){
             int[] r=log.get(i);
             String fan=r[2]<0?"—":r[2]==0?Ui.automatic():Integer.toString(r[2]);
-            String measured=r[3]==Timeline.EMPTY?"—":String.format(Locale.getDefault(),"%.1f°",r[3]/10.0);
+            String measured=r[3]==Timeline.EMPTY?"—":String.format(Ui.locale(),"%.1f°",r[3]/10.0);
             String set=r[4]>0?r[4]+"°":"—";
-            lines[i]=clock.format(new Date((now-r[0])*Timeline.INTERVAL))+"   ·   "+AcState.MODES[r[1]]+
+            lines[i]=clock.format(new Date((now-r[0])*Timeline.INTERVAL))+"   ·   "+AcState.modeName(r[1])+
                 Ui.t("   ·   Датчик ","   ·   Sensor ")+measured+(r[1]==0?"":Ui.t("\nЦель ","\nTarget ")+set+Ui.t("   ·   Обдув ","   ·   Fan ")+fan);
         }
         AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(u.name+Ui.t(" · 24 ч"," · 24 h"));
@@ -793,10 +794,13 @@ public final class MainActivity extends Activity {
     }
     private void outdoor(Bridge b,SharedPreferences readings){
         subHeader(Ui.outdoor());
+        android.content.res.Configuration config=new android.content.res.Configuration();
+        config.setLocale(Ui.locale());
+        Context labels=createConfigurationContext(config);
         button(page,Ui.t("Как читать цвета","Reading colors"),SOFT,this::explainAir);
         LinearLayout cityCard=card();
         CheckBox city=new CheckBox(this);
-        city.setText(R.string.outdoor);city.setTextColor(LIGHT);
+        city.setText(labels.getString(R.string.outdoor));city.setTextColor(LIGHT);
         boolean placed=Outdoor.configured(readings);
         city.setEnabled(placed);city.setChecked(placed&&readings.getBoolean("outdoor",false));
         city.setOnCheckedChangeListener((box,on)->{readings.edit().putBoolean("outdoor",on).apply();locationChanged();});
@@ -806,7 +810,7 @@ public final class MainActivity extends Activity {
         if(placed)button(cityCard,Ui.t("Сбросить адрес","Clear address"),SOFT,()->{Outdoor.reset(readings);locationChanged();});
         text(cityCard,Ui.t("Раз в час ищем уличный датчик в 30 км. Sensor.Community получает границы района. Open-Meteo получает округлённые координаты, если нет измерений.","Once an hour we look for a sensor within 30 km. Sensor.Community receives the area bounds. If readings are missing and model data is enabled, Open-Meteo receives rounded coordinates."),13,MUTED);
         CheckBox model=new CheckBox(this);
-        model.setText(R.string.model);model.setTextColor(LIGHT);
+        model.setText(labels.getString(R.string.model));model.setTextColor(LIGHT);
         model.setChecked(readings.getBoolean("model",true));
         model.setOnCheckedChangeListener((box,on)->{readings.edit().putBoolean("model",on).remove("attempt").remove("sensor").remove("source").apply();locationChanged();});
         cityCard.addView(model,-1,-2);

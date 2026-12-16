@@ -32,7 +32,7 @@ final class Outdoor {
             sensor=id;tick=time;km=distance;fine=(int)Math.round(pm25);coarse=(int)Math.round(pm10);
         }
         String label(){
-            return sensor>0?String.format(Locale.getDefault(),Ui.t("Датчик №%d · %.1f км · Sensor.Community","Sensor #%d · %.1f km · Sensor.Community"),sensor,km):
+            return sensor>0?String.format(Ui.locale(),Ui.t("Датчик №%d · %.1f км · Sensor.Community","Sensor #%d · %.1f km · Sensor.Community"),sensor,km):
                     Ui.t("Нет свежего датчика в 30 км · модель Open-Meteo / CAMS","No recent sensor within 30 km · Open-Meteo / CAMS model");
         }
     }

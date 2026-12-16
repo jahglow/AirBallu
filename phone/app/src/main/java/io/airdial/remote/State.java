@@ -5,7 +5,9 @@ import org.json.*;
 
 /** Only reported values belong here. Unknown values stay at -1. */
 class State {
-    static final String[] MODES={Ui.off(),Ui.t("Ручной","Manual"),Ui.automatic(),Ui.t("Ночь","Night"),Ui.turbo()};
+    private static final String[] MODES_RU={"Выключен","Ручной","Авто","Ночь","Турбо"};
+    private static final String[] MODES_EN={"Off","Manual","Auto","Night","Turbo"};
+    static String modeName(int mode){return (Ui.english()?MODES_EN:MODES_RU)[mode];}
     int mode=-1, speed=-1, target=-1, heater=-1, uvInstalled=-1, co2=-1, pm=-1;
     int intake=-1000; // tenths of a degree
     int recirc=-1, ion=-1, uv=-1, sound=-1, music=-1, night=-1, auto=-1;

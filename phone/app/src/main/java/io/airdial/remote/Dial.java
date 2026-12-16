@@ -30,10 +30,11 @@ final class Dial {
         simulated=service==null && index==-1;
         rooms=owner.rooms();roomGroups=RoomOrder.ids(rooms);
     }
+    static String asset(boolean demo){return (demo?"demo":"dial")+(Ui.english()?"-en":"")+".html";}
     @SuppressLint("SetJavaScriptEnabled")
     void show(){
         try{
-            String file=(simulated?"demo":"dial")+(Ui.english()?"-en":"")+".html";
+            String file=asset(simulated);
             ByteArrayOutputStream data=new ByteArrayOutputStream();
             try(InputStream input=owner.getAssets().open(file)){
                 byte[] buf=new byte[4096];int n;

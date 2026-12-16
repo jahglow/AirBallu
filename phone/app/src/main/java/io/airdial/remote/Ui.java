@@ -5,7 +5,13 @@ import java.util.Locale;
 /** Localize display strings only. Names, device identifiers and stored records are never translated. */
 final class Ui {
     private Ui(){}
-    static boolean english(){return "en".equals(Locale.getDefault().getLanguage());}
+    private static final Locale RUSSIAN=Locale.forLanguageTag("ru");
+    private static volatile Locale display=RUSSIAN;
+    static void useSystemLanguage(Locale primary){
+        display=primary!=null&&"ru".equals(primary.getLanguage())?RUSSIAN:Locale.ENGLISH;
+    }
+    static Locale locale(){return display;}
+    static boolean english(){return display==Locale.ENGLISH;}
     static String t(String ru,String en){return english()?en:ru;}
 
     static String allOnline(){return t("Все устройства передают данные","All devices are sending data");}

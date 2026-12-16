@@ -1,0 +1,4 @@
+<resources>
+    <string name="outdoor">Уличные PM2.5 и PM10</string>
+    <string name="model">Разрешить модель Open-Meteo / CAMS</string>
+</resources>

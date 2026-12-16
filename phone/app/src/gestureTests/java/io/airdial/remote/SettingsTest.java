@@ -97,6 +97,37 @@ public class SettingsTest {
         update.packageName="org.example.other";
         assertFalse(AppUpdates.matches(update,now,"1.0.0"));
     }
+    @Test public void primarySystemLocaleWinsOverJavaDefault(){
+        Locale previous=Locale.getDefault();
+        try{
+            Locale.setDefault(Locale.US);
+            ((AirBalluApp)owner.getApplication()).syncLanguage();
+            assertFalse(Ui.english());
+            assertEquals("dial.html",Dial.asset(false));
+            assertEquals("demo.html",Dial.asset(true));
+            assertEquals("Ночь",State.modeName(3));
+            assertEquals("Холод",AcState.modeName(2));
+            Ui.useSystemLanguage(Locale.FRANCE);
+            assertEquals("dial-en.html",Dial.asset(false));
+            assertEquals("demo-en.html",Dial.asset(true));
+            assertEquals("Night",State.modeName(3));
+            assertEquals("Cool",AcState.modeName(2));
+            Ui.useSystemLanguage(Locale.forLanguageTag("ru-KZ"));
+            assertEquals("Ночь",State.modeName(3));
+        }finally{
+            Locale.setDefault(previous);
+            ((AirBalluApp)owner.getApplication()).syncLanguage();
+        }
+    }
+    @Test @Config(qualifiers="fr-rFR-w412dp-h900dp-xxhdpi")
+    public void nonRussianSystemUsesEnglish(){
+        ReflectionHelpers.<Dial>getField(owner,"dial").close();
+        owner.openSettings();
+        assertNotNull(find(page,"Devices and rooms"));
+        assertEquals("dial-en.html",Dial.asset(false));
+        owner.action("outdoor");
+        assertNotNull(find(page,"Outdoor PM2.5 and PM10"));
+    }
     @Test public void frozenCopySurvivesEditsLogoutAndRelaunch()throws Exception{
         List<Unit> rooms=vault.read();
         assertEquals(8,vault.checkpoint().size());
