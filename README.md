@@ -1,6 +1,7 @@
 <p align="center"><img src="art/launcher.png" width="104" alt="AirBallu hot air balloon and twin gauges"></p>
 <h1 align="center">AirBallu</h1>
-<p align="center">A personal Android controller and Huawei Lite watch companion for Ballu ventilation and air conditioning.</p>
+<p align="center">An unofficial Android controller and Huawei Lite watch companion for Ballu breezers and air conditioners.</p>
+<p align="center"><strong>Provided “as is”, without warranty. Use at your own risk.</strong> · <a href="#disclaimer">Disclaimer</a></p>
 <p align="center"><a href="https://github.com/jahglow/AirBallu/releases/latest">Download the latest APK</a> · <a href="#set-up-the-watch">Watch setup</a> · <a href="#build-and-test">Build and test</a></p>
 
 AirBallu brings a room’s air readings, fan speed and temperature together on one dial. The phone handles Wi-Fi discovery, optional Hommyn cloud access and local history. The watch asks the phone for data while the watch app is open.
@@ -153,10 +154,16 @@ The script pins the repository ID, annotates the tag with the input checksum, pu
 
 Appending `--github` to the recovery command stores `AIRBALLU_SIGNING_P12_B64` and `AIRBALLU_SIGNING_PASSWORD` as encrypted repository Actions secrets. Anyone able to change privileged workflows may be able to access those secrets. Restrict write access, require review of workflow changes and keep the offline backup. GitHub does not offer a way to export saved secrets.
 
-## Scope and credits
+## Disclaimer
 
-AirBallu is an independent personal project. Ballu, Hommyn, Rusklimat and Huawei have no affiliation with or endorsement of this project. Names and logos belong to their respective owners. Review brand, service and dependency terms before redistribution.
+AirBallu is an independent project. Ballu, Hommyn, Rusklimat and Huawei have no affiliation with this project and do not endorse it. All names and logos belong to their respective owners.
 
-Use only devices and accounts you are authorized to control. Air quality readings are informational. Keep the manufacturer’s controls available and supervise automation. Cloud APIs and firmware behavior may change.
+The software, including the Android APK, watch app and automation features, is provided **“as is”**, without any express or implied warranty. Use it at your own risk. To the extent permitted by law, the authors and contributors accept no liability for loss or damage resulting from its use.
+
+Use only devices and accounts you are authorized to control. Air readings are informational. Connections can fail, readings can become stale and commands may arrive late. Supervise automation, keep the manufacturer’s controls available and never rely on AirBallu for safety-critical ventilation or heating.
+
+## Credits
+
+Review brand, service and dependency terms before redistribution.
 
 See [third-party notices](licenses/) for included license texts. The project uses Huawei Wear Engine, Eclipse Paho, Bouncy Castle, work from [ha-syncleo](https://github.com/DeKaN/ha-syncleo) and [ha-rusclimate](https://github.com/he110/ha-rusclimate), and optional data from [Sensor.Community](https://sensor.community/) and [Open-Meteo](https://open-meteo.com/).
