@@ -211,7 +211,7 @@ final class Hub {
                     if(q.optInt("f",0)==1)reply.put("f",c.settings());
                     if(phone)reply.put("info",c.summary());
                     if(phone&&ac)reply.put("roomTemp",c.measured());
-                    if(phone&&!ac&&rows.getJSONArray(0).getInt(2)==4)turbo=c;
+                    if(!ac&&rows.getJSONArray(0).getInt(2)==4)turbo=c;
                 }
             }
             reply.put("r",rows);

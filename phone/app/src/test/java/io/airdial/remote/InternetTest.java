@@ -79,7 +79,7 @@ public class InternetTest {
         c.receive("mode","2",false);assertFalse(c.busy());
         root.close();
     }
-    @Test public void turboTimeUpdatesOnFreshCloudReportAndStaysOffWatch()throws Exception{
+    @Test public void turboTimeReachesBothClientsOnlyForTheSelectedBreezer()throws Exception{
         Hub hub=new Hub(List.of(room(59,1,"Кухня")));
         try{
             Channel c=online(hub.units.get(0),(k,v)->false);
@@ -94,9 +94,14 @@ public class InternetTest {
             c.receive("time","502",false);
             JSONObject unchanged=new JSONObject(hub.phone(req+",\"c\":"+updated.getInt("c")+"}"));
             assertTrue(unchanged.has("n"));
-            assertFalse(new JSONObject(hub.handle(req+"}")).has("turbo"));
+            JSONObject watch=new JSONObject(hub.handle(req+"}"));
+            assertTrue(watch.getInt("turbo")>=501&&watch.getInt("turbo")<=503);
+            assertFalse(watch.has("link"));
+            assertTrue(new JSONObject(hub.handle(req+",\"c\":"+watch.getInt("c")+"}")).has("n"));
+            assertFalse(new JSONObject(hub.handle("{\"v\":1,\"id\":\"8\",\"op\":\"get\",\"l\":1}")).has("turbo"));
             c.receive("mode","1",false);
             assertFalse(new JSONObject(hub.phone(req+"}")).has("turbo"));
+            assertFalse(new JSONObject(hub.handle(req+"}")).has("turbo"));
         }finally{hub.close();}
     }
     @Test public void fieldsAndBounds(){
