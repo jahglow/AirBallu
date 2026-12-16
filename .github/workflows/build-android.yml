@@ -1,0 +1,97 @@
+name: Build Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'phone/**'
+      - 'watch/entry/src/main/js/**'
+      - 'tools/*.cjs'
+      - 'tools/mobile/**'
+      - 'tests/**'
+      - '.github/workflows/build-android.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: airballu-android-main
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository_id == '1499170691' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare the Android SDK and pinned public connector
+        shell: bash
+        run: |
+          set -euo pipefail
+          AIRDIAL_HA_CLOUD="$RUNNER_TEMP/airballu-cloud.py"
+          echo "AIRDIAL_HA_CLOUD=$AIRDIAL_HA_CLOUD" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" || ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]]; then
+            sdkmanager 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
+          fi
+          # Gradle reads two literal client settings. The Python source is never executed.
+          curl -fsSL --retry 3 --max-time 45 --proto '=https' \
+            'https://raw.githubusercontent.com/he110/ha-rusclimate/942fad8706cd860d2ac4b16bdecac4a5de27170f/custom_components/rusclimate/api/cloud.py' \
+            -o "$AIRDIAL_HA_CLOUD"
+          echo "b7b4205d6a8ee257e6c5653a3fd1598daa44839c10c34a6a192199383a2acace  $AIRDIAL_HA_CLOUD" | sha256sum --check
+          test ! -e phone/peer.properties
+
+      - name: Test the watch controller and language selection
+        run: |
+          node tests/watch-i18n.cjs
+          node tests/watch.cjs
+
+      - name: Run Android 16 UI tests
+        working-directory: phone
+        run: |
+          ./gradlew --console=plain -Pandroid.useAndroidX=true -PgestureTests :app:testDebugUnitTest \
+            --tests '*RoomDragTest' --tests '*BackgroundTest' --tests '*SettingsTest'
+
+      - name: Test, lint and assemble the Android release
+        working-directory: phone
+        run: ./gradlew --console=plain :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+
+      - name: Check the package and record its source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir artifact
+          cp phone/app/build/outputs/apk/release/app-release-unsigned.apk artifact/
+          cd artifact
+          apk=app-release-unsigned.apk
+          zipalign -c 4 "$apk"
+          metadata=$(aapt2 dump badging "$apk")
+          [[ $metadata == "package: name='io.airdial.remote.personal' "* ]]
+          if apksigner verify "$apk" >/dev/null 2>&1; then
+            echo "The build job must never sign packages." >&2
+            exit 1
+          fi
+          echo "$GITHUB_SHA" > revision.txt
+          sha256sum "$apk" > SHA256SUMS
+          {
+            echo '### Unsigned Android build for local signing or the release workflow'
+            echo 'This phone-only artifact cannot be installed directly.'
+            echo
+            echo "Revision $GITHUB_SHA"
+            echo
+            cat SHA256SUMS
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AirBallu-unsigned
+          path: artifact/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
