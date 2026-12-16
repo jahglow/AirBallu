@@ -181,6 +181,18 @@ public class RoomDragTest {
         assertTrue(find(page,"Изменить ссылку или комнату").performClick());
         assertTrue(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().isShowing());
     }
+    @Test public void statusOrderMatchesTheWatchAndPhone() throws Exception {
+        byte[] raw=java.nio.file.Files.readAllBytes(new java.io.File("../../tests/indicators.json").toPath());
+        org.json.JSONArray fixtures=new org.json.JSONArray(new String(raw,java.nio.charset.StandardCharsets.UTF_8));
+        TextView line=new TextView(activity);
+        for(int i=0;i<fixtures.length();i++){
+            org.json.JSONObject example=fixtures.getJSONObject(i);
+            org.json.JSONArray row=example.getJSONArray("row");
+            boolean ac=example.getBoolean("ac");
+            RoomIndicators.bind(line,row,ac,ac?row.optInt(7):0);
+            assertEquals(example.getString("spoken"),line.getText().toString().replace('\u00a0',' ').replaceAll(" +"," "));
+        }
+    }
     @Test public void fanShowsReportedSpeedInAutoAndSurvivesReorder(){
         Channel unit=Bridge.running.hub.units.get(0);
         ReflectionHelpers.setField(unit,"ready",true);
@@ -203,7 +215,7 @@ public class RoomDragTest {
         FanSpeedSpan[] spans=line.getSpans(0,line.length(),FanSpeedSpan.class);
         assertEquals(1,spans.length);
         assertEquals(0,line.getSpanStart(spans[0]));
-        assertEquals("Скорость вентилятора 8 из 8",spans[0].getContentDescription());
+        assertEquals("Скорость вентилятора 8 из 9",spans[0].getContentDescription());
         move("A","B");order("BACDE");
         state.mode=0;activity.draw();idle();
         details=(ViewGroup)((ViewGroup)card("A")).getChildAt(1);

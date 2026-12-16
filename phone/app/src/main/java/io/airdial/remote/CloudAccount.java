@@ -60,21 +60,16 @@ final class CloudAccount {
     private void applyNames(List<Unit> rooms,List<HommynClient.Device> preview,boolean room,boolean name){
         if(!room&&!name)return;
         final String access=token;
-        int id=busy();
-        worker.execute(()->{
-            if(id!=generation)return;
-            try{
-                HommynClient.Result result=client.rename(access,rooms,preview,room,name);
-                reply(id,()->{
-                    if(!rooms.equals(owner.rooms())){refresh();return;}
-                    setDevices(result.devices);
-                    model.status=result.summary();
-                    report="AirDial cloud / RENAME / "+result.confirmed+" / "+result.wanted;
-                    if(result.failure!=null){model.error=result.failure.explain();report+=" / "+result.failure.report();}
-                    owner.toast(model.status);owner.redrawAccount();
-                });
-            }catch(HommynClient.Problem p){fail(id,p);}
-            catch(RuntimeException e){fail(id,new HommynClient.Problem(HommynClient.Step.RENAME,0,"CLIENT"));}
+        launch(HommynClient.Step.RENAME,id->{
+            HommynClient.Result result=client.rename(access,rooms,preview,room,name);
+            return ()->{
+                if(!rooms.equals(owner.rooms())){refresh();return;}
+                setDevices(result.devices);
+                model.status=result.summary();
+                report="AirDial cloud / RENAME / "+result.confirmed+" / "+result.wanted;
+                if(result.failure!=null){model.error=result.failure.explain();report+=" / "+result.failure.report();}
+                owner.toast(model.status);owner.redrawAccount();
+            };
         });
     }
     private void setDevices(List<HommynClient.Device> devices){
@@ -128,14 +123,9 @@ final class CloudAccount {
         if(!model.loggedIn||model.busy||!model.linking.isEmpty())return;
         model.methods=true;model.profile=null;
         String access=token;
-        int id=busy();
-        worker.execute(()->{
-            if(id!=generation)return;
-            try{
-                HommynClient.Profile p=client.profile(access);
-                reply(id,()->{model.profile=p;owner.redrawAccount();});
-            }catch(HommynClient.Problem problem){fail(id,problem);}
-            catch(RuntimeException problem){fail(id,new HommynClient.Problem(HommynClient.Step.PROFILE,0,"CLIENT"));}
+        launch(HommynClient.Step.PROFILE,id->{
+            HommynClient.Profile p=client.profile(access);
+            return ()->{model.profile=p;owner.redrawAccount();};
         });
     }
     void prepare(String type){
@@ -153,24 +143,18 @@ final class CloudAccount {
         if(prior!=null&&answer.trim().isEmpty()){owner.toast("Введите код подтверждения");return;}
         String access=token;
         model.destination=contact;
-        int id=busy();
-        worker.execute(()->{
-            if(id!=generation)return;
-            try{
-                if(prior==null){
-                    HommynClient.Auth pending=client.link(contact,access);
-                    reply(id,()->{linkChallenge=pending;model.verifyingLink=true;owner.redrawAccount();});
-                }else{
-                    client.confirmLink(prior,answer.trim(),access);
-                    reply(id,()->{
-                        linkChallenge=null;model.verifyingLink=false;model.linking=model.destination="";
-                        owner.toast("Hommyn принял код. Проверьте контакт в профиле.");
-                        methods();
-                    });
-                }
-            }catch(HommynClient.Problem problem){fail(id,problem);}
-            catch(RuntimeException problem){fail(id,new HommynClient.Problem(prior==null?
-                HommynClient.Step.LINK:HommynClient.Step.LINK_CONFIRM,0,"CLIENT"));}
+        launch(prior==null?HommynClient.Step.LINK:HommynClient.Step.LINK_CONFIRM,id->{
+            if(prior==null){
+                HommynClient.Auth pending=client.link(contact,access);
+                return ()->{linkChallenge=pending;model.verifyingLink=true;owner.redrawAccount();};
+            }else{
+                client.confirmLink(prior,answer.trim(),access);
+                return ()->{
+                    linkChallenge=null;model.verifyingLink=false;model.linking=model.destination="";
+                    owner.toast("Hommyn принял код. Проверьте контакт в профиле.");
+                    methods();
+                };
+            }
         });
     }
     void reset(){
@@ -197,8 +181,18 @@ final class CloudAccount {
     void roomsChanged(){
         if(model.loggedIn){clearList();attempted=false;}
     }
-    private int busy(){
-        attempted=true;model.busy=true;model.error="";model.status="";owner.redrawAccount();return ++generation;
+    // Build the UI callback off the main thread. Only the current request may apply it.
+    private interface Request { Runnable run(int id) throws HommynClient.Problem; }
+    private void launch(HommynClient.Step step,Request request){
+        if(closed||model.busy)return;
+        int id=++generation;
+        attempted=true;model.busy=true;model.error="";model.status="";owner.redrawAccount();
+        worker.execute(()->{
+            if(id!=generation)return;
+            try{reply(id,request.run(id));}
+            catch(HommynClient.Problem p){fail(id,p);}
+            catch(RuntimeException e){fail(id,new HommynClient.Problem(step,0,"CLIENT"));}
+        });
     }
     private void reply(int id,Runnable task){
         owner.runOnUiThread(()->{
@@ -223,18 +217,14 @@ final class CloudAccount {
         if(closed||model.busy||model.loggedIn||model.saved>0&&model.backup<0)return;
         HommynClient.Auth prior=challenge;
         if(prior!=null&&answer.trim().isEmpty()){owner.toast("Заполните поле подтверждения");return;}
-        model.login=login;int id=busy();
-        worker.execute(()->{
-            if(id!=generation)return;
-            try{
-                HommynClient.Auth next=prior==null?client.start(login):prior;
-                // Never send a password as a one-time code or reuse it on a second challenge.
-                if(id==generation&&!Thread.currentThread().isInterrupted()&&(prior!=null||("PASSWORD_VERIFIER".equals(next.challenge)&&!answer.isEmpty())))
-                    next=client.confirm(next,"PASSWORD_VERIFIER".equals(next.challenge)?answer:answer.trim());
-                HommynClient.Auth result=next;
-                reply(id,()->authenticated(result));
-            }catch(HommynClient.Problem problem){fail(id,problem);}
-            catch(RuntimeException problem){fail(id,new HommynClient.Problem(prior==null?HommynClient.Step.START:HommynClient.Step.VERIFY,0,"CLIENT"));}
+        model.login=login;
+        launch(prior==null?HommynClient.Step.START:HommynClient.Step.VERIFY,id->{
+            HommynClient.Auth next=prior==null?client.start(login):prior;
+            // Never send a password as a one-time code or reuse it on a second challenge.
+            if(id==generation&&!Thread.currentThread().isInterrupted()&&(prior!=null||("PASSWORD_VERIFIER".equals(next.challenge)&&!answer.isEmpty())))
+                next=client.confirm(next,"PASSWORD_VERIFIER".equals(next.challenge)?answer:answer.trim());
+            HommynClient.Auth result=next;
+            return ()->authenticated(result);
         });
     }
     private void authenticated(HommynClient.Auth result){
@@ -256,24 +246,19 @@ final class CloudAccount {
         if(closed||model.busy||!model.loggedIn)return;
         final List<Unit> rooms=only?Collections.emptyList():owner.rooms();
         final String access=token;
-        int id=busy();
-        worker.execute(()->{
-            if(id!=generation)return;
-            try{
-                List<Unit> incoming=only?new ArrayList<>():null;
-                List<HommynClient.Device> devices=client.list(access,rooms,incoming);
-                reply(id,()->{
-                    if(!only&&!rooms.equals(owner.rooms())){refresh();return;}
-                    model.serverOnly=only;
-                    serverRooms=only?RoomOrder.arrange(incoming):Collections.emptyList();
-                    model.eligible=serverRooms.size();
-                    setDevices(devices);
-                    report="AirDial cloud v1 / "+BuildConfig.VERSION_NAME+" / LIST OK / total "+devices.size()+
-                        " / matched "+model.matched+" / local "+rooms.size()+" / serverOnly "+only+" / eligible "+model.eligible;
-                    owner.redrawAccount();
-                });
-            }catch(HommynClient.Problem problem){fail(id,problem);}
-            catch(RuntimeException problem){fail(id,new HommynClient.Problem(HommynClient.Step.LIST,0,"CLIENT"));}
+        launch(HommynClient.Step.LIST,id->{
+            List<Unit> incoming=only?new ArrayList<>():null;
+            List<HommynClient.Device> devices=client.list(access,rooms,incoming);
+            return ()->{
+                if(!only&&!rooms.equals(owner.rooms())){refresh();return;}
+                model.serverOnly=only;
+                serverRooms=only?RoomOrder.arrange(incoming):Collections.emptyList();
+                model.eligible=serverRooms.size();
+                setDevices(devices);
+                report="AirDial cloud v1 / "+BuildConfig.VERSION_NAME+" / LIST OK / total "+devices.size()+
+                    " / matched "+model.matched+" / local "+rooms.size()+" / serverOnly "+only+" / eligible "+model.eligible;
+                owner.redrawAccount();
+            };
         });
     }
 }

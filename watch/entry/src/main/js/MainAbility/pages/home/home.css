@@ -54,8 +54,8 @@
 .menu { width:466px; height:319px; }
 .menuRow { width:466px; height:64px; flex-direction:row; justify-content:center; align-items:center; }
 .action { width:344px; height:58px; border-radius:29px; flex-direction:row; align-items:center; }
-.icon { width:32px; height:32px; margin-left:22px; }
-.actionName { width:187px; font-size:21px; margin-left:14px; text-overflow:ellipsis; }
+.icon { width:32px; height:32px; margin-left:13px; }
+.actionName { width:204px; font-size:21px; margin-left:6px; text-overflow:ellipsis; }
 .mark { width:89px; color:#58edd1; text-align:center; font-size:19px; }
 .filterRow { width:344px; height:58px; border-radius:29px; background-color:#151f2c; flex-direction:row; align-items:center; }
 .life { width:231px; margin-left:25px; flex-direction:column; }

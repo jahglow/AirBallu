@@ -48,6 +48,13 @@ public class LoopbackTest {
             udp.send(new DatagramPacket(frame,frame.length));
         }
         void emit(String hex) throws Exception { report(1,n++,Unit.hex(hex)); }
+        void awaitAck(int sequence)throws Exception {
+            // Periodic reads can arrive alongside replies. Wait for this report's ACK.
+            while(true){
+                byte[] frame=receive();
+                if(frame[1]==0&&(frame[0]&255)==(sequence&255))return;
+            }
+        }
         void handshake(Channel channel,int fw,int speed) throws Exception {
             channel.connect((InetSocketAddress)udp.getLocalSocketAddress(),pub,
                 socket->Channel.route(socket,true,false,explicit->{throw new SocketException("bind failed");}));
@@ -95,7 +102,7 @@ public class LoopbackTest {
             assertEquals("",call.get(2,TimeUnit.SECONDS));
             assertEquals(9,c.row().getInt(3));
             assertTrue(c.turboSeconds()>=898);
-            d.emit("0f09");d.emit("0383020000");d.receive();d.receive();
+            d.emit("0f09");d.emit("0383020000");d.awaitAck(d.n-1);
             assertTrue(c.turboSeconds()>=642&&c.turboSeconds()<=643);
             assertEquals("unsupported",c.change("t",10,16));
             CompletableFuture<String> down=CompletableFuture.supplyAsync(()->c.change("s",3,9));

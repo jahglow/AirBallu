@@ -6,7 +6,7 @@ import java.net.URLDecoder;
 import java.io.*;
 
 final class Unit {
-    final String id, name, mac;
+    final String id, name, mac,roomKey;
     static final int AC=20, BREEZER=59;
     final int type;
     final byte[] token;
@@ -16,7 +16,7 @@ final class Unit {
         for(Unit u:list)if(u.type==type)n++;
         return n;
     }
-    boolean conflicts(Unit u){ return type==u.type && name.equalsIgnoreCase(u.name); }
+    boolean conflicts(Unit u){ return type==u.type && roomKey.equals(u.roomKey); }
 
     // Existing encrypted records use an eight-hex-digit ID. Only AC records add a tag.
     void write(DataOutputStream out) throws IOException {
@@ -38,6 +38,7 @@ final class Unit {
         this.type=type;
         this.id = id;
         this.name = name;
+        this.roomKey = RoomOrder.normalize(name);
         this.mac = mac;
         this.token = token;
     }

@@ -22,6 +22,12 @@ ctx.link=vm.runInContext('(function(){'+load('common/link.js').replace('export d
 const page={js:load('pages/home/home.js'),hml:load('pages/home/home.hml')};
 assert.match(page.hml,/on:touchmove="move"/);
 assert.match(page.hml,/swiper class="temps" index="{{tempPage}}"/);
+const indicators=vm.runInContext('(function(){'+page.js.split('export default')[0]+';return indicators})()',ctx);
+for(const sample of require('./indicators.json')){
+  const result=indicators(sample.row,sample.ac);
+  assert.equal(String(result.fan),sample.fan);
+  assert.deepEqual([result.icon,result.direction,...result.extra].filter(Boolean),sample.icons);
+}
 const view=vm.runInContext('(function(){'+page.js.replace('export default','return')+'})()',ctx);
 Object.assign(view,view.data);
 function reply({w=1,id=lastId,e=''}={}) { receiver({message:JSON.stringify({id,v:1,e,w,c:77,u:phone.at(-1).u,r:[row]})}); }
@@ -195,7 +201,7 @@ const wait=n=>new Promise(resolve=>setTimeout(resolve,n));
    assert.equal(phone.at(-1).l,1);assert.equal(phone.at(-1).b,1);both(0);
    for(const [m,s,visible] of [[2,8,true],[2,1,true],[3,2,true],[4,8,true],[0,2,false],[-1,2,false],[2,-1,false]]){
       row[2]=m;row[3]=s;view.refresh();both(0);assert.equal(view.rooms[0].showFan,visible);
-      if(visible)assert.equal(view.rooms[0].fan,s);
+      if(visible)assert.equal(view.rooms[0].fan,m===4?9:s);
       if(m<=0){assert.equal(view.rooms[0].symbol,'');assert.equal(view.rooms[0].extra.length,0);}
    }
    assert.equal(view.both,true);count=phone.length;

@@ -4,7 +4,17 @@ import java.util.*;
 
 /** One room order for the phone, both watch lists and portable copies. No second index to migrate. */
 final class RoomOrder {
-    static String key(Unit u){return u.name.trim().toLowerCase(Locale.ROOT);}
+    static String key(Unit u){return u.roomKey;}
+    static String normalize(String name){return name.trim().toLowerCase(Locale.ROOT);}
+    static String ids(List<Unit> units){
+        org.json.JSONArray result=new org.json.JSONArray();
+        for(List<Unit> group:groups(units)){
+            org.json.JSONArray ids=new org.json.JSONArray();
+            for(Unit u:group)ids.put(u.id);
+            result.put(ids);
+        }
+        return result.toString();
+    }
     static List<List<Unit>> groups(List<Unit> units){
         Map<String,List<Unit>> byRoom=new LinkedHashMap<>();
         for(Unit u:units)byRoom.computeIfAbsent(key(u),k->new ArrayList<>()).add(u);

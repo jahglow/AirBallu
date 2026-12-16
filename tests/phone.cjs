@@ -13,7 +13,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await p.evaluate(()=>{
    const row=window.testRow=['b','Большая детская',1,4,19,691,4,0,1,1,0,0,2,2,1,165];
    window.sent=[];window.enabled=0;window.extra=[44,36,1];
-   window.AirDial={roomIndex:()=>1,closePage:()=>{},request:body=>{
+   window.AirDial={order:()=>JSON.stringify([["c","b"],["a"]]),roomIndex:()=>1,closePage:()=>{},request:body=>{
     const q=JSON.parse(body);
     window.sent.push(q);
     if(q.op==='set'){
@@ -21,7 +21,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
       else row[q.k==='t'?4:q.k==='l'?11:3]=q.x;
     }
     const r={v:1,id:q.id,w:window.enabled,r:[['a','Первая',...row.slice(2)],row]};
-    if(q.l)r.o=[['c','Зал',2,1,24,2,122]];
+    if(q.l)r.o=[['c','Большая детская',2,1,24,2,122]];
     if(q.u){r.u=q.u;r.r=[row];if(q.f===1)r.f=window.extra;r.turbo=window.turbo;}
     if(q.h)r.h=[691,17,4,36,100].map(v=>[v,0,...Array(24).fill(v)].join(',')).concat(1);
     setTimeout(()=>window.onAirReply(JSON.stringify(r)),20);
@@ -134,6 +134,19 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await p.waitForFunction(()=>vm.rooms.length===2&&document.querySelectorAll('.room').length===3);
   assert.equal(await p.locator('.room').count(),3);
   assert.deepEqual(await p.locator('.heading').allTextContents(),['Бризеры','Сплиты']);
+  await p.locator('#grouping').click();
+  assert.deepEqual(await p.locator('.heading').allTextContents(),['Большая детская','Первая']);
+  assert.deepEqual(await p.locator('.room').evaluateAll(nodes=>nodes.map(el=>el.dataset.id)),['b','c','a']);
+  await p.locator('#grouping').click();
+  for(const sample of require('./indicators.json')){
+    const result=await p.evaluate(({row,ac})=>{
+      const container=document.createElement('div');
+      container.innerHTML=card(row,ac);
+      const src=el=>Object.keys(assets).find(k=>assets[k]===el.getAttribute('src')).split('/').pop().split('.')[0];
+      return [container.querySelector('.fan')?.textContent||'',Array.from(container.querySelectorAll('.state>img'),src)];
+    },sample);
+    assert.deepEqual(result,[sample.fan,sample.icons]);
+  }
   const acPage=await browser.newPage({viewport:{width:360,height:670}});
   acPage.on('pageerror',err=>errors.push(err.message));
   await acPage.evaluate(()=>{

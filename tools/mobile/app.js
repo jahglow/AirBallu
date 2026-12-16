@@ -152,17 +152,17 @@ function card(r,ac){
    if(!ac&&r[15]===-1000)r[15]=known[15];
   }else lastShown.set(r[0],r);
  }else if(known)r=known;
- const on=r[2]>0,mode=r[2],speed=!ac&&mode===4?9:r[3],temp=ac?r[4]:Math.round(r[15]/10);
+ const on=r[2]>0,mode=r[2],state=indicators(r,ac),temp=ac?r[4]:Math.round(r[15]/10);
  const show=on&&(ac?temp>0:r[15]!==-1000);
  const desc=!live?(known?'Ранее':'Нет связи'):ac?acModes[mode]:mode===1&&r[7]>=0?flowNames[flow(r)]:modes[mode];
- const extras=[];
- if(on&&ac){for(let i=0;i<acMarks.length;i++)if(r[7]&(4<<i))extras.push(acMarks[i])}
- if(on&&!ac){if(r[9]===1)extras.push('sun');if(r[8]===1)extras.push('wind')}
- const status=on?'<span class="fan">'+(speed>0?speed:ac&&speed===0?'А':'–')+img('fan')+'</span><i></i>':'';
+ const marks=state.extra,compact=marks.length>2||state.direction;
+ const status=on?'<span class="fan">'+state.fan+img('fan')+'</span><i></i>':'';
+ const modeIcon=live&&state.icon?img(state.icon)+(state.direction?img(state.direction):''):'';
+ const label=live&&compact?'':'<span class="flow">'+esc(desc)+'</span>';
  return '<button class="room '+(on&&live?'':'off ')+(ac?'split':'')+'" data-id="'+esc(r[0])+'" data-ac="'+Number(ac)+'">'+
  '<div class="devices"><svg class="product"><use href="#'+(ac?'split':'asp')+'"/></svg><div class="value">'+
  (show?temp+'°<small>'+(ac?'Цель':'Приток')+'</small>':on?'–':'')+'</div></div><div class="name">'+esc(grouped?(ac?'Сплит':'Бризер'):r[1])+'</div>'+
- '<div class="state">'+status+'<span class="flow">'+esc(desc)+'</span>'+extras.slice(0,2).map(img).join('')+'</div></button>';
+ '<div class="state'+(compact?' compact':'')+'" title="'+esc(desc)+'">'+status+modeIcon+label+(live?marks.map(img).join(''):'')+'</div></button>';
 }
 function group(data,ac){
  if(!data.length)return '';
@@ -170,21 +170,31 @@ function group(data,ac){
  return '<div class="sect"><h3 class="heading">'+(ac?'Сплиты':'Бризеры')+'</h3><span>Включено '+running+' из '+data.length+'</span></div><div class="grid">'+data.map(r=>card(r,ac)).join('')+'</div>';
 }
 let grouped=!!window.AirDial?.grouped?.();
-const roomKey=r=>r[1].trim().toLowerCase();
-function groupedRooms(br,ac){
- const rooms=new Map();
- for(const [list,kind] of [[br,false],[ac,true]])for(const item of list){
-  const key=roomKey(item);
-  if(!rooms.has(key))rooms.set(key,{title:item[1],items:[],rank:999});
-  const room=rooms.get(key);
-  room.items.push([item,kind]);
-  const index=orderIds.indexOf(item[0]);
-  if(index>=0)room.rank=Math.min(room.rank,index);
+// Native RoomOrder owns group membership and order. The demo has no Java bridge.
+function roomGroups(br,ac){
+ if(!simulated&&window.AirDial?.order)return JSON.parse(AirDial.order());
+ const groups=new Map();
+ for(const r of br.concat(ac)){
+  if(!groups.has(r[1]))groups.set(r[1],[]);
+  groups.get(r[1]).push(r[0]);
  }
- return [...rooms.values()].sort((a,b)=>a.rank-b.rank).map(room=>
- '<div class="sect"><h3 class="heading">'+esc(room.title)+'</h3></div><div class="grid">'+room.items.map(([r,k])=>card(r,k)).join('')+'</div>').join('');
+ return [...groups.values()];
 }
-let orderIds=[];
+function groupedRooms(br,ac,groups){
+ const rowsById=new Map(),seen=new Set();
+ for(const [list,kind] of [[br,false],[ac,true]])for(const item of list)rowsById.set(item[0],[item,kind]);
+ const render=ids=>{
+  const items=ids.map(id=>rowsById.get(id)).filter(Boolean);
+  if(!items.length)return '';
+  ids.forEach(id=>seen.add(id));
+  const title=items[0][0][1];
+  items.sort((a,b)=>a[1]-b[1]);
+  return '<div class="sect"><h3 class="heading">'+esc(title)+'</h3></div><div class="grid">'+items.map(([r,k])=>card(r,k)).join('')+'</div>';
+ };
+ let result=groups.map(render).join('');
+ for(const id of rowsById.keys())if(!seen.has(id))result+=render([id]);
+ return result;
+}
 function groupingButton(){
  const button=$('#grouping');
  const action=grouped?'Группировать по типу':'Группировать по комнате';
@@ -202,9 +212,9 @@ function renderHome(){
  const allRows=br.concat(air),total=allRows.length,live=allRows.filter(r=>r[2]>=0).length;
  $('#connection').innerHTML='<i class="dot" style="background:'+(live?'var(--ice)':'var(--hot)')+'"></i>'+
  (stopped?'Сохранено · ':simulated?'Демо · ':esc(routeLabel)+' · ')+(total?(stopped?String(total):live+' из '+total+' на связи'):esc(vm.info||'Подключение…'));
- if(grouped&&!simulated&&window.AirDial?.order)orderIds=JSON.parse(AirDial.order());
- const key=JSON.stringify([grouped,br,air,grouped?orderIds:null]);
- if(key!==dataKey){dataKey=key;$('#sections').innerHTML=grouped?groupedRooms(br,air):group(br,false)+group(air,true)}
+ const groups=grouped?roomGroups(br,air):null;
+ const key=JSON.stringify([br,air,groups]);
+ if(key!==dataKey){dataKey=key;$('#sections').innerHTML=grouped?groupedRooms(br,air,groups):group(br,false)+group(air,true)}
  $('.brand').hidden=true;
 }
 $('#sections').onclick=e=>{
@@ -241,14 +251,13 @@ $('#sections').addEventListener('touchend',()=>{
  if(!d.to)return;
  const src=d.b.dataset.id,dst=d.to.dataset.id;
  if(!simulated){AirDial.reorder(src,dst);return}
- const allRows=[...devices,...conditioners],keys=[...new Set(allRows.map(roomKey))];
- const at=id=>keys.indexOf(roomKey(allRows.find(r=>r[0]===id)));
+ const keys=roomGroups(devices,conditioners);
+ const at=id=>keys.findIndex(group=>group.includes(id));
  const i=at(src),j=at(dst);keys.splice(j,0,keys.splice(i,1)[0]);
  for(const [a,flags] of [[devices,supplies],[conditioners,acFlags]]){
-  const entries=a.map((r,i)=>[r,flags[i]]).sort((a,b)=>keys.indexOf(roomKey(a[0]))-keys.indexOf(roomKey(b[0])));
+  const entries=a.map((r,i)=>[r,flags[i]]).sort((a,b)=>at(a[0][0])-at(b[0][0]));
   entries.forEach(([r,f],i)=>{a[i]=r;flags[i]=f});
  }
- orderIds=devices.map(r=>r[0]);
  window.airRefresh();
 });
 $('#sections').ontouchcancel=cleanupDrag;

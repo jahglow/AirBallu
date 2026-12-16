@@ -33,7 +33,10 @@ h1{font-size:clamp(28px,8.35vw,36px)}h2{font-size:clamp(18px,5vw,23px)}h3{font-s
 .value small{display:block;font-size:11px;letter-spacing:0;font-weight:400;color:var(--muted);margin-top:1px}
 .name{font-weight:560;font-size:clamp(14px,3.9vw,18px);overflow-wrap:anywhere}
 .state{margin-top:6px;gap:5px;font-size:13px;color:#bcc9d8;white-space:nowrap;overflow:hidden}
-.state img{width:16px;height:16px;opacity:.85}
+.state img{width:16px;height:16px;opacity:.85;object-fit:contain;min-width:0}
+.state.compact{gap:3px}
+.state .fan,.state i{flex:none}
+@media(max-width:375px){.state{gap:3px}.state>img{width:14px}.state.compact{gap:2px}}
 .state i{width:1px;height:12px;margin:0 2px;background:#ffffff2e}
 .fan{display:flex;align-items:center;color:#fff;font-size:15px;font-weight:600;line-height:18px}
 .fan img{width:17px;height:17px;margin-left:-3px;opacity:.52}

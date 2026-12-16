@@ -21,13 +21,14 @@ final class Dial {
     private final int index;
     private final boolean simulated;
     private final List<Unit> rooms;
+    private volatile String roomGroups;
     private final ExecutorService worker=new ThreadPoolExecutor(1,1,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(4));
     private WebView web;
     private Dialog dialog;
     private volatile boolean closed,paused;
     Dial(MainActivity owner,Bridge service,int index){this.owner=owner;this.service=service;this.index=index;
         simulated=service==null && index==-1;
-        rooms=owner.rooms();
+        rooms=owner.rooms();roomGroups=RoomOrder.ids(rooms);
     }
     @SuppressLint("SetJavaScriptEnabled")
     void show(){
@@ -131,11 +132,7 @@ final class Dial {
         @JavascriptInterface public void setGrouped(boolean value){
             if(!closed)owner.getSharedPreferences("layout",0).edit().putBoolean("byRoom",value).apply();
         }
-        @JavascriptInterface public String order(){
-            JSONArray ids=new JSONArray();
-            for(Unit u:owner.rooms())ids.put(u.id);
-            return ids.toString();
-        }
+        @JavascriptInterface public String order(){return roomGroups;}
         @JavascriptInterface public String initial(){
             Bridge active=service;
             try{return Hub.opening(active==null?null:active.hub,rooms).toString();}
@@ -150,7 +147,7 @@ final class Dial {
         }
         @JavascriptInterface public void reorder(String src,String dst){
             owner.runOnUiThread(()->{
-                if(!closed&&service==Bridge.running){owner.moveRoom(src,dst);refresh();}
+                if(!closed&&service==Bridge.running){owner.moveRoom(src,dst);roomGroups=RoomOrder.ids(owner.rooms());refresh();}
             });
         }
         @JavascriptInterface public void navigate(String action){

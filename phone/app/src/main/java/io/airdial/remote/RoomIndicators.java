@@ -27,7 +27,7 @@ final class RoomIndicators {
     }
 
     static void bind(TextView view,JSONArray row,boolean ac,int flags){
-        int mode=row.optInt(2,-1),speed=row.optInt(3,-1);
+        int mode=row.optInt(2,-1),speed=!ac&&mode==4?9:row.optInt(3,-1);
         if(mode<=0){view.setText(mode==0?"Выключен":"Нет связи");return;}
         RoomIndicators out=new RoomIndicators(view);
         if(speed>=(ac?0:1) && speed<=(ac?3:mode==4?9:8)){
@@ -53,7 +53,7 @@ final class RoomIndicators {
         firstFeature=true;
         if(row.optInt(9)==1)icon(R.drawable.sun,"УФ",side);
         if(row.optInt(8)==1)icon(R.drawable.wind,"Ионизация",side);
-        if(row.optInt(11,-1)>0)icon(R.drawable.music,"Мелодия",side);
+        if(row.optInt(11,-1)>1)icon(R.drawable.music,"Мелодия",side);
     }
     private void split(int mode,int flags){
         icon(MODES[mode],AcState.MODES[mode],side);

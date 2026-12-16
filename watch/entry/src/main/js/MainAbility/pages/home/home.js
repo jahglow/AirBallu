@@ -122,6 +122,27 @@ function options(r) {
 	if (m > 0||r[14]===1) list.push(item(m ? 'Выключить' : 'Включить','power','p',m ? 0 : 1,m ? 1 : 0,false));
 	return list;
 }
+// The Android home screen and the Lite list use the same wire row.
+function indicators(r,ac) {
+	var mode=r[2],speed=r[3],b=r[7],symbols=[],direction='',icon='',j;
+	if (mode<=0) return {fan:'',icon:'',direction:'',extra:symbols};
+	if (ac) {
+		icon=acIcons[mode];
+		if (b&3) symbols.push(['','swingH','swingV','swingBoth'][b&3]);
+		for (j=0;j<acMarks.length;j++) if (b&(4<<j)) symbols.push(acMarks[j]);
+	} else {
+		var air=b ? 'recirc' : 'wind';
+		if (mode===4) speed=9;
+		icon=mode===1 ? (b<0 ? 'manual' : air) :
+			mode===2 ? (b<0 ? 'autoOnly' : b ? 'auto' : 'autoWind') : mode===3 ? 'moon' : 'turbo';
+		if (mode>2&&b>=0) direction=air;
+		if (r[9]===1) symbols.push('sun');
+		if (r[8]===1) symbols.push('wind');
+		if (r[11]>1) symbols.push('music');
+	}
+	return {fan:ac&&speed===0 ? 'А' : speed>0&&speed<=(ac ? 3 : mode===4 ? 9 : 8) ? speed : '–',
+		icon:icon,direction:direction,extra:symbols};
+}
 function caption(r) {
 	if (!r||r[2] < 0) return 'Нет связи';
 	if (!writable) return 'Только чтение';
@@ -277,27 +298,14 @@ export default {
 			this.stopTemps(); this.tempPage = 0; this.screen = 0;
 			var list = [];
 			for (var i = 0; i < rows.length; i++) {
-				var r = rows[i],mode = r[2],run = mode > 0,speed = r[3];
-				var symbol,extra = [],b = r[7],j,direction = '';
-				if (run&&this.ac) {
-					symbol = acIcons[mode];
-					if (b & 3) extra.push(['','swingH','swingV','swingBoth'][b & 3]);
-					for (j = 0; j < acMarks.length; j++) if (b & (4 << j)) extra.push(acMarks[j]);
-				} else if (run) {
-					var air = b ? 'recirc' : 'wind';
-					symbol = mode===1 ? (b < 0 ? 'manual' : air) :
-						mode===2 ? (b < 0 ? 'autoOnly' : b ? 'auto' : 'autoWind') : mode===3 ? 'moon' : 'turbo';
-					if (mode > 2&&b >= 0) direction = art + air + '.png';
-					if (r[9]===1) extra.push('sun');
-					if (r[8]===1) extra.push('wind');
-					if (r[11] > 0) extra.push('music');
-				}
+				var r = rows[i],mode = r[2],run = mode > 0;
+				var state=indicators(r,this.ac),extra=state.extra,j;
 				var size = Math.min(22,Math.floor(113 / (extra.length||1)) - 3) + 'px';
 				for (j = 0; j < extra.length; j++) extra[j] = { src:art + extra[j] + '.png',size:size };
 				var value = this.ac ? (r[4] > 0 ? r[4] + '°' : '–') : (r[15]!==-1000 ? Math.round(r[15] / 10) + '°' : '–');
 				list.push({ name:r[1],size:roomFont(r[1],false),id:r[0],detail: mode < 0 ? 'Нет связи' : (this.ac ? acModes : modes)[mode],
-					active:run,label:!run,showFan:run&&speed >= 0,fan:speed > 0 ? speed : this.ac&&speed===0 ? 'А' : '–',
-					symbol:run ? art + symbol + '.png' : '',direction:direction,showAir:!!direction,
+					active:run,label:!run,showFan:run&&state.fan!=='–',fan:state.fan,
+					symbol:run ? art+state.icon+'.png' : '',direction:state.direction ? art+state.direction+'.png' : '',showAir:!!state.direction,
 					extra:extra,hasExtra:extra.length > 0,
 					opacity:mode===0 ? 0.9 : 1,value:run ? value : '–' });
 			}

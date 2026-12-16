@@ -18,7 +18,7 @@ final class FanSpeedSpan extends ReplacementSpan {
         digit.setTypeface(Typeface.DEFAULT_BOLD);
         digit.setStrokeJoin(Paint.Join.ROUND);
         if(Build.VERSION.SDK_INT>=30)setContentDescription("А".equals(value)?"Автоматический обдув":
-            "Скорость вентилятора "+value+(ac?" из 3":" из 8"));
+            "Скорость вентилятора "+value+(ac?" из 3":" из 9"));
     }
 
     @Override public int getSize(Paint paint,CharSequence text,int start,int end,Paint.FontMetricsInt fm){
