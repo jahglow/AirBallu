@@ -23,7 +23,7 @@ android {
         buildConfigField 'String', 'BROKER_PASS', clientSetting('APP_PASSWORD')
         versionCode 24
         versionName '0.13.0'
-        manifestPlaceholders = [appLabel: peer.containsKey('packageName') ? 'AirDial' : 'AirDial Дом', huaweiId: peer.getProperty('appId', '0')]
+        manifestPlaceholders = [appLabel: 'AirBallu', huaweiId: peer.getProperty('appId', '0')]
         buildConfigField 'String', 'WATCH_PEER', '"' + peer.getProperty('watchPeer','') + '"'
     }
     buildFeatures { buildConfig true }

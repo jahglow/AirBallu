@@ -6,9 +6,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   const errors=[];p.setDefaultTimeout(3000);
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   p.on('request',req=>{if(req.url().startsWith('http'))errors.push('Unexpected request')});
-  await p.setContent(require('node:fs').readFileSync(path.resolve(__dirname,'../AirDial-Android.html'),'utf8'));
+  await p.setContent(require('node:fs').readFileSync(path.resolve(__dirname,'../AirBallu-Android.html'),'utf8'));
   await p.waitForSelector('.room');
-  const save=async name=>{await p.waitForTimeout(140);await p.screenshot({path:'../AirDial-'+name+'.png'})};
+  const save=async name=>{await p.waitForTimeout(140);await p.screenshot({path:'../AirBallu-'+name+'.png'})};
   assert.equal(await p.locator('.room').count(),8);
   await save('Home');
   await p.locator('#grouping').tap();await save('Grouped');
@@ -94,7 +94,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.evaluate(()=>window.scrollTo(0,0));
   await p.waitForFunction(()=>document.querySelector('.legend b').textContent===document.querySelector('.tr .reading').textContent);
   const bottom=await p.locator('#graph').evaluate(n=>n.getBoundingClientRect().bottom);
-  await p.screenshot({path:'../AirDial-LiveChart.png',fullPage:true,clip:{x:0,y:0,width:412,height:Math.ceil(bottom)+18}});
+  await p.screenshot({path:'../AirBallu-LiveChart.png',fullPage:true,clip:{x:0,y:0,width:412,height:Math.ceil(bottom)+18}});
   await p.locator('#detail .back').tap();
   await p.locator('.split').first().tap();await p.waitForSelector('.powerKey');await save('Split');
   await p.evaluate(()=>{conditioners[0][2]=5;conditioners[0][3]=1;window.airRefresh()});

@@ -8,5 +8,5 @@ dependencyResolutionManagement {
         maven { url = uri('https://developer.huawei.com/repo/'); content { includeGroupByRegex 'com\\.huawei.*' } }
     }
 }
-rootProject.name = 'AirDial'
+rootProject.name = 'AirBallu'
 include ':app'

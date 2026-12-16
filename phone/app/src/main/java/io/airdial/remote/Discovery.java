@@ -43,7 +43,7 @@ final class Discovery implements AutoCloseable {
         };
         iface=lp==null?null:lp.getInterfaceName();
         nsd=ctx.getSystemService(NsdManager.class);
-        lock=ctx.getApplicationContext().getSystemService(WifiManager.class).createMulticastLock("AirDial:mdns");
+        lock=ctx.getApplicationContext().getSystemService(WifiManager.class).createMulticastLock("AirBallu:mdns");
         lock.setReferenceCounted(false);
         main.postDelayed(scanTask,cached?1800:500);
     }

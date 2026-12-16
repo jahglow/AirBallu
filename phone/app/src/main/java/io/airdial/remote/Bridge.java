@@ -161,7 +161,7 @@ public final class Bridge extends Service {
     }
     private void holdCpu(long timeout){
         try{
-            cpu=power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"AirDial:sample");
+            cpu=power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"AirBallu:sample");
             cpu.setReferenceCounted(false);
             cpu.acquire(timeout);
         }catch(RuntimeException e){
@@ -289,7 +289,7 @@ public final class Bridge extends Service {
         nm.createNotificationChannel(new NotificationChannel("bridge","Связь с устройствами",NotificationManager.IMPORTANCE_LOW));
         PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
         startForeground(9,new Notification.Builder(this,"bridge").setSmallIcon(R.drawable.air)
-            .setContentTitle("AirDial · сбор показаний").setContentText("Открыть управление устройствами")
+            .setContentTitle("AirBallu · сбор показаний").setContentText("Открыть управление устройствами")
             .setContentIntent(open).setOngoing(true).build());
         cm=getSystemService(ConnectivityManager.class);
         power=getSystemService(PowerManager.class);

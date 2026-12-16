@@ -45,7 +45,7 @@ final class Trace {
         records.addLast(s.toString());
     }
     static synchronized String report(int sdk,int version,int rooms) {
-        StringBuilder s=new StringBuilder("AirDial diagnostics v3\nBuild ").append(version)
+        StringBuilder s=new StringBuilder("AirBallu diagnostics v3\nBuild ").append(version)
             .append(" / Android API ").append(sdk).append(" / saved ").append(rooms)
             .append("\nRoom numbers follow list order. MATCH_PROFILE = room, type, protocol, curve, public-key chars.\n")
             .append("SCAN_END = NSD services, resolved, mDNS services, matches.\n")

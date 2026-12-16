@@ -88,7 +88,7 @@ final class Firmware {
                         .setPositiveButton("Состав",(d,i)->f.fetch(owner.getApplicationContext(),null,owner)).show();
                 });
             }catch(Exception e){notify(owner.getApplicationContext(),"Каталог прошивок недоступен. Повторите позже.");}
-        },"AirDial catalog").start();
+        },"AirBallu catalog").start();
     }
     private static void notify(Context app,String text){
         new android.os.Handler(android.os.Looper.getMainLooper()).post(()->
@@ -100,7 +100,7 @@ final class Firmware {
         String sound=IMAGE121.equals(image.sha256)?
             "\n\nЗвук\nВ программе четыре пути к MP3. В обработчике мелодий значения 0 и 1 останавливают воспроизведение. Самих MP3 в архиве отдельными файлами нет.":"";
         new AlertDialog.Builder(owner).setTitle("Состав · "+version).setMessage(image.describe()+sound+
-            "\n\nАрхив содержит программу ESP32. Установка из AirDial пока недоступна.")
+            "\n\nАрхив содержит программу ESP32. Установка из AirBallu пока недоступна.")
             .setNegativeButton("Закрыть",null).setPositiveButton("Hommyn",(d,i)->owner.openHommyn()).show();
     }
     private void fetch(Context app,Uri dest,MainActivity owner){
@@ -127,6 +127,6 @@ final class Firmware {
                 notify(app,"Архив "+version+" проверен и сохранён");
             }catch(Exception failed){notify(app,owner!=null?"Не удалось подтвердить формат и целостность образа":"Не удалось проверить или сохранить архив");}
             finally{if(http!=null)http.disconnect();if(tmp!=null&&!tmp.delete())tmp.deleteOnExit();}
-        },"AirDial firmware").start();
+        },"AirBallu firmware").start();
     }
 }

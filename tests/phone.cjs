@@ -13,7 +13,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await p.evaluate(()=>{
    const row=window.testRow=['b','Большая детская',1,4,19,691,4,0,1,1,0,0,2,2,1,165];
    window.sent=[];window.enabled=0;window.extra=[44,36,1];
-   window.AirDial={order:()=>JSON.stringify([["c","b"],["a"]]),roomIndex:()=>1,closePage:()=>{},request:body=>{
+   window.AirBallu={order:()=>JSON.stringify([["c","b"],["a"]]),roomIndex:()=>1,closePage:()=>{},request:body=>{
     const q=JSON.parse(body);
     window.sent.push(q);
     if(q.op==='set'){
@@ -152,7 +152,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await acPage.evaluate(()=>{
     window.sent=[];
     const rows=[['c','Зал',2,1,24,2,122],['d','Спальня',4,0,23,4,-1000]];
-    window.AirDial={roomGroup:()=>1,roomIndex:()=>1,request:body=>{
+    window.AirBallu={roomGroup:()=>1,roomIndex:()=>1,request:body=>{
       const q=JSON.parse(body);
       window.sent.push(q);
       if(q.k==='O')rows[1][2]=q.x?rows[1][5]:0;
@@ -180,7 +180,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   assert.deepEqual([last.d,last.k,last.x,last.old],['d','t1',24,23]);
   await acPage.waitForTimeout(2110);
   assert.deepEqual(await acPage.evaluate(()=>sent.filter(q=>q.op==='set').map(q=>q.k)),['O','t1']);
-  await acPage.evaluate(()=>{window.nav=[];AirDial.navigate=k=>nav.push(k);airBack()});
+  await acPage.evaluate(()=>{window.nav=[];AirBallu.navigate=k=>nav.push(k);airBack()});
   assert.deepEqual(await acPage.evaluate(()=>window.nav),['stepBack','close']);
   await acPage.evaluate(()=>vm.back());
   await acPage.waitForSelector('.rooms');assert.match(await acPage.locator('.heading').textContent(),/Сплиты/);assert.equal(await acPage.locator('.rooms .dots').count(),0);
@@ -188,7 +188,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   stopped.on('pageerror',err=>errors.push(err.message));
   await stopped.evaluate(()=>{
     window.events=[];
-    window.AirDial={roomGroup:()=>0,roomIndex:()=>-1,stopped:()=>true,
+    window.AirBallu={roomGroup:()=>0,roomIndex:()=>-1,stopped:()=>true,
       navigate:k=>events.push(k),request:body=>{
         const q=JSON.parse(body);
         events.push(q.op);

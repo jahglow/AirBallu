@@ -297,7 +297,7 @@ public final class MainActivity extends Activity {
     }
     private void google(){
         new AlertDialog.Builder(this).setTitle("Google и Hommyn")
-            .setMessage("Привязка Google доступна в официальном Hommyn. Если вы входили через Google, откройте тот же профиль в Hommyn и привяжите к нему телефон или почту. Вернитесь в AirDial и получите код на этот контакт. Для нового контакта без привязки может создаться отдельный пустой аккаунт.")
+            .setMessage("Привязка Google доступна в официальном Hommyn. Если вы входили через Google, откройте тот же профиль в Hommyn и привяжите к нему телефон или почту. Вернитесь в AirBallu и получите код на этот контакт. Для нового контакта без привязки может создаться отдельный пустой аккаунт.")
             .setPositiveButton("Открыть Hommyn",(d,i)->{
                 try{
                     Intent intent=getPackageManager().getLaunchIntentForPackage("com.hommyn.app");
@@ -380,7 +380,7 @@ public final class MainActivity extends Activity {
             tracking=false;
             drag=new RoomDrag(v,room);
             // Keep the session local. No room data is copied into ClipData.
-            if(!v.startDragAndDrop(ClipData.newPlainText("AirDial",""),new View.DragShadowBuilder(v),
+            if(!v.startDragAndDrop(ClipData.newPlainText("AirBallu",""),new View.DragShadowBuilder(v),
                 drag,View.DRAG_FLAG_OPAQUE)){finishDrag();return false;}
             v.setAlpha(.38f);
             return true;
@@ -459,7 +459,7 @@ public final class MainActivity extends Activity {
         text(guide,"PM10 · мкг/м³",19,LIGHT);
         bands(guide,"до 54","55–154","от 155");
         text(guide,"Для CO₂ выбраны ориентиры вентиляции. При 800 ppm цифра становится оранжевой, с 1200 ppm — красной.",14,MUTED);
-        text(guide,"Для частиц цвет служит ориентиром. Границы EPA рассчитаны для средних за сутки. AirDial показывает отдельные замеры без расчёта индекса AQI.",14,MUTED);
+        text(guide,"Для частиц цвет служит ориентиром. Границы EPA рассчитаны для средних за сутки. AirBallu показывает отдельные замеры без расчёта индекса AQI.",14,MUTED);
         text(guide,"На графиках показаны средние по часам. Цвет линии соответствует метке над числом. На графике частиц «Станция» означает уличный датчик, «Модель» — оценку Open-Meteo / CAMS по выбранным координатам.",14,MUTED);
         new AlertDialog.Builder(this).setTitle("Цвета показателей").setView(scroll)
             .setPositiveButton("Понятно",null).show();
@@ -513,7 +513,7 @@ public final class MainActivity extends Activity {
         boolean restricted=getSystemService(ActivityManager.class).isBackgroundRestricted();
         boolean exempt=getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
         String state=restricted?"Android ограничивает фоновую работу.":
-            exempt?"AirDial исключён из оптимизации батареи Android.":"Оптимизация батареи Android включена.";
+            exempt?"AirBallu исключён из оптимизации батареи Android.":"Оптимизация батареи Android включена.";
         new AlertDialog.Builder(this).setTitle("Ночные замеры")
             .setMessage(state+"\n\nНа realme откройте «Расход заряда батареи» и выберите «Разрешить работу в фоновом режиме». Проверьте этот пункт отдельно от настроек Android."+
                 "\n\nОткройте «Мой дом» и сверните приложение."+
@@ -521,7 +521,7 @@ public final class MainActivity extends Activity {
             .setPositiveButton("О приложении",(dialog,which)->{
                 try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:"+getPackageName())));}
-                catch(ActivityNotFoundException e){toast("Откройте настройки AirDial Дом на телефоне");}
+                catch(ActivityNotFoundException e){toast("Откройте настройки AirBallu Дом на телефоне");}
             }).setNegativeButton("Закрыть",null).show();
     }
     private Switch co2Switch(LinearLayout form,int mask,Co2Rule rule,String title,String description){
@@ -732,7 +732,7 @@ public final class MainActivity extends Activity {
             LinearLayout local=card();
             text(local,"На этом телефоне",20,LIGHT);
             text(local,model.backup<0?"Не удалось проверить копию. Сохраните комнаты в файл.":
-                "В копии до входа в облако сохранено устройств — "+model.backup+". При удалении AirDial эта копия тоже удалится.",15,MUTED);
+                "В копии до входа в облако сохранено устройств — "+model.backup+". При удалении AirBallu эта копия тоже удалится.",15,MUTED);
             if(model.backup>0)button(local,"Вернуть недостающие устройства",SOFT,this::restoreCheckpoint);
             if(model.backup<0)button(local,"Проверить ещё раз",SOFT,()->{checkpoint();draw();});
         }
@@ -745,7 +745,7 @@ public final class MainActivity extends Activity {
     private void diagnostics(Bridge b){
         subHeader("Диагностика");
         LinearLayout info=card();
-        text(info,"AirDial  "+BuildConfig.VERSION_NAME,20,LIGHT);
+        text(info,"AirBallu  "+BuildConfig.VERSION_NAME,20,LIGHT);
         if(b!=null){
             text(info,b.status+" · "+b.searchStatus(),15,MUTED);
             if(model.connected<config.size()&&b.hasWifi())button(info,"Повторить поиск",SOFT,b::retry);

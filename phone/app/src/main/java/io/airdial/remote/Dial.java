@@ -64,8 +64,8 @@ final class Dial {
                     return "data".equals(u.getScheme())?null:new WebResourceResponse("text/plain","utf-8",new ByteArrayInputStream(new byte[0]));
                 }
             });
-            if(simulated)web.addJavascriptInterface(new DemoApi(),"AirDial");
-            else web.addJavascriptInterface(new LocalApi(),"AirDial");
+            if(simulated)web.addJavascriptInterface(new DemoApi(),"AirBallu");
+            else web.addJavascriptInterface(new LocalApi(),"AirBallu");
             body.addView(web,new LinearLayout.LayoutParams(-1,0,1));
             dialog.setContentView(body);
             dialog.setOnDismissListener(d->release());
@@ -106,7 +106,7 @@ final class Dial {
         closed=true;worker.shutdownNow();
         if(dialog!=null){dialog.setOnDismissListener(null);dialog=null;}
         if(web!=null){
-            web.removeJavascriptInterface("AirDial");
+            web.removeJavascriptInterface("AirBallu");
             if(web.getParent() instanceof ViewGroup)((ViewGroup)web.getParent()).removeView(web);
             web.destroy();web=null;
         }

@@ -162,7 +162,7 @@ final class SettingsView {
             back.setContentDescription("Мой дом");back.setBackground(owner.bg(0x11ffffff,24));
             click(back,24,()->action.accept("accountBack"));gap(header,14);
         }
-        TextView heading=label(header,m.saved>0?"Настройки":"AirDial",32,LIGHT,true);
+        TextView heading=label(header,m.saved>0?"Настройки":"AirBallu",32,LIGHT,true);
         heading.setTypeface(Typeface.DEFAULT_BOLD);heading.setLetterSpacing(-.022f);
         heading.setAccessibilityHeading(true);grow(heading);
         gap(page,22);
@@ -204,7 +204,7 @@ final class SettingsView {
         row(climate,R.drawable.settings_area,PEACH,"Воздух на улице",m.area,"outdoor");
         row(group(""),R.drawable.settings_diag,MUTED,"Диагностика","","diagnostics");
         gap(page,18);
-        label(page,"AirDial  "+BuildConfig.VERSION_NAME,13,MUTED,false).setGravity(Gravity.CENTER);
+        label(page,"AirBallu  "+BuildConfig.VERSION_NAME,13,MUTED,false).setGravity(Gravity.CENTER);
     }
     private static String count(int n){
         int one=n%10, last=n%100;
@@ -325,7 +325,7 @@ final class SettingsView {
             LinearLayout stats=owner.box(card,true);
             stat(stats,Integer.toString(m.devices.size()),"В облаке",LIGHT);
             if(m.serverOnly)stat(stats,String.valueOf(m.eligible),"Можно добавить",MINT);
-            else stat(stats,m.saved>0?m.matched+" из "+m.saved:"—","Совпало с AirDial",MINT);
+            else stat(stats,m.saved>0?m.matched+" из "+m.saved:"—","Совпало с AirBallu",MINT);
             if(m.serverOnly){
                 description(card,"Только ответ Hommyn. Сохранённые устройства и резервная копия не используются.",MUTED);
             }
@@ -341,7 +341,7 @@ final class SettingsView {
         }
         if(m.loaded&&!m.serverOnly&&m.matched>0)button(card,"Названия в Hommyn","names",false,m.busy);
         if(m.loaded&&!m.serverOnly)button(card,"Только с сервера","server",false,m.busy);
-        if(m.serverOnly&&m.eligible>0)button(card,"Добавить в AirDial","importDevices",true,m.busy);
+        if(m.serverOnly&&m.eligible>0)button(card,"Добавить в AirBallu","importDevices",true,m.busy);
         LinearLayout access=owner.box(card,true);access.setMinimumHeight(dp(48));
         grow(label(access,"Способы входа",16,LIGHT,true));
         icon(access,R.drawable.settings_next,MUTED,22,18);
@@ -377,7 +377,7 @@ final class SettingsView {
             label(body,d.location.isEmpty()?info:info+" · "+d.location,13,MUTED,false);
             if(d.matched){
                 gap(row,6);
-                icon(row,R.drawable.settings_check,MINT,22,20).setContentDescription("Есть в AirDial");
+                icon(row,R.drawable.settings_check,MINT,22,20).setContentDescription("Есть в AirBallu");
             }else if(!only)label(body,"Только в облаке",13,PEACH,false);
         }
     }

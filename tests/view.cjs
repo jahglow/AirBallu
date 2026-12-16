@@ -14,7 +14,7 @@ const fs=require('fs');
  }
  async function run(fit){
  const p=await browser.newPage({viewport:{width:720,height:740}});
- const [W,H]=fit?[408,480]:[466,466], file=fit?'AirDial-Fit4':'AirDial';
+ const [W,H]=fit?[408,480]:[466,466], file=fit?'AirBallu-Fit4':'AirBallu';
  p.setDefaultTimeout(6800);
  p.on('pageerror',err=>errors.push(String(err)));
  const source=fs.readFileSync(path.resolve(__dirname,'../'+file+'.html'),'utf8');

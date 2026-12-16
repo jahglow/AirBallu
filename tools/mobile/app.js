@@ -19,8 +19,8 @@ const ink=(k,v)=>({'#00b377':'#47dfa1','#eb933d':'#ffb553','#e64548':'#ff626f'})
 let frame=0,noticeTimer,tab=0,screenKey='',dataKey='',chartKey='',sourceInfo='',acChart=null;
 let routeLabel='Поиск',paused=false,roomTemp=-1000,resuming=0;
 const lastShown=new Map();
-let stopped=!simulated&&AirDial.stopped?.();
-let startIndex=simulated?-1:AirDial.roomIndex(),roomDrag=null,ignoreTap=0;
+let stopped=!simulated&&AirBallu.stopped?.();
+let startIndex=simulated?-1:AirBallu.roomIndex(),roomDrag=null,ignoreTap=0;
 const vm=Object.assign({},controller,controller.data);
 const turboClock=$('#turboClock');
 let turboUntil=0,turboTimer;
@@ -44,7 +44,7 @@ function toast(msg){
  clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{t.hidden=true},2600);
 }
 function native(action){
- if(typeof AirDial!=='undefined'&&AirDial.navigate)AirDial.navigate(action);
+ if(typeof AirBallu!=='undefined'&&AirBallu.navigate)AirBallu.navigate(action);
  else if(action==='options')catalogScreen();
  else if(action==='close')toast('Демонстрационный режим');
 }
@@ -114,7 +114,7 @@ function goBack(){
  if(draft)vm.cancel();
  setTurbo();
  clearTimeout(choiceTimer);pendingChoice=null;
- if(!simulated&&AirDial.navigate&&AirDial.roomIndex()>=0){native('close');return}
+ if(!simulated&&AirBallu.navigate&&AirBallu.roomIndex()>=0){native('close');return}
  vm.back();shownHistory=acChart=null;roomTemp=-1000;sourceInfo='';tab=0;
 }
 window.airBack=goBack;
@@ -169,10 +169,10 @@ function group(data,ac){
  const running=data.filter(r=>r[2]>0).length;
  return '<div class="sect"><h3 class="heading">'+(ac?'Сплиты':'Бризеры')+'</h3><span>Включено '+running+' из '+data.length+'</span></div><div class="grid">'+data.map(r=>card(r,ac)).join('')+'</div>';
 }
-let grouped=!!window.AirDial?.grouped?.();
+let grouped=!!window.AirBallu?.grouped?.();
 // Native RoomOrder owns group membership and order. The demo has no Java bridge.
 function roomGroups(br,ac){
- if(!simulated&&window.AirDial?.order)return JSON.parse(AirDial.order());
+ if(!simulated&&window.AirBallu?.order)return JSON.parse(AirBallu.order());
  const groups=new Map();
  for(const r of br.concat(ac)){
   if(!groups.has(r[1]))groups.set(r[1],[]);
@@ -202,7 +202,7 @@ function groupingButton(){
  button.setAttribute('aria-label',action);button.setAttribute('aria-pressed',String(grouped));
 }
 $('#grouping').onclick=()=>{
- grouped=!grouped;window.AirDial?.setGrouped?.(grouped);
+ grouped=!grouped;window.AirBallu?.setGrouped?.(grouped);
  dataKey='';groupingButton();renderHome();
 };
 groupingButton();
@@ -250,7 +250,7 @@ $('#sections').addEventListener('touchend',()=>{
  ignoreTap=Date.now()+450;
  if(!d.to)return;
  const src=d.b.dataset.id,dst=d.to.dataset.id;
- if(!simulated){AirDial.reorder(src,dst);return}
+ if(!simulated){AirBallu.reorder(src,dst);return}
  const keys=roomGroups(devices,conditioners);
  const at=id=>keys.findIndex(group=>group.includes(id));
  const i=at(src),j=at(dst);keys.splice(j,0,keys.splice(i,1)[0]);
@@ -579,8 +579,8 @@ function paint(){
 }
 vm.onShow();
 // Fill all saved rooms in their actual order before the first frame.
-if(!simulated&&AirDial.initial){
- const body=AirDial.initial();
+if(!simulated&&AirBallu.initial){
+ const body=AirBallu.initial();
  if(body){
   const init=JSON.parse(body);
   rows=vm.ac?init.o:init.r;other=vm.ac?init.r:init.o;routeLabel=init.link;

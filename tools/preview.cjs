@@ -21,7 +21,7 @@ for(const name of ['fanArc','heatArc']){
  arcs[name]=Object.fromEntries(css.trim().split(';').filter(Boolean).map(s=>s.trim().split(':')));
 }
 const html=`<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AirDial · Пример</title>
+<title>AirBallu · Пример</title>
 <style>
 *{box-sizing:border-box;flex-shrink:0}body{margin:0;min-height:100vh;background:#0e1621;color:#e8f4ff;display:grid;place-items:center;font-family:Arial,sans-serif}
 main{width:100%;text-align:center;display:grid;justify-items:center;gap:22px;padding:24px 0}
@@ -42,7 +42,7 @@ swiper[index="0"] .tempSlide:first-child,swiper[index="1"] .tempSlide:last-child
 p{margin:0 24px;color:#a9bacd;max-width:455px;line-height:1.55;font-size:16px}
 .flowButton{border-style:solid}.flowButton:active{filter:brightness(1.3)}
 ${cssText}</style>
-<main><header>AirDial <small>Демо · ${fit?"WATCH FIT 4":"WATCH GT 6 Pro"}</small></header>
+<main><header>AirBallu <small>Демо · ${fit?"WATCH FIT 4":"WATCH GT 6 Pro"}</small></header>
 <section id="bezel"></section>
 <p>Смахните список «Бризеры» влево, чтобы открыть «Сплиты». Слева меняйте скорость, справа температуру. Центр меняет режим через 2 секунды. Выбор режима или изменение шкалы включает сплит. Смахните влево для настроек и вправо для возврата. У бризеров перед настройками есть графики.</p>
 <small>Тестовые данные · Устройства не подключены</small></main>
@@ -293,6 +293,6 @@ function resize(){bezel.style.zoom=Math.min(1,(innerWidth-32)/(W+24))}
 resize();window.onresize=resize;vm.onShow();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)vm.onHide();else vm.onShow()});
 </script></html>`;
-fs.writeFileSync(path.join(__dirname,'../AirDial'+(fit?'-Fit4':'')+'.html'),html);
+fs.writeFileSync(path.join(__dirname,'../AirBallu'+(fit?'-Fit4':'')+'.html'),html);
 }
 

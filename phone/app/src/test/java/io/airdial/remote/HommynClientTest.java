@@ -21,7 +21,7 @@ public class HommynClientTest {
     }
     private final Fake fake=new Fake();
     private final HommynClient api=new HommynClient(fake,client("16","realme","test",Arrays.asList("ru_RU")));
-    @Test public void passwordUsesAirDialIdentityAndTokenOnlyForList()throws Exception{
+    @Test public void passwordUsesAirBalluIdentityAndTokenOnlyForList()throws Exception{
         fake.ok("{\"challenge\":\"PASSWORD_VERIFIER\",\"session\":\"s1\"}");
         fake.ok("{\"access_token\":\"user.a-b_c\"}");
         fake.ok("{}");
@@ -31,6 +31,7 @@ public class HommynClientTest {
         assertEquals(2,fake.body.length());
         JSONObject metadata=fake.body.getJSONObject("client");
         assertEquals(BuildConfig.APPLICATION_ID,metadata.getString("bundle"));
+        assertEquals("AirBallu",metadata.getJSONObject("deviceInfo").getString("name"));
         assertEquals("ru_RU",metadata.getJSONArray("locales").getString(0));
         Auth reply=api.confirm(auth,"  fake  ");
         assertEquals(3,fake.body.length());

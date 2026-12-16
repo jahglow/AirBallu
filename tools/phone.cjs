@@ -1,9 +1,9 @@
-// The phone shares AirDial's device controller with Lite JS. Its layout is independent.
+// The phone shares AirBallu's device controller with Lite JS. Its layout is independent.
 // Bundle assets locally. The live page never includes test data or remote content.
 const fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'..'),out=path.join(root,'phone/app/src/main/assets');
 const mobile=name=>fs.readFileSync(path.join(__dirname,'mobile',name),'utf8');
-const demo=fs.readFileSync(path.join(root,'AirDial.html'),'utf8');
+const demo=fs.readFileSync(path.join(root,'AirBallu.html'),'utf8');
 function slice(start,end){
  const a=demo.indexOf(start),b=demo.indexOf(end,a);
  if(a<0||b<0)throw new Error(start);
@@ -24,13 +24,13 @@ const simulation=slice('const devices=[','var modes =')
  .replace('e:\'\',h:[history','e:\'\',f:supplies[devices.indexOf(r)],h:[history')
  .replace('const i=group.findIndex','if (r && r[2]===5 && !r[3]) r[3]=1;const i=group.findIndex');
 const bridge=`
-const app={terminate:()=>AirDial.closePage()};
+const app={terminate:()=>AirBallu.closePage()};
 let receive;
 const link={
- ac:AirDial.roomGroup?.()===1,
+ ac:AirBallu.roomGroup?.()===1,
  start:(cb,ready)=>{receive=cb;ready()},
  stop:()=>{receive=null},
- send:body=>AirDial.request(body)
+ send:body=>AirBallu.request(body)
 };
 window.onAirReply=body=>{if(receive)receive(body)};
 `;
@@ -41,5 +41,5 @@ for(const simulated of [false,true]){
  const html=mobile('page.html').replace('/*STYLE*/',()=>mobile('style.css')).replace('/*CODE*/',()=>code);
  if(!simulated&&/const devices|детская|Math.sin|Тестовые данные/i.test(html))throw new Error('Mock data in live page');
  fs.writeFileSync(path.join(out,simulated?'demo.html':'dial.html'),html);
- if(simulated)fs.writeFileSync(path.join(root,'AirDial-Android.html'),html);
+ if(simulated)fs.writeFileSync(path.join(root,'AirBallu-Android.html'),html);
 }

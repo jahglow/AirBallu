@@ -26,7 +26,7 @@ final class HommynClient {
         final int status;
         final String kind;
         Problem(Step step,int status,String kind){this.step=step;this.status=status;this.kind=kind;}
-        String report(){return "AirDial cloud v1 / "+BuildConfig.VERSION_NAME+" / "+step+" / HTTP "+status+" / "+kind;}
+        String report(){return "AirBallu cloud v1 / "+BuildConfig.VERSION_NAME+" / "+step+" / HTTP "+status+" / "+kind;}
         boolean expired(){return step!=Step.START&&step!=Step.VERIFY&&status==401;}
         String explain(){
             if("CONTACT".equals(kind))return "Введите почту или номер телефона с кодом страны.";
@@ -121,7 +121,7 @@ final class HommynClient {
     HommynClient(Transport transport,JSONObject metadata){this.transport=transport;this.metadata=metadata;}
     static JSONObject client(String version,String vendor,String model,List<String> locales){
         try{
-            JSONObject device=new JSONObject().put("vendor",vendor).put("model",model).put("name","AirDial");
+            JSONObject device=new JSONObject().put("vendor",vendor).put("model",model).put("name","AirBallu");
             return new JSONObject().put("platform","android").put("osVersion",version)
                 .put("deviceInfo",device).put("locales",new JSONArray(locales))
                 .put("bundle",BuildConfig.APPLICATION_ID).put("version",BuildConfig.VERSION_NAME);

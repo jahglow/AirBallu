@@ -26,7 +26,7 @@ final class CloudAccount {
         ScrollView scroll=new ScrollView(owner);
         LinearLayout form=owner.box(scroll,false);
         form.setPadding(owner.dp(22),owner.dp(10),owner.dp(22),owner.dp(8));
-        owner.text(form,"Одинаковые приборы в AirDial и Hommyn получат локальные названия. Изменения будут видны и на других телефонах.",15,0xffbbcadb);
+        owner.text(form,"Одинаковые приборы в AirBallu и Hommyn получат локальные названия. Изменения будут видны и на других телефонах.",15,0xffbbcadb);
         CheckBox room=new CheckBox(owner),name=new CheckBox(owner);
         room.setText("Комнаты");name.setText("Названия приборов");
         form.addView(room);form.addView(name);
@@ -66,7 +66,7 @@ final class CloudAccount {
                 if(!rooms.equals(owner.rooms())){refresh();return;}
                 setDevices(result.devices);
                 model.status=result.summary();
-                report="AirDial cloud / RENAME / "+result.confirmed+" / "+result.wanted;
+                report="AirBallu cloud / RENAME / "+result.confirmed+" / "+result.wanted;
                 if(result.failure!=null){model.error=result.failure.explain();report+=" / "+result.failure.report();}
                 owner.toast(model.status);owner.redrawAccount();
             };
@@ -78,7 +78,7 @@ final class CloudAccount {
     }
     void importDevices(){
         if(model.busy||!model.loggedIn||!model.serverOnly||serverRooms.isEmpty())return;
-        new android.app.AlertDialog.Builder(owner).setTitle("Добавить устройства в AirDial?")
+        new android.app.AlertDialog.Builder(owner).setTitle("Добавить устройства в AirBallu?")
             .setMessage("Сохраним только новые приборы на этом телефоне. Ключи и названия имеющихся комнат останутся прежними.")
             .setNegativeButton("Отмена",null).setPositiveButton("Добавить",(d,i)->{
                 if(!closed&&!model.busy&&model.loggedIn&&model.serverOnly)owner.restore(serverRooms);
@@ -99,7 +99,7 @@ final class CloudAccount {
             model.loggedIn=token!=null&&!token.isEmpty();
         }catch(Exception e){model.error="Не удалось открыть сессию. Войдите снова.";report="SESSION_READ";}
     }
-    String report(){return report.isEmpty()?"AirDial cloud / запросов пока не было":report;}
+    String report(){return report.isEmpty()?"AirBallu cloud / запросов пока не было":report;}
     void opened(){
         if(model.loggedIn&&!attempted&&!model.busy)refresh();
     }
@@ -255,7 +255,7 @@ final class CloudAccount {
                 serverRooms=only?RoomOrder.arrange(incoming):Collections.emptyList();
                 model.eligible=serverRooms.size();
                 setDevices(devices);
-                report="AirDial cloud v1 / "+BuildConfig.VERSION_NAME+" / LIST OK / total "+devices.size()+
+                report="AirBallu cloud v1 / "+BuildConfig.VERSION_NAME+" / LIST OK / total "+devices.size()+
                     " / matched "+model.matched+" / local "+rooms.size()+" / serverOnly "+only+" / eligible "+model.eligible;
                 owner.redrawAccount();
             };

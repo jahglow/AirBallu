@@ -19,7 +19,7 @@ final class Place {
                 String query=text.getText().toString().trim();
                 if(query.isEmpty()||query.length()>250){owner.toast("Укажите адрес или координаты");return;}
                 owner.toast("Ищем место…");
-                new Thread(()->locate(owner,prefs,query),"AirDial-place").start();
+                new Thread(()->locate(owner,prefs,query),"AirBallu-place").start();
             }).setNegativeButton("Отмена",null).show();
     }
     @SuppressWarnings("deprecation")

@@ -11,7 +11,7 @@ final class LocalSearch implements AutoCloseable {
     private volatile boolean closed;
     private volatile MulticastSocket socket;
     LocalSearch(Channel.Binder route,String iface,Sink sink) {
-        new Thread(()->run(route,iface,sink),"AirDial-mDNS").start();
+        new Thread(()->run(route,iface,sink),"AirBallu-mDNS").start();
     }
     private void run(Channel.Binder route,String iface,Sink sink) {
         Trace.Event stage=MDNS_INTERFACE_ERROR;

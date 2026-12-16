@@ -60,6 +60,6 @@ async function make() {
    'snow','sun','dry','swingBoth','swingH','swingV','leaf','shield','quiet']){
    fs.copyFileSync(dir+'/'+icon+'.png',path.resolve(__dirname,'../phone/app/src/main/res/drawable-nodpi/'+icon.toLowerCase()+'.png'));
  }
- await png(res+'/resources/base/media/icon',100,100,'<circle cx="50" cy="50" r="50" fill="#0B1421"/><path d="M43 14 A37 37 0 0 0 43 86" stroke="'+mint+'" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M57 14 A37 37 0 0 1 57 86" stroke="'+golden+'" stroke-width="10" stroke-linecap="round" fill="none"/><circle cx="50" cy="50" r="10" fill="white"/>');
+ await require('./launcher.cjs')();
 }
 make().catch(e=>{console.error(e);process.exit(1)});

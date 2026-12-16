@@ -30,7 +30,7 @@ final class Transfer {
         new AlertDialog.Builder(owner).setTitle("Диагностика · без адресов и ключей").setView(scroll)
             .setPositiveButton("Сохранить TXT",(d,i)->create(LOG,report.getBytes(StandardCharsets.UTF_8)))
             .setNeutralButton("Копировать",(d,i)->{
-                owner.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("AirDial",report));
+                owner.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("AirBallu",report));
                 owner.toast("Отчёт скопирован");
             }).setNegativeButton("Закрыть",null).show();
     }
@@ -40,7 +40,7 @@ final class Transfer {
         try{
             Intent file=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType(code==LOG?"text/plain":"application/octet-stream")
-                .putExtra(Intent.EXTRA_TITLE,code==LOG?"AirDial-diagnostic.txt":"AirDial-rooms.airbackup");
+                .putExtra(Intent.EXTRA_TITLE,code==LOG?"AirBallu-diagnostic.txt":"AirBallu-rooms.airbackup");
             owner.startActivityForResult(file,code);
         }catch(ActivityNotFoundException e){pending=null;owner.toast("Установите приложение Файлы");}
     }
@@ -77,7 +77,7 @@ final class Transfer {
     }
     void receive(String link){
         try{password(null,Backup.unpack(link),false);}
-        catch(IllegalArgumentException ex){owner.toast("Нужна полная ссылка AirDial на набор устройств");}
+        catch(IllegalArgumentException ex){owner.toast("Нужна полная ссылка AirBallu на набор устройств");}
     }
     void password(Uri from){password(from,null,false);}
     private void password(Uri from,byte[] encrypted,boolean sharing){
@@ -109,7 +109,7 @@ final class Transfer {
                     }
                 }catch(Exception error){done(()->owner.toast(saving?"Не удалось создать копию":"Проверьте копию и пароль"));}
                 finally{Arrays.fill(chars,'\0');}
-            },"AirDial-backup").start();
+            },"AirBallu-backup").start();
         });
     }
     private void done(Runnable result){
@@ -142,6 +142,6 @@ final class Transfer {
                 }
                 done(()->owner.toast(request==SAVE?"Зашифрованная копия сохранена":"Отчёт сохранён"));
             }catch(Exception e){done(()->owner.toast("Не удалось записать файл"));}
-        },"AirDial-file").start();
+        },"AirBallu-file").start();
     }
 }
