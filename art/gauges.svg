@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254">
+  <!-- Moving this group shifts both tracks and knobs together. -->
+  <g transform="translate(0 213)" stroke="white" fill="none" stroke-width="20" stroke-linecap="round">
+    <path d="M294 0 C232 53 193 122 175 199" opacity=".55"/>
+    <path d="M175 199 C141 343 174 497 297 609"/>
+    <path d="M960 0 C1082 106 1121 286 1067 429" opacity=".55"/>
+    <path d="M1067 429 Q1031 536 957 609"/>
+    <g fill="white" stroke="none">
+      <circle cx="175" cy="199" r="27"/>
+      <circle cx="1067" cy="429" r="27"/>
+    </g>
+  </g>
+</svg>
