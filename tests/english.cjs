@@ -15,6 +15,7 @@ const path=require('node:path'),fs=require('node:fs');
    await p.waitForSelector('.speed');
    await p.waitForTimeout(430);
    assert.doesNotMatch(await p.locator('body').innerText(),/[А-Яа-яЁё]/);
+   assert.match(await p.locator('.temperature').first().textContent(),/16[.]4/);
    if(mobile){
     await p.locator('.action').filter({hasText:'Melody'}).click();
     await p.getByText('Ocean…',{exact:true}).waitFor();

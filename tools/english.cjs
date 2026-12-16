@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const dict=require('./mobile/en.json');
 function english(text){
-  return text.replace('lang="ru"','lang="en"').replace(/[А-Яа-яЁё]+(?:[ /·.,–%₀₂0-9→-]+[А-Яа-яЁё]+)*/g,term=>{
+  return text.replaceAll(".replace('.',',')","").replace('lang="ru"','lang="en"').replace(/[А-Яа-яЁё]+(?:[ /·.,–%₀₂0-9→-]+[А-Яа-яЁё]+)*/g,term=>{
     if(!Object.hasOwn(dict,term))throw Error('Missing English translation for '+term);
     return dict[term];
   });

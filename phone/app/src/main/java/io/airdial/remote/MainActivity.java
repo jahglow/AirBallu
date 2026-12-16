@@ -122,8 +122,10 @@ public final class MainActivity extends Activity {
             if(changed||!previousState.equals(s)){previousState=s;draw();}
         }
     };
+    private AppUpdates appUpdates;
     public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        appUpdates=new AppUpdates(this);
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
             android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::navigateBack);
         scroll=new ScrollView(this);
@@ -193,6 +195,7 @@ public final class MainActivity extends Activity {
     }
     protected void onResume() {
         super.onResume();previousState="";
+        if(config!=null)appUpdates.resume();
         if(config!=null)timer.post(tick);
         if(dial!=null&&dial.showing()){
             dial.bind(Bridge.running);dial.resume();
@@ -200,6 +203,7 @@ public final class MainActivity extends Activity {
         }
     }
     protected void onPause() {
+        appUpdates.pause();
         resetExit();
         tracking=false;
         finishDrag();
@@ -214,6 +218,7 @@ public final class MainActivity extends Activity {
         super.onStop();
     }
     @Override protected void onDestroy(){
+        appUpdates.close();
         if(dial!=null){dial.close();dial=null;}
         if(cloud!=null)cloud.close();
         timer.removeCallbacksAndMessages(null);
@@ -615,6 +620,7 @@ public final class MainActivity extends Activity {
         switch(id){
             case "home": if(!config.isEmpty())showDial(Bridge.running,-2);break;
             case "login": cloud.login(settings.login(),settings.secret());break;
+            case "updates":appUpdates.settings();break;
             case "resetLogin":cloud.reset();break;
             case "accountBack":navigateBack();break;
             case "byCode":case "byPassword":cloud.password("byPassword".equals(id),settings.login());break;

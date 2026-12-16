@@ -69,9 +69,33 @@ public class SettingsTest {
         assertNotNull(find(page,"Devices and rooms"));
         assertNotNull(find(page,"Get code"));
         capture("english",412);
+        View entry=find(page,"App updates");
+        while(!entry.isClickable())entry=(View)entry.getParent();
+        assertTrue(entry.performClick());
+        android.app.AlertDialog update=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(update.isShowing());
+        assertFalse(update.getListView().isItemChecked(0));
+        update.cancel();
         owner.action("rooms");
         assertNotNull(find(page,"Кабинет"));
         assertNotNull(find(page,"ACs"));
+    }
+    private android.content.pm.PackageInfo installed(long code,int signer){
+        android.content.pm.PackageInfo p=new android.content.pm.PackageInfo();
+        p.packageName=BuildConfig.APPLICATION_ID;p.versionName="1.0.0";p.setLongVersionCode(code);
+        p.signingInfo=new android.content.pm.SigningInfo();
+        shadowOf(p.signingInfo).setSignatures(new android.content.pm.Signature[]{
+            new android.content.pm.Signature(new byte[]{(byte)signer})});
+        return p;
+    }
+    @Test public void updatesRequireTheExactSigningKeyPackageAndVersion(){
+        android.content.pm.PackageInfo now=installed(24,1),update=installed(25,1);
+        assertTrue(AppUpdates.matches(update,now,"1.0.0"));
+        assertFalse(AppUpdates.matches(installed(25,2),now,"1.0.0"));
+        assertFalse(AppUpdates.matches(installed(24,1),now,"1.0.0"));
+        assertFalse(AppUpdates.matches(update,now,"1.0.1"));
+        update.packageName="org.example.other";
+        assertFalse(AppUpdates.matches(update,now,"1.0.0"));
     }
     @Test public void frozenCopySurvivesEditsLogoutAndRelaunch()throws Exception{
         List<Unit> rooms=vault.read();

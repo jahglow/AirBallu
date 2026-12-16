@@ -202,7 +202,9 @@ final class SettingsView {
             updateNetwork(m);
         }
         row(climate,R.drawable.settings_area,PEACH,Ui.outdoor(),m.area,"outdoor");
-        row(group(""),R.drawable.settings_diag,MUTED,Ui.diagnostics(),"","diagnostics");
+        LinearLayout app=group("");
+        row(app,R.drawable.settings_diag,MUTED,Ui.diagnostics(),"","diagnostics");
+        row(app,R.drawable.settings_cloud,BLUE,Ui.t("Обновления AirBallu","App updates"),"GitHub Releases","updates");
         gap(page,18);
         label(page,"AirBallu  "+BuildConfig.VERSION_NAME,13,MUTED,false).setGravity(Gravity.CENTER);
     }

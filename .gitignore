@@ -42,3 +42,7 @@ phone/peer.properties
 /phone/app/src/main/assets/demo.html
 /phone/app/src/main/assets/*-en.html
 /watch-en/
+*.age
+*.pass
+*.airbackup
+*.bundle
