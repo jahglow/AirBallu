@@ -130,6 +130,10 @@ Keep device rules in the shared controller and protocol classes. Test new capabi
 3. Write English release notes outside Git. Include changes, compatibility and known limitations. Put Android build tools on `PATH` and sign in with GitHub CLI.
 4. Run `tools/publish.sh ../AirBallu-0.13.0.apk ../release-notes.md` with the new version’s file name. The script checks the APK and private remote, attaches the SHA-256 to an annotated tag, pushes the tag with the source and uploads the APK to GitHub Releases. Ordinary commits do not publish APKs.
 
+The release script stages the signed APK as a temporary Git blob outside the source tree. It starts the manual **Publish a verified APK** workflow on the private repository. The runner compares the file with the annotated tag, uploads the asset and checks GitHub’s digest before publishing. The runner needs no Android signing key.
+
+**Signing recovery.** Keep the encrypted archive and its corresponding SSH identity in separate secure locations. On a trusted Mac with [age](https://age-encryption.org/) installed, run `tools/recover-signing.sh /path/AirBallu-signing.tar.age ~/.ssh/airballu_recovery`. It checks the original signing certificate and restores the keystore and passphrase under `~/Library/Application Support/AirBallu/signing`. An optional third argument `--github` uses your authenticated GitHub CLI to store two encrypted repository secrets for future signing. Only give workflows you trust access to those secrets. GitHub does not provide a way to export an Actions secret later.
+
 ## Scope and credits
 
 AirBallu is an independent personal project. Ballu, Hommyn, Rusklimat and Huawei have no affiliation with or endorsement of this project. Names and logos belong to their respective owners. Keep the repository private unless rights to distribute the branding, dependencies and build configuration have been reviewed.
