@@ -12,7 +12,7 @@ final class AppRelease {
     static final String REPO="jahglow/AirBallu";
     static final String PAGE="https://github.com/"+REPO+"/releases";
     static final int LIMIT=32*1024*1024;
-    private static final Pattern HASH=Pattern.compile("(?i)SHA-256\\s+\u0060?([a-f0-9]{64})\u0060?(?:\\s|$)");
+    private static final Pattern HASH=Pattern.compile("(?im)^SHA-256\\s+\u0060?([a-f0-9]{64})\u0060?(?=\\s|$)");
     final String version,url,digest;
     final int size;
     private AppRelease(String version,String digest,int size){
@@ -37,13 +37,18 @@ final class AppRelease {
             JSONObject asset=assets.getJSONObject(i);
             if(!asset.getString("name").equals("AirBallu-"+version+".apk"))continue;
             long size=asset.getLong("size");
-            String hash=asset.optString("digest","");
-            if(hash.matches("sha256:[a-f0-9]{64}"))hash=hash.substring(7);
-            else{
-                Matcher m=HASH.matcher(meta.optString("body"));
-                if(!m.find())throw new IOException("Missing checksum");
-                hash=m.group(1);
+            String hash=null;
+            if(!asset.isNull("digest")){
+                String digest=asset.getString("digest");
+                if(!digest.matches("sha256:[a-f0-9]{64}"))throw new IOException("Invalid asset digest");
+                hash=digest.substring(7);
             }
+            Matcher notes=HASH.matcher(meta.optString("body"));
+            while(notes.find()){
+                if(hash!=null&&!hash.equalsIgnoreCase(notes.group(1)))throw new IOException("Conflicting checksums");
+                hash=notes.group(1);
+            }
+            if(hash==null)throw new IOException("Missing checksum");
             if(size<=0||size>LIMIT)throw new IOException("APK size");
             AppRelease result=new AppRelease(version,hash,(int)size);
             if(!result.url.equals(asset.getString("browser_download_url")))throw new IOException("Unexpected asset");
@@ -60,12 +65,14 @@ final class AppRelease {
     }
     static AppRelease latest()throws IOException,JSONException{
         HttpsURLConnection c=connect("https://api.github.com/repos/"+REPO+"/releases/latest");
+        c.setInstanceFollowRedirects(false);
         try{
             if(c.getResponseCode()==404)throw new FileNotFoundException();
             if(c.getResponseCode()!=200)throw new IOException("Release metadata");
             try(InputStream in=c.getInputStream();ByteArrayOutputStream body=new ByteArrayOutputStream()){
                 byte[] buf=new byte[4096];int n;
                 while((n=in.read(buf))!=-1){
+                    if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
                     if(body.size()+n>262144)throw new IOException("Release metadata too large");
                     body.write(buf,0,n);
                 }

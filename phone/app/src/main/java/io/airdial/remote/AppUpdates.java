@@ -27,7 +27,10 @@ final class AppUpdates {
         if(pending!=null){
             File apk=pending;pending=null;
             if(owner.getPackageManager().canRequestPackageInstalls())install(apk);
-            else owner.toast(Ui.t("Установка не разрешена","Installation permission was declined"));
+            else{
+                apk.delete();
+                owner.toast(Ui.t("Установка не разрешена","Installation permission was declined"));
+            }
         }else if(deferred!=null){
             Runnable callback=deferred;deferred=null;callback.run();
         }else if(prefs.getBoolean("daily",false)&&due(System.currentTimeMillis(),prefs.getLong("checked",0)))check(false);
@@ -42,9 +45,12 @@ final class AppUpdates {
             if(visible)action.run();else deferred=action;
         });
     }
-    private void open(Intent intent){
-        try{owner.startActivity(intent);}
-        catch(ActivityNotFoundException|SecurityException e){owner.toast(Ui.t("Не удалось открыть приложение","No app available to open this"));}
+    private boolean open(Intent intent){
+        try{owner.startActivity(intent);return true;}
+        catch(ActivityNotFoundException|SecurityException e){
+            owner.toast(Ui.t("Не удалось открыть приложение","No app available to open this"));
+            return false;
+        }
     }
     private void releases(){open(new Intent(Intent.ACTION_VIEW,Uri.parse(AppRelease.PAGE)));}
     void settings(){
@@ -100,10 +106,10 @@ final class AppUpdates {
         if(busy)return;
         busy=true;owner.toast(Ui.t("Загрузка и проверка APK…","Downloading and verifying APK…"));
         worker.execute(()->{
-            File folder=owner.getCacheDir();
-            File[] old=folder.listFiles((d,name)->name.matches("AirBallu-[0-9]+\\.apk"));
-            if(old!=null)for(File file:old)if(file.lastModified()<System.currentTimeMillis()-86400000L)file.delete();
             try{
+                File folder=owner.getCacheDir();
+                File[] old=folder.listFiles((d,name)->name.matches("AirBallu-[0-9]+\\.apk"));
+                if(old!=null)for(File file:old)if(file.lastModified()<System.currentTimeMillis()-86400000L)file.delete();
                 File apk=File.createTempFile("AirBallu-",".apk",folder);
                 try{
                     next.download(apk);
@@ -120,16 +126,20 @@ final class AppUpdates {
         });
     }
     private void install(File apk){
-        if(!apk.isFile())return;
+        if(!apk.isFile()){
+            message(Ui.t("Обновление удалено из кэша. Загрузите его ещё раз.","Update cleared from cache. Please download it again."));
+            return;
+        }
         if(!owner.getPackageManager().canRequestPackageInstalls()){
             new AlertDialog.Builder(owner).setTitle(Ui.t("Разрешение Android","Android permission"))
                 .setMessage(Ui.t("Для установки подтверждённого обновления разрешите AirBallu устанавливать приложения из этого источника.",
                                  "To install the verified update, allow AirBallu to install apps from this source."))
                 .setPositiveButton(Ui.t("Настройки","Settings"),(d,i)->{
-                    pending=apk;
-                    open(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+owner.getPackageName())));
-                }).setNegativeButton(Ui.cancel(),null).show();
-        }else open(new Intent(Intent.ACTION_VIEW).setDataAndType(ApkProvider.uri(apk),ApkProvider.MIME)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                    Intent settings=new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+owner.getPackageName()));
+                    if(open(settings))pending=apk;
+                    else apk.delete();
+                }).setNegativeButton(Ui.cancel(),(d,i)->apk.delete()).setOnCancelListener(d->apk.delete()).show();
+        }else if(!open(new Intent(Intent.ACTION_VIEW).setDataAndType(ApkProvider.uri(apk),ApkProvider.MIME)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)))apk.delete();
     }
 }

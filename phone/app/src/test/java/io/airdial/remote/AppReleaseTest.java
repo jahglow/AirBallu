@@ -42,6 +42,20 @@ public class AppReleaseTest {
         apk.put("size",3).put("browser_download_url","https://example.org/other.apk");
         assertThrows(IOException.class,()->AppRelease.parse(meta,"0.9.0"));
     }
+    @Test public void publishedChecksumMustAgreeWithGitHubDigest()throws Exception{
+        JSONObject meta=metadata();
+        JSONObject apk=meta.getJSONArray("assets").getJSONObject(0);
+        apk.put("digest","sha256:"+SHA);
+        assertEquals(SHA,AppRelease.parse(meta,"0.9.0").digest);
+        apk.put("digest","sha256:0"+SHA.substring(1));
+        assertThrows(IOException.class,()->AppRelease.parse(meta,"0.9.0"));
+        apk.put("digest","sha256:truncated");
+        assertThrows(IOException.class,()->AppRelease.parse(meta,"0.9.0"));
+        apk.put("digest",JSONObject.NULL);
+        assertEquals(SHA,AppRelease.parse(meta,"0.9.0").digest);
+        meta.put("body","Unsigned APK SHA-256\n\n"+SHA);
+        assertThrows(IOException.class,()->AppRelease.parse(meta,"0.9.0"));
+    }
     @Test public void noTimerOrSecondCheckWithinOneDay(){
         assertFalse(AppUpdates.due(123456,123455));
         assertTrue(AppUpdates.due(123456,0));
