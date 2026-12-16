@@ -41,7 +41,7 @@ for(const simulated of [false,true])for(const en of [false,true]){
  const localize=s=>en?english(s):s;
  const suffix=en?'-en.html':'.html';
  const code=[common,'const simulated='+simulated+';',simulated?localize(simulation):bridge,localize(controller),
- 'const catalog='+mobile('catalog.json')+';',localize(mobile('app.js'))].join('\n');
+ 'const catalog='+mobile('catalog.json')+';',localize(mobile('schedules.js')),localize(mobile('app.js'))].join('\n');
  const html=localize(mobile('page.html')).replace('/*STYLE*/',()=>mobile('style.css')).replace('/*CODE*/',()=>code);
  if(!simulated&&/const devices|детская|Math.sin|Тестовые данные/i.test(html))throw new Error('Mock data in live page');
  fs.writeFileSync(path.join(out,(simulated?'demo':'dial')+suffix),html);

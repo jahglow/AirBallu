@@ -127,7 +127,7 @@
                 </stack>
             </div>
         </div>
-        <div class="axis"><text class="tick">−24 ч</text><text class="tick">−12 ч</text><text class="tick">Сейчас</text></div>
+        <div class="axis"><text class="tick">{{hourLeft}}</text><text class="tick">{{hourMiddle}}</text><text class="tick">{{hourRight}}</text></div>
         <text class="scale">{{chartTime}}</text>
         <div class="dots"><div class="dot"></div><div class="active"></div><div class="dot"></div></div>
     </div>

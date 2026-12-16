@@ -4,7 +4,7 @@ import java.net.*;
 import java.util.Arrays;
 import java.security.GeneralSecurityException;
 import java.util.concurrent.TimeUnit;
-import org.json.JSONArray;
+import org.json.*;
 import static io.airdial.remote.Trace.Event.*;
 
 /** One socket and one independent state machine per physical appliance. */
@@ -81,6 +81,10 @@ final class Channel implements AutoCloseable {
     synchronized void receive(String name,String raw,boolean retained){
         if(closed||sender==null)return;
         listSignature=null;
+        if(name.startsWith(DeviceSchedules.TOPIC)){
+            if(!denied)timerReport(schedules.receive(name,raw),retained);
+            return;
+        }
         if(name.equals("error/token_inv")||name.equals("error/connection")){
             int bit=CloudWire.flag(raw);
             if(bit<0)return;
@@ -112,11 +116,38 @@ final class Channel implements AutoCloseable {
         }
         boolean was=ready;
         ready=cloudOnline&&!denied&&state.mode>=0;
-        if(!was&&ready)Trace.add(CLOUD_STATE,index);
+        if(!was&&ready){helloAt=now();Trace.add(CLOUD_STATE,index);}
         if(ready)lastSeen=now();
-        if(!retained&&pending!=null&&pending.sent&&name.equals(expectedKey)&&state.get(pending.field)==pending.value)finish("");
+        if(!retained&&pending!=null&&pending.edit==null&&pending.sent&&name.equals(expectedKey)&&state.get(pending.field)==pending.value)finish("");
+    }
+    private void timerReport(byte[] frame,boolean retained){
+        if(!retained&&pending!=null&&pending.sent&&pending.edit!=null&&Arrays.equals(frame,pending.edit.after))
+            finish("");
+    }
+    synchronized String timerList()throws JSONException{
+        if(!connected())return "offline";
+        if(now()-helloAt<1500)return "loading";
+        return schedules.list().toString();
+    }
+    synchronized String editTimer(JSONObject request)throws JSONException{
+        if(!writable)return "locked";
+        if(!connected())return "offline";
+        if(busy()||now()-helloAt<1500)return "busy";
+        DeviceSchedules.Edit edit=schedules.edit(request);
+        if(!schedules.matches(edit))return "stale";
+        if(Arrays.equals(edit.before,edit.after))return "";
+        return sendAndWait(new Pending(edit));
     }
     private void publish(){
+        if(pending.edit!=null){
+            DeviceSchedules.Edit edit=pending.edit;
+            try{
+                String data=DeviceSchedules.cloud(edit.after);
+                pending.sent=true;
+                if(!sender.send(DeviceSchedules.TOPIC+edit.id,data))finish("offline");
+            }catch(JSONException bad){finish("unsupported");}
+            return;
+        }
         byte[] frame=state.write(pending.field,pending.value);
         if(frame==null){finish("stale");return;}
         String value=CloudWire.encode(frame);
@@ -142,6 +173,7 @@ final class Channel implements AutoCloseable {
     private boolean connecting;
     private State state;
     private final java.util.function.IntConsumer saveMode;
+    private final DeviceSchedules schedules;
     private volatile boolean closed;
     private boolean ready;
     private boolean writable;
@@ -172,14 +204,17 @@ final class Channel implements AutoCloseable {
         final String field;
         final int value, old;
         boolean sent;
+        final DeviceSchedules.Edit edit;
         String result;
-        Pending(String field,int value,int old) { this.field=field; this.value=value; this.old=old; }
+        Pending(DeviceSchedules.Edit edit){this.edit=edit;field="";value=old=-1;}
+        Pending(String field,int value,int old) { this.field=field; this.value=value; this.old=old;edit=null; }
     }
 
     Channel(Unit unit) { this(unit,1); }
     Channel(Unit unit,int index) { this(unit,index,2,ignored->{}); }
     Channel(Unit unit,int index,int last,java.util.function.IntConsumer save) {
         this.unit=unit; this.index=index; saveMode=save;
+        schedules=new DeviceSchedules(unit.ac());
         state=unit.ac()?new AcState(last,save):new State();
     }
     synchronized int measured(){return connected()?state.intake:Timeline.EMPTY;}
@@ -266,6 +301,7 @@ final class Channel implements AutoCloseable {
 
     private void reset() {
         epoch++;
+        schedules.clear();
         turboEnd=timerAt=0;
         listSignature=null;
         if(socket!=null) socket.close();
@@ -370,12 +406,14 @@ final class Channel implements AutoCloseable {
             if(field.equals("M") && (expected<=0 || value<=0))return "unsupported";
             return writeAndWait(field,value,expected);
         }
-        // A fan drag in Auto carries the direction seen at touch-down. Reject a
+        // A fan drag in Auto or Night carries the direction seen at touch-down. Reject a
         // simultaneous change from another controller before switching the mode.
         boolean leaveTurbo="s".equals(field)&&expected==9;
-        if(leaveTurbo||"S0".equals(field)||"S1".equals(field)) {
-            int direction=leaveTurbo?-1:field.charAt(1)-'0';
-            int initial=leaveTurbo?4:2;
+        boolean autoFan="S0".equals(field)||"S1".equals(field)||"S?".equals(field);
+        boolean nightFan="N0".equals(field)||"N1".equals(field)||"N?".equals(field);
+        if(leaveTurbo||autoFan||nightFan) {
+            int direction=leaveTurbo?-1:field.charAt(1)=='?'?state.recirc:field.charAt(1)-'0';
+            int initial=leaveTurbo?4:nightFan?3:2;
             if(state.mode!=initial || (!leaveTurbo&&state.recirc!=direction) || state.get("s")!=expected)return "stale";
             if(value<1 || value>8 || expected<1)return "unsupported";
             if(value==expected)return "";
@@ -394,7 +432,8 @@ final class Channel implements AutoCloseable {
                     }
                 }
                 if(generation!=epoch||!live()||!writable||state.mode!=1)return "stale";
-                if(leaveTurbo){
+                if(direction<0){
+                    // No direction reported at touch-down. Never invent a damper position.
                     // Wait for a normal speed after mode=1. Never transmit 9 as a speed.
                     until=now()+1300;
                     while(state.get("s")<1&&generation==epoch&&live()&&writable&&state.mode==1&&(remaining=until-now())>0){
@@ -474,9 +513,11 @@ final class Channel implements AutoCloseable {
         if(expected!=state.get(field)) return "stale";
         if(state.write(field,value)==null) return "unsupported";
         if(value==expected) return "";
-        Pending request=new Pending(field,value,expected);
-        pending=request;
         if("l".equals(field))Trace.add(MELODY_REQUEST,index,value);
+        return sendAndWait(new Pending(field,value,expected));
+    }
+    private String sendAndWait(Pending request){
+        pending=request;
         if(sender!=null)publish();
         long deadline=now()+(sender!=null?4800:switching?2500:4200);
         while(request.result==null) {
@@ -539,9 +580,10 @@ final class Channel implements AutoCloseable {
                         }
                         if(correction!=null && time>=correction.deadline)finish("unconfirmed");
                         if(pending!=null && !pending.sent && (correction==null||time>=correction.notBefore)) {
-                            byte[] edit=state.write(pending.field,pending.value);
-                            if(edit==null || state.get(pending.field)!=pending.old ||
-                                (correction!=null && !stepAllowed())) finish("stale");
+                            DeviceSchedules.Edit timer=pending.edit;
+                            byte[] edit=timer==null?state.write(pending.field,pending.value):timer.after;
+                            if(timer!=null?!schedules.matches(timer):edit==null||state.get(pending.field)!=pending.old||
+                                (correction!=null&&!stepAllowed()))finish("stale");
                             else {
                                 writeSeq=seq=(seq+1)&255;
                                 send(udp,cipher.encode(seq,Codec.CMD,edit));
@@ -587,6 +629,10 @@ final class Channel implements AutoCloseable {
                     if(!ready) { Trace.add(BEFORE_HELLO,index,payload[0]&255);continue; }
                     lastSeen=now();
                     send(udp,cipher.encode(remoteSeq,Codec.ACK));
+                    if(payload[0]==DeviceSchedules.SET||payload[0]==DeviceSchedules.REMOVE){
+                        timerReport(schedules.receive(payload),false);
+                        continue;
+                    }
                     int prior=state.mode;
                     int oldFilter=state.filter,oldPre=state.prefilter;
                     int oldSound=unit.ac()?state.get("b"):-1;
@@ -604,7 +650,7 @@ final class Channel implements AutoCloseable {
                             if(verified!=null)verified.accept(verifiedKey);
                         }
                     }
-                    if(pending!=null && pending.sent && state.get(pending.field)==pending.value) {
+                    if(pending!=null && pending.sent && pending.edit==null && state.get(pending.field)==pending.value) {
                         boolean otherChanged=("F".equals(pending.field)&&state.prefilter!=oldPre)
                             || ("P".equals(pending.field)&&state.filter!=oldFilter);
                         finish(otherChanged?"unconfirmed":"");

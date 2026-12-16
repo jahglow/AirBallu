@@ -130,8 +130,8 @@ const link={
    }
    if(q.op==='set'&&r&&['F','P','d'].includes(q.k)){
      supplies[devices.indexOf(r)][{F:0,P:1,d:2}[q.k]]=q.x;
-   } else if(q.op==='set'&&r&&(q.k==='S0'||q.k==='S1')){
-     r[2]=1;r[3]=q.x;r[7]=Number(q.k[1]);
+   } else if(q.op==='set'&&r&&/^[SN][01?]$/.test(q.k)){
+     r[2]=1;r[3]=q.x;if(q.k[1]!=='?')r[7]=Number(q.k[1]);
    } else if(q.op==='set'&&r&&q.k==='f') {
      r[2]=q.x===0?2:1;
      if(q.x!==0) r[7]=q.x===1?1:0;

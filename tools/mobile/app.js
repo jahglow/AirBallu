@@ -2,6 +2,8 @@
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const paths={
+ calendar:'M6 4h12q3 0 3 3v11q0 3-3 3H6q-3 0-3-3V7q0-3 3-3 M7 2v4 M17 2v4 M3 9h18 M8 14l3 3 5-5',
+ plus:'M4 12h16 M12 4v16',
  house:'M3 10L12 3 21 10V20Q21 21 20 21H15V14H9V21H4Q3 21 3 20Z', 
  sync:'M20 5v5h-5 M4 19v-5h5 M19.7 10a8 8 0 0 0-15-2 M4.3 14a8 8 0 0 0 15 2',
  back:'M20 12H4m7-7-7 7 7 7',right:'M9 5l7 7-7 7',
@@ -22,6 +24,7 @@ const lastShown=new Map();
 let stopped=!simulated&&AirBallu.stopped?.();
 let startIndex=simulated?-1:AirBallu.roomIndex(),roomDrag=null,ignoreTap=0;
 const vm=Object.assign({},controller,controller.data);
+const timerPage=createSchedulePage();
 const turboClock=$('#turboClock');
 let turboUntil=0,turboTimer;
 // Update just this label locally. Never wake the bridge to tick the clock.
@@ -69,6 +72,7 @@ vm.receive=function(raw){
  let a;try{a=JSON.parse(raw)}catch(e){return}
  if(!a||a.id!==ticket||a.v!==1)return;
  if(a.link)routeLabel=a.link;
+ if(timerPage.active())timerPage.update();
  if(a.u&&a.u===selected&&Number.isFinite(a.roomTemp))roomTemp=a.roomTemp;
  // A sleeping LAN needs a short time to send its first complete reports.
  // Keep the frame visible and block edits until an authoritative sample arrives.
@@ -108,6 +112,7 @@ vm.swipe=function(e){if(e.direction==='right')goBack()};
 function goBack(){
  if(selected||!$('.shade').hidden||!$('#models').hidden)native('stepBack');
  if(!$('.shade').hidden){dismiss();return}
+ if(timerPage.active()){timerPage.back();return}
  if(!$('#models').hidden){$('#models').hidden=true;$('#home').hidden=false;window.scrollTo(0,0);repaint();return}
  if(!selected){native('close');return}
  if(writing){toast('Ждём подтверждения');return}
@@ -128,6 +133,7 @@ all('.refresh').forEach(n=>n.onclick=()=>{
 window.airConnected=live=>{
  stopped=!live;
  if(!live)writable=false;
+ if(timerPage.active())timerPage.update();
  window.airRefresh();repaint();
 };
 window.airRefresh=()=>{if(!writing&&!draft&&!pendingChoice){vm.dropRead();vm.ask({op:'get'})}};
@@ -140,6 +146,7 @@ window.airPause=()=>{
 window.airResume=()=>{
  if(!paused)return;
  paused=false;resuming=Date.now()+6500;
+ if(timerPage.active())timerPage.update();
  if(!writing){vm.render();window.airRefresh()}
 };
 function card(r,ac){
@@ -460,6 +467,7 @@ $('#detail').addEventListener('click',e=>{
 });
 const chartColors=['#45dcb6','#ffaf63','#75afff'];
 function plot(history,labels,units,colors,live){
+ const now=Date.now();
  // Copy the bins. Only the rightmost point is a live observation.
  const series=history.map((line,i)=>{
   const data=line.slice();if(live[i]!=null)data[23]=live[i];return data;
@@ -501,7 +509,7 @@ function plot(history,labels,units,colors,live){
    legend+='<span><i class="dot" style="background:'+colors[j]+'"></i>'+labels[j]+(live[j]==null?' · сред.':'')+' <b style="color:'+color+'">'+String(latest).replace('.',',')+'</b> <small>'+units+'</small></span>';
   }
  });
- return '<div class="legend">'+legend+'</div>'+graph+'</svg><div class="axis"><span>−24 ч</span><span>−18 ч</span><span>−12 ч</span><span>−6 ч</span><span>Сейчас</span></div>';
+ return '<div class="legend">'+legend+'</div>'+graph+'</svg><div class="axis">'+[24,18,12,6,0].map(h=>'<span>'+chartHour(now,h)+'</span>').join('')+'</div>';
 }
 let shownHistory;
 const emptyHours=()=>Array(24).fill(-1000);
@@ -516,7 +524,7 @@ function renderPlot(){
   tab===0?[valid&&c[5]>0?c[5]:null]:tab===1?[valid&&c[15]!==-1000?c[15]/10:null]:
   [valid&&c[6]>=0?c[6]:null,outdoor(3),outdoor(4)];
  $('#graph').hidden=false;
- const id=[selected,tab,ac,live.join(','),$('#plot').clientWidth].join('|');
+ const id=[selected,tab,ac,chartHour(Date.now(),0),live.join(','),$('#plot').clientWidth].join('|');
  const history=ac?acChart:cached;
  if(id===chartKey&&history===shownHistory)return;
  chartKey=id;shownHistory=history;
@@ -570,7 +578,7 @@ function catalogScreen(){
 $('#query').oninput=lookup;
 $('#catalogOpen').onclick=catalogScreen;
 function paint(){
- frame=0;if(!$('#models').hidden)return;
+ frame=0;if(!$('#models').hidden||timerPage.active())return;
  const show=!!(current&&selected);
  const key=show?selected:'home';
  if(screenKey!==key){screenKey=key;dataKey=chartKey='';window.scrollTo(0,0)}
