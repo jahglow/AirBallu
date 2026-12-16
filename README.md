@@ -85,6 +85,8 @@ Open **Settings → App updates**. **GitHub** opens Releases in a browser with y
 
 With a public feed, the daily check runs when the phone app opens, at most once in 24 hours. AirBallu asks before downloading the stable release. It checks size, SHA-256, package name, version and signing certificates. Android may ask you to allow installation from AirBallu and always handles the final installation confirmation. Update files are kept in the app cache.
 
+For paired builds from this source, the updater also compares the signed Huawei pairing identity. It blocks installation of an APK that would drop or change the registered watch connection. Direct installs outside AirBallu bypass this compatibility check. Preserve the same Huawei app ID and watch signing key for routine upgrades.
+
 Appliance firmware is separate. The firmware viewer can inspect and save a vendor archive. Install device firmware through the official app.
 
 ## Build and test

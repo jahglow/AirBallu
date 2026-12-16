@@ -102,6 +102,12 @@ final class AppUpdates {
         Signature[] installed=current.signingInfo.getApkContentsSigners();
         return installed!=null&&installed.length>0&&Arrays.equals(installed,candidate.signingInfo.getApkContentsSigners());
     }
+    static boolean compatiblePairing(PackageInfo candidate,String required){
+        if("phone".equals(required))return true;
+        if(candidate==null||candidate.applicationInfo==null||candidate.applicationInfo.metaData==null)return false;
+        String id=candidate.applicationInfo.metaData.getString("io.airdial.remote.PAIRING_ID");
+        return required.startsWith("paired-v1-")&&required.equals(id);
+    }
     private void download(AppRelease next){
         if(busy)return;
         busy=true;owner.toast(Ui.t("Загрузка и проверка APK…","Downloading and verifying APK…"));
@@ -115,8 +121,17 @@ final class AppUpdates {
                     next.download(apk);
                     PackageManager pm=owner.getPackageManager();
                     PackageInfo current=pm.getPackageInfo(owner.getPackageName(),PackageManager.GET_SIGNING_CERTIFICATES);
-                    PackageInfo candidate=pm.getPackageArchiveInfo(apk.getPath(),PackageManager.GET_SIGNING_CERTIFICATES);
+                    PackageInfo candidate=pm.getPackageArchiveInfo(apk.getPath(),
+                        PackageManager.GET_SIGNING_CERTIFICATES|PackageManager.GET_META_DATA);
                     if(!matches(candidate,current,next.version))throw new SecurityException();
+                    if(!compatiblePairing(candidate,BuildConfig.PAIRING_ID)){
+                        apk.delete();
+                        complete(()->new AlertDialog.Builder(owner).setTitle("AirBallu")
+                            .setMessage(Ui.t("Это обновление не подходит для ваших часов. Установка отменена, чтобы сохранить связь.",
+                                             "This update cannot keep your watch connection. Installation was cancelled."))
+                            .setPositiveButton(Ui.close(),null).show());
+                        return;
+                    }
                 }catch(Exception e){apk.delete();throw e;}
                 complete(()->install(apk));
             }catch(Exception e){

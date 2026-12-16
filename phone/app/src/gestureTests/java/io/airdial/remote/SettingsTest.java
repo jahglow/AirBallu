@@ -97,6 +97,20 @@ public class SettingsTest {
         update.packageName="org.example.other";
         assertFalse(AppUpdates.matches(update,now,"1.0.0"));
     }
+    @Test public void pairedUpdatesRequireTheSameHuaweiAppAndWatchKey(){
+        android.content.pm.PackageInfo update=installed(26,1);
+        String required="paired-v1-test";
+        assertTrue(AppUpdates.compatiblePairing(update,"phone"));
+        assertFalse(AppUpdates.compatiblePairing(update,required));
+        update.applicationInfo=new android.content.pm.ApplicationInfo();
+        update.applicationInfo.metaData=new android.os.Bundle();
+        assertFalse(AppUpdates.compatiblePairing(update,required));
+        for(String id:new String[]{"phone","paired-v1-other","paired-v1-test"}){
+            update.applicationInfo.metaData.putString("io.airdial.remote.PAIRING_ID",id);
+            assertEquals(id.equals(required),AppUpdates.compatiblePairing(update,required));
+            assertTrue(AppUpdates.compatiblePairing(update,"phone"));
+        }
+    }
     @Test public void primarySystemLocaleWinsOverJavaDefault(){
         Locale previous=Locale.getDefault();
         try{

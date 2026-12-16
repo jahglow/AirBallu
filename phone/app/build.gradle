@@ -12,19 +12,32 @@ def clientSetting = { field ->
 }
 def peer = new Properties()
 if (rootProject.file("peer.properties").exists()) rootProject.file("peer.properties").withInputStream { peer.load(it) }
+def packageId = peer.getProperty('packageName', 'io.airdial.remote.personal')
+def appId = peer.getProperty('appId', '0')
+def watchPeer = peer.getProperty('watchPeer', '')
+if (!watchPeer.isEmpty() || appId != '0') {
+    if (!(appId ==~ /[1-9][0-9]{2,18}/) || !watchPeer.startsWith(packageId + '_') ||
+        !(watchPeer.substring(packageId.size() + 1) ==~ /[A-Za-z0-9+\/]{87}=/)) {
+        throw new GradleException('Incomplete watch pairing. Run tools/configure.py with both public certificates.')
+    }
+}
+// The signed manifest binds future upgrades to the registered Huawei app and watch signing key.
+def pairing = watchPeer.isEmpty() ? 'phone' : 'paired-v1-' + java.security.MessageDigest.getInstance('SHA-256')
+    .digest([packageId, appId, watchPeer].join('\n').getBytes('UTF-8')).encodeHex().toString()
 android {
     namespace 'io.airdial.remote'
     compileSdk 35
     defaultConfig {
-        applicationId peer.getProperty('packageName', 'io.airdial.remote.personal')
+        applicationId packageId
         minSdk 28
         targetSdk 35
         buildConfigField 'String', 'BROKER_USER', clientSetting('APP_USERNAME')
         buildConfigField 'String', 'BROKER_PASS', clientSetting('APP_PASSWORD')
         versionCode 25
         versionName '0.13.1'
-        manifestPlaceholders = [appLabel: 'AirBallu', huaweiId: peer.getProperty('appId', '0')]
-        buildConfigField 'String', 'WATCH_PEER', '"' + peer.getProperty('watchPeer','') + '"'
+        manifestPlaceholders = [appLabel: 'AirBallu', huaweiId: appId, pairingId: pairing]
+        buildConfigField 'String', 'WATCH_PEER', '"' + watchPeer + '"'
+        buildConfigField 'String', 'PAIRING_ID', '"' + pairing + '"'
     }
     buildFeatures { buildConfig true }
     bundle { language { enableSplit = false } }
