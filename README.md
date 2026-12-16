@@ -65,12 +65,13 @@ The project includes WATCH GT 6 Pro (466 × 466) and WATCH FIT 4 (408 × 480) la
 1. Pair the watch in Huawei Health. Install HMS Core if required on your phone. Confirm that HUAWEI DevEco Assistant can see the watch, show **Apps** and provide its debug identifier.
 2. Register an Android application in AppGallery Connect. Record its app ID and the SHA-256 fingerprint of the **actual Android signing certificate**. Request the basic device and messaging permissions in [Wear Engine](https://developer.huawei.com/consumer/en/doc/connectivity-Guides/applying-wearengine-0000001050777982).
 3. Register the matching Lite wearable app and obtain a watch signing certificate and device-specific debug profile. Keep private keys outside the repository. Export the two **public** certificates.
-4. In a separate local checkout, configure the peer identities. Use the same package and signing certificate as the installed APK. The personal build requires `io.airdial.remote.personal`. Replace the sample numeric app ID with the registered Android app ID.
+4. In a separate local checkout, configure the peer identities. Keep the installed APK's package `io.airdial.remote.personal` and signing certificate. Register the watch separately as `io.airballu.watch`. Set `HUAWEI_ANDROID_APP_ID` to the numeric AppGallery Connect ID of the Android app. Recheck the watch public key before switching from debug to release signing.
 
 ```sh
 python3 -m pip install 'cryptography>=39'
 python3 tools/configure.py --phone-cert /path/phone.cer --watch-cert /path/watch.cer \
-  --package io.airdial.remote.personal --app-id 123456789
+  --package io.airdial.remote.personal --watch-package io.airballu.watch \
+  --app-id "$HUAWEI_ANDROID_APP_ID"
 ```
 
 5. Keep local peer configuration out of commits. Run `node tests/watch-i18n.cjs` and `node tools/watch-i18n.cjs` in the Git checkout. Open the generated `watch-auto/` project **before** configuring watch signing. It reads the watch language when the page appears and selects Russian for Russian locales and English otherwise. The generator preserves room names. Huawei stopped maintaining `@system.configuration` at API 7. A native `$t` fallback covers runtime failures. This has been tested with simulated locales. If the compiler rejects the legacy import, use `watch/` for Russian or generate `watch-en/` with `node tools/english.cjs`.

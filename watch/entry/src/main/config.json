@@ -1,6 +1,6 @@
 {
   "app": {
-    "bundleName": "io.airdial.remote.personal",
+    "bundleName": "io.airballu.watch",
     "vendor": "AirBallu",
     "version": {"code": 1000016, "name": "1.0.16"}
   },

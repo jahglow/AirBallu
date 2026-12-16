@@ -24,7 +24,7 @@ if app['module']['deviceType'] != ['liteWearable']:
 print('Bundle', app['app']['bundleName'], 'version', app['app']['version']['name'])
 peer = Path('js/MainAbility/common/peer.js')
 text = (src/peer).read_text(encoding='utf-8')
-configured = (app['app']['bundleName'] == 'io.airdial.remote.personal'
+configured = (app['app']['bundleName'] == 'io.airballu.watch'
     and re.search(r"pkg:\s*['\"]io\.airdial\.remote\.personal['\"]", text)
     and re.search(r"sha:\s*['\"]7e6a8add58a031ff54a85be1fdcde019b626cb227e9e2bb7e8b26dae8968490f['\"]", text,re.I)
     and text == (Path('../watch/entry/src/main')/peer).read_text(encoding='utf-8'))

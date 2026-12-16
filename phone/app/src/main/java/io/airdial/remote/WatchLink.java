@@ -26,7 +26,7 @@ final class WatchLink implements AutoCloseable {
         this.demand=demand;
         this.app=app.getApplicationContext(); this.hub=hub; this.status=status;
         client=HiWear.getP2pClient(this.app);
-        client.setPeerPkgName(app.getPackageName());
+        client.setPeerPkgName(BuildConfig.WATCH_PACKAGE);
         client.setPeerFingerPrint(BuildConfig.WATCH_PEER);
         refresh();
     }

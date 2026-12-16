@@ -37,14 +37,24 @@ with tempfile.TemporaryDirectory() as temporary:
     (temp / "watch.cer").write_bytes(phone.public_bytes(serialization.Encoding.PEM) +
                                     watch.public_bytes(serialization.Encoding.PEM))
     subprocess.run([sys.executable, 'tools/configure.py','--phone-cert','phone.cer','--watch-cert',
-                    'watch.cer','--app-id','123456789','--package','io.test.watch'],cwd=temp,check=True)
+                    'watch.cer','--app-id','123456789','--package','io.test.phone',
+                    '--watch-package','io.test.watch'],cwd=temp,check=True)
     watchdir = temp / "watch/entry/src/main"
     assert json.loads((watchdir / 'config.json').read_text())['app']['bundleName'] == 'io.test.watch'
     assert hashlib.sha256(der).hexdigest().upper() in (watchdir/'js/MainAbility/common/peer.js').read_text()
+    assert "pkg: 'io.test.phone'" in (watchdir/'js/MainAbility/common/peer.js').read_text()
+    properties = (temp/'phone/peer.properties').read_text().splitlines()
+    assert 'packageName=io.test.phone' in properties and 'watchPackage=io.test.watch' in properties
     raw = watch.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
     assert 'io.test.watch_'+base64.b64encode(raw).decode() in (temp/'phone/peer.properties').read_text()
     # Do not silently break upgrades by pairing the household package with a debug key.
     previous = (temp/'phone/peer.properties').read_bytes()
+    duplicate = subprocess.run([sys.executable, 'tools/configure.py', '--phone-cert', 'phone.cer',
+                                '--watch-cert', 'watch.cer', '--app-id', '123456789',
+                                '--package', 'io.test.phone', '--watch-package', 'io.test.phone'],
+                               cwd=temp, capture_output=True, text=True)
+    assert duplicate.returncode != 0 and 'different package names' in duplicate.stderr
+    assert (temp/'phone/peer.properties').read_bytes() == previous
     wrong = subprocess.run([sys.executable, 'tools/configure.py', '--phone-cert', 'phone.cer',
                             '--watch-cert', 'watch.cer', '--app-id', '123456789'],
                            cwd=temp, capture_output=True, text=True)

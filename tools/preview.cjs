@@ -13,7 +13,7 @@ const js=page.js.replace(/^import .*$/gm,'').replace('export default','const con
 for(const fit of [false,true]){
 const [width,height]=fit?[408,480]:[466,466];
 // Select the same Lite media rule for the simulation, independent of the browser window.
-const [base,override]=read('css').split('@media screen and (width: 408) and (height: 480) {');
+const [base,override]=read('css').split('@media (width:408) {');
 const cssText=base+(fit?override.trim().slice(0,-1):'');
 const arcs={};
 for(const name of ['fanArc','heatArc']){

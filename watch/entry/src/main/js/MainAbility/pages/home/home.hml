@@ -22,7 +22,7 @@
                 <text class="degrees">{{$item.value}}</text>
                 <text class="next">›</text>
             </div>
-            <text class="message" if="{{info}}" on:click="refresh">{{info}}</text>
+            <text class="message" if="{{info !== ''}}" on:click="refresh">{{info}}</text>
         </div>
         <div class="dots" if="{{both}}">
             <div class="active" if="{{breezer}}"></div><div class="dot"></div><div class="active" if="{{ac}}"></div>
@@ -38,7 +38,7 @@
                 <div class="column">
                     <div class="powerSpace" if="{{ac}}"></div>
                     <text class="reading" if="{{breezer}}" style="color: {{ppmColor}};">{{ppm}}</text>
-                    <text class="sub" if="{{breezer}}">CO₂ · ppm</text>
+                    <text class="sub" if="{{breezer}}">CO2 · ppm</text>
                     <div class="divider"></div>
                     <text class="speed" style="color: {{speedColor}}; font-size: {{speedFont}};">{{speed}}</text>
                     <div class="metric">
@@ -88,7 +88,7 @@
         <text class="source" on:click="nextChart">{{chartSource}}</text>
         <div class="combined" if="{{overview}}" on:click="nextChart">
             <div class="legend">
-                <text class="gas">CO₂ · ppm</text>
+                <text class="gas">CO2 · ppm</text>
                 <text class="amount" style="color: {{lastInk}};">{{lastCO2}}</text>
             </div>
             <div class="strip">
@@ -134,7 +134,7 @@
     <div class="settings" on:swipe="swipe" if="{{screen === 3}}">
         <text class="back" style="font-size: {{roomSize}};" on:click="back">‹  {{room}}</text>
         <text class="status" style="color: {{statusColor}};">{{status}}</text>
-        <text class="message" if="{{empty}}">{{empty}}</text>
+        <text class="message" if="{{empty !== ''}}">{{empty}}</text>
         <list class="menu">
             <list-item class="menuRow" for="{{actions}}">
                 <div class="action" if="{{$item.normal}}" style="background-color: {{$item.color}}; opacity: {{$item.opacity}};" on:click="act($item)">

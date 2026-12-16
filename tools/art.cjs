@@ -9,23 +9,8 @@ async function png(file,w,h,body,view='0 0 '+w+' '+h) {
   await sharp(Buffer.from(svg)).resize(w,h).png().toFile(file+'.png');
 }
 async function make() {
- await png(dir+'/unit',64,64,`
- <defs>
- <linearGradient id="top" x1="0" x2="0.8" y1="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d5e0e6"/></linearGradient>
- <linearGradient id="bottom"><stop stop-color="#c5d3d9"/><stop offset="1" stop-color="#92a5af"/></linearGradient>
- </defs>
- <path d="M14 8Q18 2 50 5Q57 6 55 15L54 53Q53 59 45 60Z" fill="#9aafb9"/>
- <path d="M11 12Q12 6 46 5Q52 5 50 11Q46 28 48 53Q49 61 43 60L15 53Q11 52 11 48Q9 30 11 12" fill="url(#top)"/>
- <path d="M10.5 36L47.5 41L48 55Q48 61 43 60L15 53Q11 52 11 48Z" fill="url(#bottom)"/>
- <path d="M28 10L35 10L34 17L27 17Z" fill="#293942"/><circle cx="31" cy="14" r="1.5" fill="#c6fc49"/>
- <circle cx="51" cy="48" r="1.5" fill="#627887"/>`);
- await png(dir+'/conditioner',64,64,`
- <defs><linearGradient id="ac" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#b3c5d3"/></linearGradient></defs>
- <rect x="2" y="12" width="60" height="29" rx="7" fill="url(#ac)"/>
- <path d="M7 36H57L55 41H9Z" fill="#546d7c"/><path d="M9 39H55" stroke="#92b1bf"/>
- <rect x="48" y="21" width="8" height="3" rx="1.5" fill="#268c87"/>
- <path d="M19 46q0 6-5 9M32 46v10M45 46q0 6 5 9" stroke="#58edd1" stroke-width="2.8" stroke-linecap="round" fill="none"/>`);
  await require('./device-art.cjs')();
+ await require('./watch-device-art.cjs')();
  const icons={
   manual:'<path d="M5 26V6l11 15L27 6v20"/>',
   swingBoth:'<path d="M16 3V29M11 8L16 3L21 8M11 24L16 29L21 24M3 16H29M8 11L3 16L8 21M24 11L29 16L24 21"/>',

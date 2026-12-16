@@ -13,6 +13,10 @@ function replaceOnce(s,from,to){
 }
 // Generate only literal choices. No runtime dictionary, lookup loop, or device-name translation.
 function choice(label){return '(ru?'+JSON.stringify(label)+':'+JSON.stringify(english(label))+')';}
+function translatedList(labels){
+  if(labels.some(s=>s.includes('|')||english(s).includes('|')))throw Error('Unexpected translation separator');
+  return '(ru?'+JSON.stringify(labels.join('|'))+':'+JSON.stringify(labels.map(s=>english(s)).join('|'))+").split('|')";
+}
 function translate(s){
   const result=s.replace(/'([^'\r\n]*)'/g,(literal,label)=>cy.test(label)?choice(label):literal);
   if(cy.test(result.replace(/"[^"\r\n]*"/g,'')))throw Error('Untranslated watch string');
@@ -23,28 +27,46 @@ const language=`import configuration from '@system.configuration';
 function russian(page) {
     try {
         var lang = configuration.getLocale().language;
-        if (lang) return lang.toLowerCase().split(/[-_]/)[0] === 'ru';
+        if (lang) return lang.toLowerCase().split('-')[0].split('_')[0] === 'ru';
     } catch (ignore) {}
     try { return page.$t('strings.lang') === 'ru'; } catch (ignore) { return false; }
 }
 var ru;
 `;
-function generate(read){
+function generate(read,roundWidth){
   const fields=[],init=[],assign=[];
-  const hml=read(page+'hml').replace(/>([^<>]*[А-Яа-яЁё][^<>]*)</g,(_,label)=>{
+  let hml=read(page+'hml').replace(/>([^<>]*[А-Яа-яЁё][^<>]*)</g,(_,label)=>{
     if(label.includes('{{'))throw Error('Localize the static part of '+label);
     const key='caption'+fields.length;
     fields.push(key+":''");
-    assign.push('this.'+key+'='+choice(label)+';');
+    assign.push(label);
     return '>{{'+key+'}}<';
   });
-  let js=read(page+'js').replace(/^var (\w+) = ([^;]+);/gm,(line,name,value)=>{
+  hml=replaceOnce(hml,'<swiper class="temps" index="{{tempPage}}" vertical="true" loop="false" duration="420">','<div class="temps">');
+  hml=replaceOnce(hml,'</swiper>','</div>');
+  let slide=0;
+  hml=hml.replace(/<div class="tempSlide">/g,()=>'<div class="tempSlide" if="{{tempPage === '+(slide++)+'}}">');
+  if(slide!==2)throw Error('Expected two temperature pages');
+  const source=read(page+'js');
+  const acNames=source.match(/var names = \[(.*?)\];/s);
+  const names=Array.from(acNames[1].matchAll(/'([^']*)'/g),m=>m[1]);
+  let js=replaceOnce(source,acNames[0],'var names = __AIR_NAMES__;').replace(/\['[a-zA-Z]*'(?:,'[a-zA-Z]+'){4,}\]/g,literal=>{
+    return "'"+literal.slice(2,-2).split("','").join(',')+"'.split(',')";
+  }).replace(/^var (\w+) = ([^;]+);/gm,(line,name,value)=>{
     if(!cy.test(value))return line;
-    init.push(name+'='+translate(value)+';');
+    const values=value.match(/^\[('.*')\]$/);
+    const expr=values?translatedList(values[1].slice(1,-1).split("','")):translate(value);
+    init.push(name+'='+expr+';');
     return 'var '+name+';';
   });
-  js=translate(js);
-  js=replaceOnce(js,".replace('.',',')",".replace('.',ru?',':'.')");
+  js=replaceOnce(js,'render: function()', 'updateView: function()').replaceAll('this.render()', 'this.updateView()');
+  const power=js.match(/^\s*if \(m > 0\|\|r\[14\]===1\) list\.push\(item\(m .*$/m);
+  if(!power)throw Error('Missing breezer power action');
+  js=replaceOnce(js,power[0],'');
+  const filterLoop='for (var i = 0; i < 2; i++) {';
+  js=replaceOnce(js,filterLoop,power[0].trim()+'\n\t'+filterLoop);
+  js=replaceOnce(translate(js),'__AIR_NAMES__',translatedList(names));
+  js=replaceOnce(js,".replace('.',',')",".split('.').join(ru?',':'.')");
   js=replaceOnce(js,'data: {','data: {\n        '+fields.join(',')+',');
   js=replaceOnce(js,'onShow: function() { this.connect(); },',`onShow: function() {
         var next = russian(this);
@@ -52,14 +74,40 @@ function generate(read){
             ru = next;
             `+init.join('\n            ')+`
         }
-        `+assign.join('\n        ')+`
+        var labels = ${translatedList(assign)};
+        for (var i = 0; i < labels.length; i++) this['caption'+i] = labels[i];
         this.connect();
     },`);
   js=replaceOnce(js,'function(msg) { self.fail(msg); });','function(msg) { self.fail(msg); },ru);');
   js=replaceOnce(js,'var modes;',language+'var modes;');
+  const turbo=require('./watch-turbo.cjs')(js,hml,read(page+'css'),replaceOnce);
+  const layout=(roundWidth?require('./watch-round.cjs'):require('./watch-layout.cjs'))(turbo.css,turbo.hml,turbo.js,roundWidth);
+  js=layout.js;
+  hml=layout.hml;
+  const start=js.indexOf('function acOptions('), end=js.indexOf('function indicators(');
+  if(start<0||end<=start)throw Error('Check AC menu boundaries');
+  const menu=replaceOnce(js.slice(start,end),'var preview=songPreview(),song=', 'var song=');
+  js=js.slice(0,start)+js.slice(end);
+  js=replaceOnce(js,'this.ac ? acOptions(c[2]) : options(c)','menu(c,this.ac,ru,extras,item,writable,music,songPreview(),nextSong,green,gray,amber)');
+  js=replaceOnce(js,"import link from '../../common/link.js';","var link, menu;");
+  js=replaceOnce(js,'export default {',`export default {
+    install: function(peer, settings) { link = peer; menu = settings; },`);
   const files={
-    [page+'js']:js,
+    [ability+'app.js']:`import home from './common/home.js';
+export default { data: {home:home}, onCreate:function(){}, onDestroy:function(){home.stop();} };
+`,
+    [ability+'common/home.js']:js,
+    [page+'js']:`import link from '../../common/link.js';
+var home = getApp().data.home;
+function menu(r,ac,ru,extras,item,writable,music,preview,nextSong,green,gray,amber) {
+${menu}
+return ac ? acOptions(r[2]) : options(r);
+}
+home.install(link, menu);
+export default home;
+`,
     [page+'hml']:hml,
+    [page+'css']:layout.css,
     [link]:replaceOnce(translate(read(link)),'start(receive, ready, fail)','start(receive, ready, fail, ru)')
   };
   // Lite resolves locale JSON by exact region with en-US fallback. getLocale()
@@ -81,7 +129,9 @@ if(require.main===module){
   if(!/"signingConfigs"\s*:\s*\[\s*\]/.test(read(profile))||
      (fs.existsSync(target)&&fs.readFileSync(target,'utf8')!==read(profile)))
     throw Error('Preserve local signing settings. Generate from a clean watch profile before configuring DevEco signing.');
-  const files=generate(read);
+  const args=process.argv.slice(2);
+  if(args.length>1 || (args.length && !/^--round=(390|408|454|466)$/.test(args[0])))throw Error('Expected --round=390, 408, 454 or 466');
+  const files=generate(read,args.length?Number(args[0].slice(8)):undefined);
   for(const name of tracked){
     const rel=name.slice('watch/'.length);
     if(!(rel in files))files[rel]=fs.readFileSync(path.join(root,name));

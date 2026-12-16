@@ -27,7 +27,11 @@ function start(receive, ready, fail) {
 		count = 0;
 		function attach() {
 			if (version !== epoch) return;
-			if (!client.version && ++count < 12) { timer = setTimeout(attach, 100); return; }
+			if (!client.version) {
+				if (++count < 12) timer = setTimeout(attach, 100);
+				else fail('Нет Wear Engine');
+				return;
+			}
 			try {
 				client.setPeerPkgName(peer.pkg);
 				client.setPeerFingerPrint(peer.sha);
