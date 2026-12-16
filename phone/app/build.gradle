@@ -33,8 +33,8 @@ android {
         targetSdk 35
         buildConfigField 'String', 'BROKER_USER', clientSetting('APP_USERNAME')
         buildConfigField 'String', 'BROKER_PASS', clientSetting('APP_PASSWORD')
-        versionCode 25
-        versionName '0.13.1'
+        versionCode 26
+        versionName '0.13.2'
         manifestPlaceholders = [appLabel: 'AirBallu', huaweiId: appId, pairingId: pairing]
         buildConfigField 'String', 'WATCH_PEER', '"' + watchPeer + '"'
         buildConfigField 'String', 'PAIRING_ID', '"' + pairing + '"'
