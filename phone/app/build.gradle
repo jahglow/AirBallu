@@ -1,0 +1,51 @@
+plugins { id 'com.android.application' }
+
+// Public client configuration of the MIT ha-rusclimate connector. Never read a user's app or session.
+def sourcePath = System.getenv('AIRDIAL_HA_CLOUD')
+def connector = sourcePath ? new File(sourcePath).readLines('UTF-8') : []
+def clientSetting = { field ->
+    def line = connector.find { it.startsWith(field+" = ") }
+    if (!line) return '""'
+    def literal=line.split(" = ",2)[1].split('  #',2)[0].trim()
+    if (!(literal ==~ /"[^"\\]+"/)) throw new GradleException("Invalid client setting format")
+    return literal
+}
+def peer = new Properties()
+if (rootProject.file("peer.properties").exists()) rootProject.file("peer.properties").withInputStream { peer.load(it) }
+android {
+    namespace 'io.airdial.remote'
+    compileSdk 35
+    defaultConfig {
+        applicationId peer.getProperty('packageName', 'io.airdial.remote.personal')
+        minSdk 28
+        targetSdk 35
+        buildConfigField 'String', 'BROKER_USER', clientSetting('APP_USERNAME')
+        buildConfigField 'String', 'BROKER_PASS', clientSetting('APP_PASSWORD')
+        versionCode 23
+        versionName '0.12.0'
+        manifestPlaceholders = [appLabel: peer.containsKey('packageName') ? 'AirDial' : 'AirDial Дом', huaweiId: peer.getProperty('appId', '0')]
+        buildConfigField 'String', 'WATCH_PEER', '"' + peer.getProperty('watchPeer','') + '"'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
+    packaging { resources { excludes += ['META-INF/versions/**/OSGI-INF/MANIFEST.MF'] } }
+}
+dependencies {
+    implementation files('libs/paho-1.2.5.jar')
+    implementation 'com.huawei.hms:wearengine:5.0.3.303'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20250107'
+}
+
+// Keep the Android 16 framework download optional, outside normal builds and the APK.
+if (project.hasProperty('gestureTests')) {
+    android.sourceSets.test.java.srcDir 'src/gestureTests/java'
+    android.testOptions.unitTests.includeAndroidResources = true
+    dependencies { testImplementation 'org.robolectric:robolectric:4.16.1' }
+    if (project.hasProperty('gestureSdk')) {
+        tasks.withType(Test).configureEach {
+            systemProperty 'robolectric.dependency.dir', project.property('gestureSdk')
+        }
+    }
+}

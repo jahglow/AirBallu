@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>AirDial · Дом</title><style>/*STYLE*/</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="cool" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#368fff"/><stop offset="1" stop-color="#61eddd"/></linearGradient>
+<linearGradient id="warm" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#ff7758"/><stop offset="1" stop-color="#ffcf72"/></linearGradient>
+<linearGradient id="porcelain" x1="0" y1="0" x2="1" y2=".5"><stop stop-color="#fff"/><stop offset=".55" stop-color="#e7f0f7"/><stop offset="1" stop-color="#c1d0df"/></linearGradient>
+<linearGradient id="flap" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a0b6ca"/><stop offset="1" stop-color="#dce8f1"/></linearGradient>
+<symbol id="asp" viewBox="0 0 84 80">
+ <path fill="#90a5bb" d="M56 3Q67 5 68 13L69 63Q69 69 64 71L56 76 48 59Z"/>
+ <path fill="url(#porcelain)" d="M18 7L55 3Q61 2 61 10V70Q61 77 54 76L18 69Q13 68 13 61L11 21Q11 9 18 7Z"/>
+ <path fill="url(#flap)" d="M12 47L60 51V70Q60 76 54 75L18 68Q13 67 13 61Z"/>
+ <path fill="#334656" d="M30 11L39 10 38 20 29 21Z"/><path d="M34 14L33 18" stroke="#90e4ae" stroke-width="2"/>
+ <path d="M60 51L61 12Q61 6 59 5" fill="none" stroke="#e9f4ff"/><circle cx="65" cy="58" r="1.3" fill="#6c8298"/>
+</symbol>
+<symbol id="split" viewBox="0 0 134 72">
+ <path fill="#8298ad" d="M5 18L13 12 128 14Q131 14 131 19L130 47 121 56 93 51Z"/>
+ <path fill="url(#porcelain)" d="M4 20Q4 16 8 16L121 17Q126 17 125 23L123 50Q122 55 117 56L10 53Q5 52 5 47Z"/>
+ <path fill="#476278" d="M7 43L122 45 119 54 10 52Z"/>
+ <path fill="url(#flap)" d="M9 47L120 49 116 57 13 54Z"/>
+ <path stroke="#f9fdff" opacity=".8" d="M9 43L123 45"/><path stroke="#6b8190" stroke-width="1.8" d="M59 34H69"/>
+ <circle cx="111" cy="36" r="1.8" fill="#26bfa3"/>
+</symbol>
+</defs></svg>
+<main>
+<section id="home" hidden>
+ <header><div class="grow"><h1>Мой дом</h1><div id="connection" class="subtitle">Подключение…</div></div>
+ <button id="grouping" class="tool"></button>
+ <button class="tool refresh" aria-label="Обновить" data-icon="sync"></button>
+ <button class="tool gear" aria-label="Настройки приложения" data-icon="sliders"></button></header>
+ <div id="sections" class="rooms"></div>
+ <button id="catalogOpen" class="setting"><span data-icon="grid"></span>Каталог устройств<span class="grow"></span><span data-icon="right"></span></button>
+ <div class="brand" hidden>AirDial</div>
+</section>
+<section id="detail" hidden>
+ <header><button class="tool back" data-icon="back" aria-label="К списку"></button><div class="grow center"><h2 class="roomTitle"></h2><div class="model subtitle"></div></div><button class="tool refresh" data-icon="sync" aria-label="Обновить"></button></header>
+ <div id="bezel">
+  <svg class="arcs" viewBox="0 0 340 340" fill="none" aria-hidden="true">
+   <path id="fanPath" d="M135 325A159 159 0 0 1 135 15" stroke="#253446" stroke-width="12" stroke-linecap="round"/>
+   <path id="tempPath" d="M205 325A159 159 0 0 0 205 15" stroke="#35323a" stroke-width="12" stroke-linecap="round"/>
+   <g id="ticks"></g>
+   <use href="#fanPath" id="fanArc"/><use href="#tempPath" id="tempArc"/>
+   <circle id="fanKnob" r="9" stroke="#f1fbff" stroke-width="2.8" fill="#4dd7df"/>
+   <circle id="tempKnob" r="9" stroke="#fff9f0" stroke-width="2.8" fill="#ffb360"/>
+   <path d="M170 44V123M170 217V296M47 170H123M217 170H293" stroke="#ffffff" stroke-opacity=".13"/>
+  </svg>
+  <span id="turboClock" role="timer" aria-label="Осталось в режиме Турбо" hidden></span>
+  <div class="quad tl">
+   <b class="reading"></b><div class="metric">CO₂ · ppm</div>
+   <button class="powerKey" aria-label="Питание сплита" hidden><img alt=""><span class="powerText"></span></button>
+  </div>
+  <div class="quad tr"><b class="reading"></b><div class="metric"></div></div>
+  <div class="quad bl"><b class="speed"></b><div class="metric"><img alt="">Скорость</div></div>
+  <div class="quad br"><b class="temperature"></b><div class="metric"><img alt=""><span id="tempLabel"></span></div><small class="target"></small></div>
+  <button class="cycle" aria-label="Сменить режим"><img alt=""></button>
+ </div>
+ <div class="status"></div>
+ <div id="quick" class="buttons"></div>
+ <div id="functions" class="buttons"></div>
+ <section class="panel" id="graph">
+  <div class="sect"><h3 id="graphTitle">Воздух</h3><span>За 24 часа</span></div>
+  <div id="tabs"></div><div id="plot"></div>
+ </section>
+ <div id="filters" class="panel"></div>
+ <div class="deviceMeta"></div>
+ <button id="vendor" class="setting"><span data-icon="update"></span><span id="vendorLabel">Открыть Hommyn</span><span class="grow"></span><span data-icon="right"></span></button>
+</section>
+<section id="models" hidden>
+ <header><button class="tool back" aria-label="Назад" data-icon="back"></button><h2 class="grow">Каталог</h2><span id="total"></span></header>
+ <input id="query" type="search" placeholder="Модель или номер типа" autocomplete="off" aria-label="Поиск модели">
+ <div id="matches"></div>
+</section>
+</main>
+<div id="toast" role="status" hidden></div>
+<div class="shade" hidden><div class="sheet" role="dialog" aria-modal="true"><h3></h3><p></p><div class="choices"><button id="cancel">Отмена</button><button class="confirmReset">Сбросить</button></div></div></div>
+<script>/*CODE*/</script></body></html>

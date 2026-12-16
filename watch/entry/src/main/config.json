@@ -1,0 +1,17 @@
+{
+  "app": {
+    "bundleName": "io.airdial.remote",
+    "vendor": "AirDial",
+    "version": {"code": 1000016, "name": "1.0.16"}
+  },
+  "deviceConfig": {},
+  "module": {
+    "deviceType": ["liteWearable"],
+    "distro": {"deliveryWithInstall": true, "moduleName": "entry", "moduleType": "entry"},
+    "abilities": [{
+      "name": ".MainAbility", "srcLanguage": "js", "srcPath": "MainAbility",
+      "icon": "$media:icon", "label": "$string:label", "description": "$string:description", "type":"page"
+    }],
+    "js": [{"pages": ["pages/home/home"], "name": ".MainAbility"}]
+  }
+}

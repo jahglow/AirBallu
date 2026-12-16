@@ -1,0 +1,131 @@
+.root { width:466px; height:466px; background-color:#080e16; }
+.rooms { width:466px; height:466px; flex-direction:column; align-items:center; padding-top:21px; }
+.devicePage { width:380px; height:330px; flex-direction:column; align-items:center; justify-content:flex-start; }
+.heading { width:210px; height:49px; text-align:center; font-size:28px; color:#f4f7ff; font-weight:bold; }
+.room { width:330px; height:74px; margin-top:6px; border-radius:37px; background-color:#151f2c; flex-direction:row; align-items:center; }
+.unit { width:52px; height:52px; margin-left:16px; }
+.roomInfo { width:176px; margin-left:8px; flex-direction:column; justify-content:center; }
+.name { width:176px; height:32px; font-size:24px; color:#f4f7ff; text-overflow:ellipsis; }
+.roomMode { width:176px; height:28px; flex-direction:row; align-items:center; }
+.mode { width:176px; height:28px; font-size:20px; color:#a8b7c8; }
+.fanBadge { width:28px; height:28px; }
+.runMode { width:22px; height:22px; margin-left:5px; }
+.airPath { width:22px; height:22px; margin-left:3px; }
+.statusRule { width:1px; height:14px; margin-left:5px; margin-right:2px; background-color:#526377; }
+.feature { margin-left:3px; }
+.fanBlade { width:22px; height:22px; left:5px; top:3px; opacity:0.60; }
+.fanShadow { width:18px; height:27px; top:1px; left:1px; font-size:24px; font-weight:bold; text-align:center; color:#080e16; }
+.fanLevel { width:16px; height:27px; top:0px; left:0px; font-size:22px; font-weight:bold; text-align:center; color:#ffffff; }
+.degrees { width:48px; font-size:26px; text-align:right; color:#ffb66c; }
+.next { width:30px; font-size:32px; color:#9daec2; text-align:center; }
+.message { width:370px; height:95px; color:#f4f7ff; font-size:25px; text-align:center; }
+.dial { width:466px; height:466px; }
+.fanArc { width:466px; height:466px; center-x:233px; center-y:233px; radius:224px; stroke-width:14px; background-color:#263344; color:#58edd1; start-angle:206deg; total-angle:128deg; }
+.heatArc { width:466px; height:466px; center-x:233px; center-y:233px; radius:224px; stroke-width:14px; background-color:#263344; color:#ffb66c; start-angle:154deg; total-angle:-128deg; }
+.face { width:466px; height:466px; flex-direction:column; align-items:center; padding-top:21px; }
+.back { width:255px; height:49px; color:#f4f7ff; font-size:28px; text-align:center; font-weight:bold; text-overflow:ellipsis; }
+.roomTitle { width:164px; height:49px; color:#f4f7ff; font-size:28px; text-align:center; font-weight:bold; text-overflow:ellipsis; }
+.status { width:285px; height:32px; text-align:center; font-size:22px; }
+.numbers { width:358px; height:281px; flex-direction:row; justify-content:center; align-items:center; }
+.column { width:178px; height:273px; flex-direction:column; align-items:center; justify-content:center; }
+.rule { width:2px; height:224px; background-color:#253346; }
+.reading { width:176px; height:65px; color:#f4f7ff; font-size:50px; font-weight:bold; text-align:center; }
+.sub { width:176px; height:31px; font-size:21px; color:#b9c9dc; text-align:center; }
+.divider { width:136px; height:2px; margin-top:26px; margin-bottom:17px; background-color:#253346; }
+.temps { width:178px; height:127px; }
+.tempSlide { width:178px; height:127px; flex-direction:column; align-items:center; }
+.temperature { width:176px; height:91px; font-size:64px; font-weight:bold; text-align:center; }
+.speed { width:170px; height:91px; font-size:72px; font-weight:bold; text-align:center; }
+.metric { width:178px; height:36px; flex-direction:row; justify-content:center; align-items:center; }
+.symbol { width:27px; height:27px; }
+.caption { color:#b9c9dc; margin-left:5px; font-size:21px; }
+.touch { width:466px; height:466px; flex-direction:row; }
+.half { width:233px; height:466px; }
+.flowButton { width:76px; height:76px; left:195px; top:195px; border-radius:38px; border-width:2px; border-color:#27655f; background-color:#103b3b; align-items:center; justify-content:center; }
+.powerSpace { width:128px; height:96px; }
+.powerKey { width:126px; height:72px; left:80px; top:124px; flex-direction:row; align-items:center; justify-content:center; border-radius:36px; }
+.powerIcon { width:34px; height:34px; }
+.powerText { width:65px; color:#f4f7ff; font-size:28px; text-align:center; font-weight:bold; }
+.flowGlyph { width:46px; height:46px; }
+.dots { width:100px; height:28px; flex-direction:row; align-items:center; justify-content:center; }
+.dot { width:8px; height:8px; margin-left:5px; margin-right:5px; border-radius:4px; background-color:#4b596a; }
+.active { width:18px; height:8px; margin-left:5px; margin-right:5px; border-radius:4px; background-color:#ffffff; }
+.settings { width:466px; height:466px; flex-direction:column; align-items:center; padding-top:21px; }
+.menu { width:466px; height:319px; }
+.menuRow { width:466px; height:64px; flex-direction:row; justify-content:center; align-items:center; }
+.action { width:344px; height:58px; border-radius:29px; flex-direction:row; align-items:center; }
+.icon { width:32px; height:32px; margin-left:22px; }
+.actionName { width:204px; font-size:21px; margin-left:14px; text-overflow:ellipsis; }
+.mark { width:72px; color:#58edd1; text-align:center; font-size:21px; }
+.filterRow { width:344px; height:58px; border-radius:29px; background-color:#151f2c; flex-direction:row; align-items:center; }
+.life { width:231px; margin-left:25px; flex-direction:column; }
+.lifeTitle { width:231px; height:30px; flex-direction:row; justify-content:space-between; align-items:center; }
+.lifeName { font-size:22px; color:#f4f7ff; }
+.percent { font-size:20px; font-weight:bold; }
+.remaining { width:231px; height:7px; stroke-width:7px; margin-top:3px; border-radius:4px; background-color:#354558; }
+.reset { width:52px; height:52px; margin-left:23px; border-radius:26px; background-color:#203841; align-items:center; justify-content:center; }
+.resetIcon { width:30px; height:30px; }
+.which { font-size:26px; color:#58edd1; margin-top:29px; height:44px; }
+.question { font-size:27px; color:#f4f7ff; font-weight:bold; height:48px; }
+.warning { font-size:21px; color:#a8b7c8; height:39px; }
+.cancelReset { width:282px; height:66px; margin-top:20px; border-radius:33px; text-align:center; font-size:25px; color:#ffffff; background-color:#243448; }
+.confirmReset { width:246px; height:64px; margin-top:12px; border-radius:32px; text-align:center; font-size:24px; color:#ffb66c; background-color:#382727; }
+
+
+
+.history { width:466px; height:466px; flex-direction:column; align-items:center; padding-top:18px; }
+.source { width:300px; height:28px; font-size:21px; text-align:center; color:#b9c9dc; }
+.combined { width:366px; height:250px; flex-direction:column; align-items:center; justify-content:center; }
+.legend { width:320px; height:57px; flex-direction:row; align-items:center; justify-content:space-between; }
+.gas { font-size:23px; color:#58edd1; }
+.intakeLabel { font-size:23px; color:#ffb66c; }
+.amount { font-size:36px; font-weight:bold; color:#f4f7ff; }
+.strip { width:336px; height:64px; border-bottom-width:1px; border-bottom-color:#344457; }
+.spark { width:336px; height:62px; }
+.detail { width:390px; height:250px; flex-direction:column; align-items:center; }
+.keys { width:348px; height:134px; flex-direction:row; justify-content:center; align-items:center; }
+.key { width:116px; height:114px; flex-direction:column; align-items:center; justify-content:center; }
+.keyHead { height:32px; flex-direction:row; justify-content:center; align-items:center; }
+.sample { width:16px; height:5px; border-radius:3px; margin-right:6px; }
+.pollutant { color:#f4f7ff; font-size:21px; }
+.place { color:#a8b7c8; font-size:19px; height:26px; }
+.concentration { height:48px; font-size:35px; font-weight:bold; }
+.pmGraph { width:390px; height:115px; flex-direction:row; }
+.range { width:39px; height:115px; flex-direction:column; justify-content:space-between; }
+.level { width:39px; font-size:16px; text-align:right; color:#93a9bf; }
+.plot { width:330px; height:115px; }
+.grid { width:322px; height:1px; left:4px; background-color:#2a3848; }
+.curve { height:101px; top:7px; }
+.point { width:8px; height:8px; border-radius:4px; }
+.axis { width:348px; height:32px; flex-direction:row; justify-content:space-between; align-items:center; }
+.tick { font-size:18px; color:#93a9bf; }
+.scale { width:310px; height:35px; text-align:center; font-size:19px; color:#d5e0f0; }
+
+@media screen and (width: 408) and (height: 480) {
+    .root { width:408px; height:480px; background-color:#080e16; }
+    .rooms { width:408px; height:480px; flex-direction:column; align-items:center; padding-top:28px; }
+    .dial { width:408px; height:480px; }
+    .fanArc { width:408px; height:480px; center-x:312px; center-y:240px; radius:306px; stroke-width:12px; background-color:#263344; color:#58edd1; start-angle:229deg; total-angle:82deg; }
+    .heatArc { width:408px; height:480px; center-x:96px; center-y:240px; radius:306px; stroke-width:12px; background-color:#263344; color:#ffb66c; start-angle:131deg; total-angle:-82deg; }
+    .face { width:408px; height:480px; flex-direction:column; align-items:center; padding-top:28px; }
+    .roomTitle { width:208px; height:49px; color:#f4f7ff; font-size:28px; text-align:center; font-weight:bold; text-overflow:ellipsis; }
+    .numbers { width:330px; height:281px; flex-direction:row; justify-content:center; align-items:center; }
+    .column { width:164px; height:273px; flex-direction:column; align-items:center; justify-content:center; }
+    .reading { width:164px; height:65px; color:#f4f7ff; font-size:50px; font-weight:bold; text-align:center; }
+    .sub { width:164px; height:31px; font-size:19px; color:#b9c9dc; text-align:center; }
+    .divider { width:124px; height:2px; margin-top:26px; margin-bottom:17px; background-color:#253346; }
+    .temps { width:164px; height:127px; }
+    .tempSlide { width:164px; height:127px; flex-direction:column; align-items:center; }
+    .temperature { width:164px; height:91px; font-size:59px; font-weight:bold; text-align:center; }
+    .speed { width:164px; height:91px; font-size:67px; font-weight:bold; text-align:center; }
+    .metric { width:164px; height:36px; flex-direction:row; justify-content:center; align-items:center; }
+    .touch { width:408px; height:480px; flex-direction:row; }
+    .half { width:204px; height:480px; }
+    .powerKey { width:126px; height:72px; left:58px; top:131px; flex-direction:row; align-items:center; justify-content:center; border-radius:36px; }
+    .flowButton { width:76px; height:76px; left:166px; top:202px; border-radius:38px; border-width:2px; border-color:#27655f; background-color:#103b3b; align-items:center; justify-content:center; }
+    .settings { width:408px; height:480px; flex-direction:column; align-items:center; padding-top:28px; }
+    .menu { width:408px; height:319px; }
+    .menuRow { width:408px; height:64px; flex-direction:row; justify-content:center; align-items:center; }
+
+    .history { width:408px; height:480px; flex-direction:column; align-items:center; padding-top:25px; }
+}

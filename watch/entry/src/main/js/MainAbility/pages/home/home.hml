@@ -1,0 +1,169 @@
+<div class="root">
+    <div class="rooms" on:swipe="swipe" if="{{screen === 0}}">
+        <text class="heading" on:click="refresh">{{heading}}</text>
+        <div class="devicePage">
+            <div class="room" style="opacity: {{$item.opacity}};" for="{{rooms}}" on:click="open($item.id)">
+                <image class="unit" src="{{unitIcon}}"></image>
+                <div class="roomInfo">
+                    <text class="name" style="font-size: {{$item.size}};">{{$item.name}}</text>
+                    <div class="roomMode">
+                        <stack class="fanBadge" if="{{$item.active}}">
+                            <image class="fanBlade" if="{{$item.showFan}}" src="/common/art/fan.png"></image>
+                            <text class="fanShadow">{{$item.fan}}</text>
+                            <text class="fanLevel">{{$item.fan}}</text>
+                        </stack>
+                        <image class="runMode" if="{{$item.active}}" src="{{$item.symbol}}"></image>
+                        <image class="airPath" if="{{$item.showAir}}" src="{{$item.direction}}"></image>
+                        <div class="statusRule" if="{{$item.hasExtra}}"></div>
+                        <image class="feature" for="{{$item.extra}}" style="width: {{$item.size}}; height: {{$item.size}};" src="{{$item.src}}"></image>
+                        <text class="mode" if="{{$item.label}}">{{$item.detail}}</text>
+                    </div>
+                </div>
+                <text class="degrees">{{$item.value}}</text>
+                <text class="next">›</text>
+            </div>
+            <text class="message" if="{{info}}" on:click="refresh">{{info}}</text>
+        </div>
+        <div class="dots" if="{{both}}">
+            <div class="active" if="{{breezer}}"></div><div class="dot"></div><div class="active" if="{{ac}}"></div>
+        </div>
+    </div>
+    <stack class="dial" if="{{screen === 1}}">
+        <progress type="arc" class="fanArc" percent="{{left}}"></progress>
+        <progress type="arc" class="heatArc" percent="{{right}}"></progress>
+        <div class="face">
+            <text class="roomTitle" style="font-size: {{roomSize}};">{{room}}</text>
+            <text class="status" style="color: {{statusColor}};">{{status}}</text>
+            <div class="numbers">
+                <div class="column">
+                    <div class="powerSpace" if="{{ac}}"></div>
+                    <text class="reading" if="{{breezer}}" style="color: {{ppmColor}};">{{ppm}}</text>
+                    <text class="sub" if="{{breezer}}">CO₂ · ppm</text>
+                    <div class="divider"></div>
+                    <text class="speed" style="color: {{speedColor}}; font-size: {{speedFont}};">{{speed}}</text>
+                    <div class="metric">
+                        <image class="symbol" src="/common/art/fan.png"></image>
+                        <text class="caption">Скорость</text>
+                    </div>
+                </div>
+                <div class="rule"></div>
+                <div class="column">
+                    <text class="reading" style="color: {{pmColor}};">{{pm}}</text>
+                    <text class="sub">{{upperLabel}}</text>
+                    <div class="divider"></div>
+                    <swiper class="temps" index="{{tempPage}}" vertical="true" loop="false" duration="420">
+                        <div class="tempSlide">
+                            <text class="temperature" style="color: {{tempColor}};">{{temperature}}</text>
+                            <div class="metric">
+                                <image class="symbol" src="/common/art/heat.png"></image>
+                                <text class="caption">Приток °C</text>
+                            </div>
+                        </div>
+                        <div class="tempSlide">
+                            <text class="temperature" style="color: #ffb66c;">{{target}}</text>
+                            <div class="metric">
+                                <image class="symbol" src="/common/art/heat.png"></image>
+                                <text class="caption">Цель °C</text>
+                            </div>
+                        </div>
+                    </swiper>
+                </div>
+            </div>
+            <div class="dots"><div class="active"></div><div class="dot"></div><div class="dot" if="{{breezer}}"></div></div>
+        </div>
+        <div class="touch">
+            <div class="half" on:click="airChart" on:swipe="leftSwipe" on:touchstart="leftStart" on:touchmove="move" on:touchend="finish" on:touchcancel="cancel"></div>
+            <div class="half" on:click="particleChart" on:swipe="rightSwipe" on:touchstart="rightStart" on:touchmove="move" on:touchend="finish" on:touchcancel="cancel"></div>
+        </div>
+        <div class="powerKey" if="{{ac}}" on:click="power" on:swipe="swipe" style="background-color: {{powerFill}};">
+            <image class="powerIcon" src="/common/art/power.png"></image>
+            <text class="powerText">{{powerText}}</text>
+        </div>
+        <div class="flowButton" if="{{showFlow}}" on:click="cycle" on:swipe="swipe" style="border-color: {{flowBorder}};">
+            <image class="flowGlyph" src="{{flowIcon}}"></image>
+        </div>
+    </stack>
+    <div class="history" if="{{screen === 2}}" on:swipe="swipe">
+        <text class="back" style="font-size: {{roomSize}};" on:click="back">‹  {{room}}</text>
+        <text class="source" on:click="nextChart">{{chartSource}}</text>
+        <div class="combined" if="{{overview}}" on:click="nextChart">
+            <div class="legend">
+                <text class="gas">CO₂ · ppm</text>
+                <text class="amount" style="color: {{lastInk}};">{{lastCO2}}</text>
+            </div>
+            <div class="strip">
+                <chart class="spark" if="{{ready}}" type="bar" options="{{chartOps}}" datasets="{{series}}"></chart>
+            </div>
+            <div class="legend">
+                <text class="intakeLabel">Приток · °C</text>
+                <text class="amount">{{lastIntake}}</text>
+            </div>
+            <div class="strip">
+                <chart class="spark" if="{{ready}}" type="bar" options="{{chartOps}}" datasets="{{intakeBars}}"></chart>
+            </div>
+        </div>
+        <div class="detail" if="{{detail}}" on:click="nextChart">
+            <div class="keys">
+                <div class="key" for="{{pmRows}}">
+                    <div class="keyHead">
+                        <div class="sample" style="background-color: {{$item.line}};"></div>
+                        <text class="pollutant">{{$item.name}}</text>
+                    </div>
+                    <text class="place">{{$item.place}}</text>
+                    <text class="concentration" style="color: {{$item.ink}};">{{$item.value}}</text>
+                </div>
+            </div>
+            <div class="pmGraph" if="{{ready}}">
+                <div class="range">
+                    <text class="level">{{pmMax}}</text>
+                    <text class="level">0</text>
+                </div>
+                <stack class="plot">
+                    <div class="grid" style="top: 7px;"></div>
+                    <div class="grid" style="top: 57px;"></div>
+                    <div class="grid" style="top: 107px;"></div>
+                    <chart for="{{lines}}" class="curve" type="line" style="left: {{$item.x}}; width: {{$item.width}};" options="{{$item.opts}}" datasets="{{$item.sets}}"></chart>
+                    <div for="{{points}}" class="point" style="left: {{$item.x}}; top: {{$item.y}}; background-color: {{$item.ink}};"></div>
+                </stack>
+            </div>
+        </div>
+        <div class="axis"><text class="tick">−24 ч</text><text class="tick">−12 ч</text><text class="tick">Сейчас</text></div>
+        <text class="scale">{{chartTime}}</text>
+        <div class="dots"><div class="dot"></div><div class="active"></div><div class="dot"></div></div>
+    </div>
+    <div class="settings" on:swipe="swipe" if="{{screen === 3}}">
+        <text class="back" style="font-size: {{roomSize}};" on:click="back">‹  {{room}}</text>
+        <text class="status" style="color: {{statusColor}};">{{status}}</text>
+        <text class="message" if="{{empty}}">{{empty}}</text>
+        <list class="menu">
+            <list-item class="menuRow" for="{{actions}}">
+                <div class="action" if="{{$item.normal}}" style="background-color: {{$item.color}}; opacity: {{$item.opacity}};" on:click="act($item)">
+                    <image class="icon" src="{{$item.icon}}"></image>
+                    <text class="actionName" style="color: {{$item.ink}};">{{$item.name}}</text>
+                    <text class="mark">{{$item.mark}}</text>
+                </div>
+                <div class="filterRow" if="{{$item.filter}}">
+                    <div class="life">
+                        <div class="lifeTitle">
+                            <text class="lifeName">{{$item.name}}</text>
+                            <text class="percent" style="color: {{$item.ink}};">{{$item.mark}}</text>
+                        </div>
+                        <progress class="remaining" type="horizontal" percent="{{$item.level}}" style="color: {{$item.ink}};"></progress>
+                    </div>
+                    <div class="reset" style="opacity: {{$item.opacity}};" on:click="resetAsk($item)">
+                        <image class="resetIcon" src="/common/art/recirc.png"></image>
+                    </div>
+                </div>
+            </list-item>
+        </list>
+        <div class="dots"><div class="dot"></div><div class="dot" if="{{breezer}}"></div><div class="active"></div></div>
+    </div>
+    <div class="settings" on:swipe="swipe" if="{{screen === 4}}">
+        <text class="back" on:click="back" style="font-size: {{roomSize}};">‹  {{room}}</text>
+        <text class="which">{{resetName}}</text>
+        <text class="question">Сбросить ресурс до 100%?</text>
+        <text class="warning">После обслуживания</text>
+        <text class="cancelReset" on:click="back">Отмена</text>
+        <text class="confirmReset" on:click="resetYes">Сбросить</text>
+    </div>
+</div>

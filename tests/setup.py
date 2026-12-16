@@ -1,0 +1,46 @@
+"""Test peer configuration without reading personal certificates or modifying the project."""
+import base64
+import datetime
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+
+root = Path(__file__).resolve().parents[1]
+
+
+def fixture():
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, 'Test')])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    cert = (x509.CertificateBuilder().issuer_name(name).subject_name(name).serial_number(123)
+            .not_valid_before(now).not_valid_after(now + datetime.timedelta(hours=1))
+            .public_key(key.public_key()).sign(key, hashes.SHA256()))
+    return cert
+
+
+with tempfile.TemporaryDirectory() as temporary:
+    temp = Path(temporary)
+    (temp / "tools").mkdir()
+    (temp / "phone").mkdir()
+    shutil.copyfile(root/'tools/configure.py', temp/'tools/configure.py')
+    shutil.copytree(root/'watch', temp/'watch')
+    phone, watch = fixture(), fixture()
+    der = phone.public_bytes(serialization.Encoding.DER)
+    (temp / "phone.cer").write_bytes(der)
+    (temp / "watch.cer").write_bytes(phone.public_bytes(serialization.Encoding.PEM) +
+                                    watch.public_bytes(serialization.Encoding.PEM))
+    subprocess.run([sys.executable, 'tools/configure.py','--phone-cert','phone.cer','--watch-cert',
+                    'watch.cer','--app-id','123456789','--package','io.test.watch'],cwd=temp,check=True)
+    watchdir = temp / "watch/entry/src/main"
+    assert json.loads((watchdir / 'config.json').read_text())['app']['bundleName'] == 'io.test.watch'
+    assert hashlib.sha256(der).hexdigest().upper() in (watchdir/'js/MainAbility/common/peer.js').read_text()
+    raw = watch.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    assert 'io.test.watch_'+base64.b64encode(raw).decode() in (temp/'phone/peer.properties').read_text()
+    print('Both public identities checked.')
