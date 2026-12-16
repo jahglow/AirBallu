@@ -49,9 +49,9 @@ const fs=require('fs');
    const blade=n.querySelector('.fanBlade'),icon=blade.getBoundingClientRect();
    const digit=n.querySelector('.fanLevel').getBoundingClientRect();
    return [icon.width,icon.height,Number(getComputedStyle(blade).opacity),digit.x,
-     digit.x<icon.x && Math.abs(digit.right-(icon.x+icon.width/2))<1];
+     digit.x<icon.x && digit.right-icon.x===6];
  }));
- assert.ok(badges.every(b=>b[0]===22 && b[1]===22 && b[2]===.6 && b[3]===badges[0][3] && b[4]));
+ assert.ok(badges.every(b=>b[0]===22 && b[1]===22 && b[2]===.85 && b[3]===badges[0][3] && b[4]));
  const symbols=()=>p.evaluate(()=>Array.from(document.querySelectorAll('.roomMode'),row=>
    Array.from(row.querySelectorAll('img'),im=>Object.keys(assets).find(name=>assets[name]===im.src).split('/').pop().split('.')[0])));
  const checkRows=async()=>assert.ok(await p.locator('.roomMode').evaluateAll(lines=>lines.every(line=>{
@@ -67,9 +67,9 @@ const fs=require('fs');
      (!line.querySelector('.runMode')||first.matches('.fanBadge')&&first.nextElementSibling.matches('.runMode'));
  })));
  await checkRows();
- assert.deepEqual(await symbols(),[['fan','wind','sun','wind'],['fan','moon','wind','sun','wind'],['fan','auto'],[]]);
- const uvSrc=await p.locator('.room').first().locator('.feature').nth(0).getAttribute('src');
- const ionSrc=await p.locator('.room').first().locator('.feature').nth(1).getAttribute('src');
+ assert.deepEqual(await symbols(),[['fan','wind','ions','sun'],['fan','moon','wind','ions','sun'],['fan','auto'],[]]);
+ const ionSrc=await p.locator('.room').first().locator('.feature').nth(0).getAttribute('src');
+ const uvSrc=await p.locator('.room').first().locator('.feature').nth(1).getAttribute('src');
  assert.equal(await p.locator('.footer').count(),0);
  assert.deepEqual(await p.locator('.room').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).opacity)),['1','1','1','0.9']);
  await p.evaluate(()=>{
@@ -142,7 +142,7 @@ const fs=require('fs');
  assert.equal(await p.locator('list-item').count(),names.length+2);
  assert.ok(names.includes('Автооткл. дисплея'));
  assert.doesNotMatch(await value('.menu'),/CO₂|PM2.5/);
- assert.equal(await p.locator('.icon').nth(names.indexOf('Ионизация')).getAttribute('src'),intakeSrc);
+ assert.notEqual(ionSrc,intakeSrc);
  assert.equal(ionSrc,await p.locator('.icon').nth(names.indexOf('Ионизация')).getAttribute('src'));
  assert.equal(uvSrc,await p.locator('.icon').nth(names.indexOf('УФ')).getAttribute('src'));
  await p.locator('list').evaluate(l=>{l.scrollTop=l.scrollHeight});
@@ -216,7 +216,7 @@ const fs=require('fs');
  await p.waitForFunction(()=>vm.rooms[0].extra.length===7);
  await checkRows();
  assert.equal(await value('.fanLevel'),'А');
- assert.deepEqual(await symbols(),[['fan','snow','swingBoth','leaf','shield','quiet','wind','turbo','moon'],[]]);
+ assert.deepEqual(await symbols(),[['fan','snow','swingBoth','leaf','shield','quiet','ions','turbo','moon'],[]]);
  await p.evaluate(()=>{acFlags[0].fill(0);vm.refresh()});
  await p.waitForFunction(()=>vm.rooms[0].extra.length===0);
  await checkRows();

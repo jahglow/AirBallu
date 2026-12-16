@@ -11,8 +11,7 @@ const paths={
  grid:'M4 3h6v7H3V4z M14 3h6l1 1v6h-7z M3 14h7v7H4l-1-1z M14 14h7v6l-1 1h-6z',
  update:'M5 10v10h15V4H10 M14 2h8v8 M22 2 11 13',
  intensity:'M4 20v-4m5 4v-8m6 8V8m5 12V4',
- nightSpeed:'M15 5a7 7 0 1 1-10 9A7 7 0 0 0 15 5z M3 5h6M3 9h4',
- ions:'M14 2v6m-3-3h6M4 17h6M20 14l-2 2 2 2 2-2z M5 7a2 2 0 1 0 0 4 2 2 0 1 0 0-4z M14 19v3m-1.5-1.5h3'
+ nightSpeed:'M15 5a7 7 0 1 1-10 9A7 7 0 0 0 15 5z M3 5h6M3 9h4'
 };
 const icon=k=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
 all('[data-icon]').forEach(n=>n.innerHTML=icon(n.dataset.icon));
@@ -149,6 +148,8 @@ window.airResume=()=>{
  if(timerPage.active())timerPage.update();
  if(!writing){vm.render();window.airRefresh()}
 };
+const featureNames={ions:'Ионизация',sun:'УФ',music:'Мелодия',moon:'Ночной',turbo:'Турбо',
+ leaf:'Экономия',shield:'Защита от грибка',quiet:'Тихий режим',swingBoth:'Обе оси',swingH:'Влево-вправо',swingV:'Вверх-вниз'};
 function card(r,ac){
  const live=r[2]>=0,known=lastShown.get(r[0]);
  if(live){
@@ -161,15 +162,17 @@ function card(r,ac){
  }else if(known)r=known;
  const on=r[2]>0,mode=r[2],state=indicators(r,ac),temp=ac?r[4]:Math.round(r[15]/10);
  const show=on&&(ac?temp>0:r[15]!==-1000);
- const desc=!live?(known?'Ранее':'Нет связи'):ac?acModes[mode]:mode===1&&r[7]>=0?flowNames[flow(r)]:modes[mode];
- const marks=state.extra,compact=marks.length>2||state.direction;
- const status=on?'<span class="fan">'+state.fan+img('fan')+'</span><i></i>':'';
- const modeIcon=live&&state.icon?img(state.icon)+(state.direction?img(state.direction):''):'';
- const label=live&&compact?'':'<span class="flow">'+esc(desc)+'</span>';
+ const desc=!live?(known?'Ранее':'Нет связи'):ac?acModes[mode]:modes[mode];
+ const marks=state.extra,active=live&&on,compact=active&&marks.length+(state.direction?1:0)>3;
+ const path=!ac&&r[7]>=0?(mode<=2?' · ':' ')+(r[7]?'рециркуляция':'с улицы'):'';
+ const spoken=active?[state.fan,desc+path,...marks.map(k=>featureNames[k])].join(' '):desc;
+ const speed=on?'<span class="fan">'+state.fan+img('fan')+'</span><i></i>':'';
+ const status=active?img(state.icon)+(state.direction?img(state.direction):'')+marks.map(img).join('')
+  :'<span class="flow">'+esc(desc)+'</span>';
  return '<button class="room '+(on&&live?'':'off ')+(ac?'split':'')+'" data-id="'+esc(r[0])+'" data-ac="'+Number(ac)+'">'+
  '<div class="devices"><svg class="product"><use href="#'+(ac?'split':'asp')+'"/></svg><div class="value">'+
  (show?temp+'°<small>'+(ac?'Цель':'Приток')+'</small>':on?'–':'')+'</div></div><div class="name">'+esc(grouped?(ac?'Сплит':'Бризер'):r[1])+'</div>'+
- '<div class="state'+(compact?' compact':'')+'" title="'+esc(desc)+'">'+status+modeIcon+label+(live?marks.map(img).join(''):'')+'</div></button>';
+ '<div class="state'+(compact?' compact':'')+'" role="img" aria-label="'+esc(spoken)+'">'+speed+status+'</div></button>';
 }
 function group(data,ac){
  if(!data.length)return '';
@@ -407,12 +410,7 @@ function actionIcon(a){
  // Keep the snowflake, wind and automatic mode symbols reserved for the dial.
  if(!vm.ac&&(a.key==='n'||a.key==='a'))
   return icon(a.key==='n'?'nightSpeed':'intensity')+'<b>'+esc(a.mark)+'</b>';
- switch(a.name){
-  case 'Защита от грибка':return img('shield');
-  case 'Тихий режим':return img('quiet');
-  case 'Ионизация':return icon('ions');
-  default:return '<img alt="" src="'+assets[a.icon]+'">';
- }
+ return '<img alt="" src="'+assets[a.icon]+'">';
 }
 function action(a){
  const i=actions.indexOf(a),on=a.key==='p'?!!current[2]:a.color==='#103b3b';

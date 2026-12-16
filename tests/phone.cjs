@@ -182,9 +182,11 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
       const container=document.createElement('div');
       container.innerHTML=card(row,ac);
       const src=el=>Object.keys(assets).find(k=>assets[k]===el.getAttribute('src')).split('/').pop().split('.')[0];
-      return [container.querySelector('.fan')?.textContent||'',Array.from(container.querySelectorAll('.state>img'),src)];
+      const status=container.querySelector('.state');
+      return [status.textContent,Array.from(status.querySelectorAll(':scope>img'),src),status.getAttribute('aria-label')];
     },sample);
-    assert.deepEqual(result,[sample.fan,sample.icons]);
+    assert.deepEqual(result,[sample.fan||sample.spoken,sample.icons,sample.spoken]);
+    assert.equal(new Set(result[1]).size,result[1].length);
   }
   const acPage=await browser.newPage({viewport:{width:360,height:670}});
   acPage.on('pageerror',err=>errors.push(err.message));

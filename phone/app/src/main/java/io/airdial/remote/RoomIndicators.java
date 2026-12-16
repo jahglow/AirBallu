@@ -12,11 +12,11 @@ import org.json.JSONArray;
 
 /** One non-interactive line with spoken labels for TalkBack. */
 final class RoomIndicators {
-    private static final int[] MODES={0,R.drawable.autoonly,R.drawable.snow,R.drawable.dry,R.drawable.sun,R.drawable.fan};
+    private static final int[] MODES={0,R.drawable.autoonly,R.drawable.snow,R.drawable.dry,R.drawable.sun,R.drawable.wind};
     private static final int[] SWING={0,R.drawable.swingh,R.drawable.swingv,R.drawable.swingboth};
     private static final String[] AXES_RU={"","Влево-вправо","Вверх-вниз","Обе оси"};
     private static final String[] AXES_EN={"","Left/right","Up/down","Both axes"};
-    private static final int[] AC={R.drawable.leaf,R.drawable.shield,R.drawable.quiet,R.drawable.wind,R.drawable.turbo,R.drawable.moon};
+    private static final int[] AC={R.drawable.leaf,R.drawable.shield,R.drawable.quiet,R.drawable.ions,R.drawable.turbo,R.drawable.moon};
     private static final String[] FEATURES_RU={"Экономия","Защита от грибка","Тихий режим","Ионизация","Турбо","Ночной"};
     private static final String[] FEATURES_EN={"Eco","Anti-mildew","Quiet","Ionizer","Turbo","Night"};
     private final TextView view;
@@ -53,8 +53,8 @@ final class RoomIndicators {
             if(damper>=0)icon(direction,path,side);
         }
         firstFeature=true;
+        if(row.optInt(8)==1)icon(R.drawable.ions,Ui.ionizer(),side);
         if(row.optInt(9)==1)icon(R.drawable.sun,Ui.t("УФ","UV"),side);
-        if(row.optInt(8)==1)icon(R.drawable.wind,Ui.ionizer(),side);
         if(row.optInt(11,-1)>1)icon(R.drawable.music,Ui.t("Мелодия","Melody"),side);
     }
     private void split(int mode,int flags){
@@ -72,7 +72,7 @@ final class RoomIndicators {
         ImageSpan span=new ImageSpan(image,Build.VERSION.SDK_INT>=29?ImageSpan.ALIGN_CENTER:ImageSpan.ALIGN_BOTTOM);
         if(Build.VERSION.SDK_INT>=30)span.setContentDescription(description);
         if(firstFeature){
-            // Intake and ionization share the wind glyph. Separate their groups.
+            // Separate the operating mode and airflow from optional features.
             int pad=Math.round(side*.23f);
             Drawable rule=new InsetDrawable(new ColorDrawable(0xff526377),pad,0,pad,0);
             rule.setBounds(0,0,2*pad+Math.max(1,Math.round(side/22f)),Math.round(side*.64f));

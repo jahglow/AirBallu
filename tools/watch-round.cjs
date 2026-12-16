@@ -6,7 +6,7 @@ module.exports = function round(css,hml,js,width) {
   hml = pixels(hml);
   js = pixels(js);
   for (const [source,target] of [
-    ['Math.min(22,Math.floor(113 /','Math.min('+scale(22)+',Math.floor('+scale(113)+' /'],
+    ['Math.min(22,Math.floor(109 /','Math.min('+scale(22)+',Math.floor('+scale(109)+' /'],
     ['x = 4 + start * 14','x = '+scale(4)+' + Math.round(start * 14 * '+width+' / 466)'],
     ["x:(x - 4) + 'px',y:(103 - data[0]) + 'px'","x:(x - "+scale(4)+") + 'px',y:Math.round((103 - data[0]) * "+width+" / 466) + 'px'"],
     ["width:(14 * n + 1) + 'px'","width:(Math.round(14 * n * "+width+" / 466) + 1) + 'px'"],
