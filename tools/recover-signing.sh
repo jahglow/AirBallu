@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run only on a trusted Mac. Nothing is uploaded without --github.
 set -euo pipefail
+export GH_HOST=github.com
 umask 077
 die() { printf '%s\n' "$*" >&2; exit 1; }
 input=${1:-"$HOME/Downloads/AirBallu-signing.tar.age"}
@@ -29,7 +30,7 @@ if [[ $mode == --github ]]; then
     repo=jahglow/AirBallu
     command -v gh >/dev/null || die 'Install GitHub CLI with brew install gh'
     [[ $(gh api user --jq .login) == jahglow ]] || die 'Sign in to GitHub CLI as jahglow.'
-    [[ $(gh api "repos/$repo" --jq .visibility) == private ]] || die 'Expected the private AirBallu repository.'
+    [[ $(gh api "repos/$repo" --jq .id) == 1499170691 ]] || die 'Unexpected repository identity.'
     gh api "repos/$repo/actions/secrets/public-key" --silent
     base64 < "$root/signing/personal.p12" | tr -d '\r\n' | gh secret set AIRBALLU_SIGNING_P12_B64 --repo "$repo"
     tr -d '\r\n' < "$root/signing/signing.pass" | gh secret set AIRBALLU_SIGNING_PASSWORD --repo "$repo"

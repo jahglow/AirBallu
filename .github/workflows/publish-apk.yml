@@ -6,37 +6,92 @@ on:
         description: GitHub draft release ID
         required: true
       blob:
-        description: Temporary signed APK object ID
+        description: Temporary APK object ID
         required: true
+      sign:
+        description: Sign a tagged unsigned build using the original Android key
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: write
+concurrency: airballu-release
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main' && github.event.repository.private
+    if: >-
+      github.repository_id == '1499170691' && github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      REPO: ${{ github.repository }}
+      RELEASE: ${{ inputs.release_id }}
     steps:
-      - name: Match the APK to the tagged SHA-256 and publish the draft
+      - name: Verify the owner, draft, source revision and input checksum
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RELEASE: ${{ inputs.release_id }}
           BLOB: ${{ inputs.blob }}
+          SIGN: ${{ inputs.sign }}
         run: |
           set -euo pipefail
           [[ $RELEASE =~ ^[0-9]+$ && $BLOB =~ ^([a-f0-9]{40}|[a-f0-9]{64})$ ]]
           gh api "repos/$REPO/releases/$RELEASE" > draft.json
-          jq -e '.draft and (.assets | length == 0)' draft.json
+          jq -e '.draft and (.prerelease | not) and (.assets | length == 0)' draft.json
           tag=$(jq -r .tag_name draft.json)
           [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           obj=$(gh api "repos/$REPO/git/ref/tags/$tag" --jq .object.sha)
-          sum=$(gh api "repos/$REPO/git/tags/$obj" --jq .message | grep -Ex '`[0-9a-f]{64}`' | tr -d '`')
+          gh api "repos/$REPO/git/tags/$obj" > tag.json
+          jq -e --arg head "$GITHUB_SHA" --arg tag "$tag" '.tag == $tag and .object.type == "commit" and .object.sha == $head' tag.json
+          message=$(jq -r .message tag.json)
+          [[ $(jq -r '.body | gsub("\r";"")' draft.json) == "$message" ]]
+          sum=$(printf '%s\n' "$message" | tail -1 | tr -d '`')
           [[ $sum =~ ^[a-f0-9]{64}$ ]]
-          jq -e --arg sha "$sum" '.body | contains($sha)' draft.json
-          file="AirBallu-${tag#v}.apk"
-          gh api "repos/$REPO/git/blobs/$BLOB" -H 'Accept: application/vnd.github.raw+json' > "$file"
-          echo "$sum  $file" | sha256sum --check
-          gh release upload "$tag" "$file" --repo "$REPO"
-          gh api "repos/$REPO/releases/$RELEASE" --jq '.assets[0].digest' | grep -Fx "sha256:$sum"
-          gh api -X PATCH "repos/$REPO/releases/$RELEASE" -F draft=false --jq .html_url
+          label=SHA-256
+          if [[ $SIGN == true ]]; then label="Unsigned APK SHA-256"; fi
+          [[ $message == *"$(printf '\n%s\n\n`%s`' "$label" "$sum")" ]]
+          gh api "repos/$REPO/git/blobs/$BLOB" -H 'Accept: application/vnd.github.raw+json' > input.apk
+          echo "$sum  input.apk" | sha256sum --check
+          test "$(stat -c %s input.apk)" -le 33554432
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/zipalign" -c 4 input.apk
+          metadata=$("$tools/aapt2" dump badging input.apk)
+          [[ $metadata == "package: name='io.airdial.remote.personal' "* && $metadata == *"versionName='${tag#v}'"* ]]
+          printf 'TOOLS=%s\nTAG=%s\nAPK=AirBallu-%s.apk\n' "$tools" "$tag" "${tag#v}" >> "$GITHUB_ENV"
+          if [[ $SIGN != true ]]; then mv input.apk "AirBallu-${tag#v}.apk"; fi
+      - name: Sign on the temporary runner
+        if: inputs.sign
+        shell: bash
+        env:
+          KEYSTORE: ${{ secrets.AIRBALLU_SIGNING_P12_B64 }}
+          STORE_PASSWORD: ${{ secrets.AIRBALLU_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -z $KEYSTORE || -z $STORE_PASSWORD ]]; then
+            echo 'Run the signing recovery helper with --github on the owner Mac first.' >&2
+            exit 1
+          fi
+          key=$(mktemp "$RUNNER_TEMP/airballu.XXXXXX")
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          unset KEYSTORE
+          "$TOOLS/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-pass env:STORE_PASSWORD \
+            --v4-signing-enabled false --out "$APK" input.apk
+      - name: Match the original certificate and publish the verified asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          "$TOOLS/zipalign" -c 4 "$APK"
+          identity=$("$TOOLS/apksigner" verify --min-sdk-version 28 --print-certs "$APK")
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 7e6a8add58a031ff54a85be1fdcde019b626cb227e9e2bb7e8b26dae8968490f' <<< "$identity"
+          [[ $(grep -c 'certificate SHA-256 digest:' <<< "$identity") == 1 ]]
+          sum=$(sha256sum "$APK" | cut -d' ' -f1)
+          notes=$(jq -j .message tag.json | head -n -3)
+          body=$(printf '%s\n\nSHA-256\n\n`%s`' "$notes" "$sum")
+          gh release upload "$TAG" "$APK" --repo "$REPO"
+          gh api "repos/$REPO/releases/$RELEASE" | jq -e --arg sha "sha256:$sum" --arg file "$APK" --arg tag "$TAG" \
+            '.draft and .tag_name == $tag and (.assets | length == 1) and .assets[0].digest == $sha and .assets[0].name == $file'
+          gh api -X PATCH "repos/$REPO/releases/$RELEASE" -f body="$body" -F draft=false --jq .html_url

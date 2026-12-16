@@ -24,6 +24,8 @@ Up to four devices of each type can be saved on a phone. Available controls depe
 
 ## Start on Android
 
+AirBallu follows the phone’s primary system language automatically. Russian selects Russian, including regional variants. All other languages select English. Room names stay as you entered them.
+
 1. Install the signed APK from [Releases](https://github.com/jahglow/AirBallu/releases). Android 9 or later and an up-to-date System WebView are required. If updating from AirDial, install over the existing app. Uninstalling erases the app’s private data.
 2. Keep the official Hommyn app for initial pairing. In AirBallu, sign in with the phone number or email already linked to your account. Choose **Get code** or **Use password**. For an account created with Google, link a phone or email to that profile in Hommyn first.
 3. Choose **Server only** to inspect what Hommyn returns, then **Add to AirBallu** to import supported devices. Alternatively use **Devices and rooms → Add device** and paste the full link from Hommyn’s **Settings → Access control → Share**. Treat this link as a password. Adding a local link does not register a new device in the cloud.
@@ -70,7 +72,7 @@ python3 tools/configure.py --phone-cert /path/phone.cer --watch-cert /path/watch
   --package com.example.airballu --app-id 123456789
 ```
 
-5. The script updates local peer configuration. Keep those changes out of commits. Use `watch/` for Russian or run `node tools/english.cjs` after configuring peers and use `watch-en/` for English. A Lite build contains only one language. Android selects English for an English system locale and Russian otherwise.
+5. The script updates local peer configuration. Keep those changes out of commits. Use `watch/` for Russian or run `node tools/english.cjs` after configuring peers and use `watch-en/` for English. A Lite build contains only one language.
 6. Build and sign the Android APK with the registered key. Open the selected watch project in DevEco Studio with Lite wearable FA support. Configure manual signing and build the entry HAP. Copy the signed HAP to `/sdcard/haps/` and use **DevEco Assistant → Apps** if available for your device.
 7. Launch the paired Android build, add a device, choose **Connect watch** and grant access. Open AirBallu on the watch. Compare readings first, then test a small adjustment with the phone locked.
 
@@ -78,7 +80,7 @@ Swipe left from the breezer list to reach the AC list. Tap a room, drag the touc
 
 ## App updates
 
-Open **Settings → App updates**. **GitHub** opens Releases in a browser with your own login. Use this route for the private repository. **Check now** and the optional daily check use the public GitHub Releases API without credentials. A private repository normally returns 404 to anonymous requests. No GitHub token is embedded in the app.
+Open **Settings → App updates**. **GitHub** opens Releases in a browser with your own login. Use the browser for a private repository. **Check now** and the optional daily check use the public GitHub Releases API without credentials. A private repository normally returns 404 to anonymous requests. No GitHub token is embedded in the app.
 
 With a public feed, the daily check runs when the phone app opens, at most once in 24 hours. AirBallu asks before downloading the stable release. It checks size, SHA-256, package name, version and signing certificates. Android may ask you to allow installation from AirBallu and always handles the final installation confirmation. Update files are kept in the app cache.
 
@@ -125,18 +127,32 @@ Keep device rules in the shared controller and protocol classes. Test new capabi
 
 ### Publishing a release
 
-1. Bump `versionCode` and `versionName` in `phone/app/build.gradle`. Run the tests and commit the source changes to `main`.
-2. Build and sign the release locally with the existing Android key. Keep the original application ID for in-place upgrades. Keep an encrypted recovery copy offline.
-3. Write English release notes outside Git. Include changes, compatibility and known limitations. Put Android build tools on `PATH` and sign in with GitHub CLI.
-4. Run `tools/publish.sh ../AirBallu-0.13.0.apk ../release-notes.md` with the new version’s file name. The script checks the APK and private remote, attaches the SHA-256 to an annotated tag, pushes the tag with the source and uploads the APK to GitHub Releases. Ordinary commits do not publish APKs.
+1. Increase `versionCode` and `versionName` in `phone/app/build.gradle`. Run the tests and commit the source changes to `main`. Keep the original application ID and signing certificate for in-place upgrades.
+2. Put Android Build Tools on `PATH`. From `phone/`, run `./gradlew :app:assembleRelease`. Keep the cloud configuration described above if the release needs MQTT.
+3. Write English release notes outside Git. Sign in with GitHub CLI as the owner. From the repository root, choose **one** method below. Substitute the current version in the file name.
 
-The release script stages the signed APK as a temporary Git blob outside the source tree. It starts the manual **Publish a verified APK** workflow on the private repository. The runner compares the file with the annotated tag, uploads the asset and checks GitHub’s digest before publishing. The runner needs no Android signing key.
+**Local signing** keeps the key on your computer. Restore the original key on your Mac first. Set `AIRBALLU_SIGNING_DIR` only if you use a different secure directory.
 
-**Signing recovery.** Keep the encrypted archive and its corresponding SSH identity in separate secure locations. On a trusted Mac with [age](https://age-encryption.org/) installed, run `tools/recover-signing.sh /path/AirBallu-signing.tar.age ~/.ssh/airballu_recovery`. It checks the original signing certificate and restores the keystore and passphrase under `~/Library/Application Support/AirBallu/signing`. An optional third argument `--github` uses your authenticated GitHub CLI to store two encrypted repository secrets for future signing. Only give workflows you trust access to those secrets. GitHub does not provide a way to export an Actions secret later.
+```sh
+tools/sign-apk.sh
+tools/publish.sh ../AirBallu-0.13.1.apk ../release-notes.md
+```
+
+**Optional GitHub signing** requires both Actions secrets described below. An agent can publish from a clean checkout with an authorized owner connection. It needs the unsigned release and release notes.
+
+```sh
+tools/publish.sh --sign-in-actions phone/app/build/outputs/apk/release/app-release-unsigned.apk ../release-notes.md
+```
+
+The script pins the repository ID, annotates the tag with the input checksum, pushes the tag with the source, stages a temporary Git blob and creates a draft. The owner starts a manual [workflow](.github/workflows/publish-apk.yml) on `main` through the script. It checks the source revision, APK hash and package, signs only when requested and verifies the original certificate. The published SHA-256 covers the **signed** APK. Check the draft and run logs before retrying any failed release. Ordinary pushes and pull requests do not start a release.
+
+**Signing recovery.** Keep the encrypted archive and its corresponding SSH identity in separate secure locations. On a trusted Mac with [age](https://age-encryption.org/) and OpenSSL 3 installed, run `tools/recover-signing.sh /path/AirBallu-signing.tar.age ~/.ssh/airballu_recovery`. It checks the certificate and restores the keystore and passphrase under `~/Library/Application Support/AirBallu/signing`. Only the public certificate fingerprint belongs in the source.
+
+Appending `--github` to the recovery command stores `AIRBALLU_SIGNING_P12_B64` and `AIRBALLU_SIGNING_PASSWORD` as encrypted repository Actions secrets. Anyone able to change privileged workflows may be able to access those secrets. Restrict write access, require review of workflow changes and keep the offline backup. GitHub does not offer a way to export saved secrets.
 
 ## Scope and credits
 
-AirBallu is an independent personal project. Ballu, Hommyn, Rusklimat and Huawei have no affiliation with or endorsement of this project. Names and logos belong to their respective owners. Keep the repository private unless rights to distribute the branding, dependencies and build configuration have been reviewed.
+AirBallu is an independent personal project. Ballu, Hommyn, Rusklimat and Huawei have no affiliation with or endorsement of this project. Names and logos belong to their respective owners. Review brand, service and dependency terms before redistribution.
 
 Use only devices and accounts you are authorized to control. Air quality readings are informational. Keep the manufacturer’s controls available and supervise automation. Cloud APIs and firmware behavior may change.
 
