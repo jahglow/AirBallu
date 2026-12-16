@@ -92,7 +92,7 @@ Appliance firmware is separate. The firmware viewer can inspect and save a vendo
 
 ## Build and test
 
-Use JDK 17, Android SDK 35, Build Tools 35.0.0, Node.js 20+ and the included Gradle wrapper. Set `ANDROID_HOME` or create an ignored `phone/local.properties`. Gradle generates the WebView assets from source using Node.
+Use JDK 21, Android SDK 35, Build Tools 35.0.0, Node.js 20+ and the included Gradle wrapper. Set `ANDROID_HOME` or create an ignored `phone/local.properties`. Gradle generates the WebView assets from source using Node.
 
 ```sh
 cd phone
@@ -129,23 +129,33 @@ Open `AirBallu-Android-en.html`, `AirBallu-en.html` or `AirBallu-Fit4-en.html` f
 
 Keep device rules in the shared controller and protocol classes. Test new capabilities against synthetic device frames before enabling writes. Add indicators to the shared fixtures and check both screen sizes. Keep unsupported commands disabled and remove identifiers from test reports.
 
+### Building with GitHub Actions
+
+[Build Android](https://github.com/jahglow/AirBallu/actions/workflows/build-android.yml) runs on relevant changes to `main`, or manually with **Run workflow**. The Linux runner uses JDK 21, checks the pinned public connector, runs the watch tests, Android 16 UI tests, Java tests and lint, then assembles an unsigned APK. A new build cancels a superseded one. README-only edits, phone update checks and pull requests do not start a build.
+
+The build job has read-only repository access. It receives no signing key. Its `AirBallu-unsigned` artifact is kept for seven days and contains the unsigned phone APK, source revision and SHA-256. For installation, use a signed APK from [Releases](https://github.com/jahglow/AirBallu/releases). The cloud build covers the generic phone app. Use a configured local build for Wear Engine pairing.
+
 ### Publishing a release
 
-1. Increase `versionCode` and `versionName` in `phone/app/build.gradle`. Run the tests and commit the source changes to `main`. Keep the original application ID and signing certificate for in-place upgrades.
-2. Put Android Build Tools on `PATH`. From `phone/`, run `./gradlew :app:assembleRelease`. Keep the cloud configuration described above if the release needs MQTT.
-3. Write English release notes outside Git. Sign in with GitHub CLI as the owner. From the repository root, choose **one** method below. Substitute the current version in the file name.
-
-**Local signing** keeps the key on your computer. Restore the original key on your Mac first. Set `AIRBALLU_SIGNING_DIR` only if you use a different secure directory.
+1. Increase `versionCode` and `versionName` in `phone/app/build.gradle`. Keep the original application ID and signing certificate. Push reviewed changes to `main` and wait for **Build Android** to succeed.
+2. On the exact same commit, use Python 3 and GitHub CLI to retrieve the verified build from the repository root. Replace `RUN_ID` with the numeric ID in the Actions run URL. The helper verifies the run, revision, archive digest and APK checksum. For a local Android build use `cd phone && ./gradlew :app:assembleRelease` and set `apk` to `phone/app/build/outputs/apk/release/app-release-unsigned.apk` after returning to the root.
+3. Put Android Build Tools 35 on `PATH`, sign in with GitHub CLI as the owner and write English release notes outside Git. Include compatibility, the watch pairing status and a short as-is notice. Use one signing method per release.
 
 ```sh
-tools/sign-apk.sh
-tools/publish.sh ../AirBallu-0.13.1.apk ../release-notes.md
+apk=$(python3 tools/fetch-build.py RUN_ID) || exit 1
 ```
 
-**Optional GitHub signing** requires both Actions secrets described below. An agent can publish from a clean checkout with an authorized owner connection. It needs the unsigned release and release notes.
+**Local signing** keeps the key on your computer. Restore the original key on your Mac first. Set `AIRBALLU_SIGNING_DIR` only if you use a different secure directory. Substitute the current version in the file name.
 
 ```sh
-tools/publish.sh --sign-in-actions phone/app/build/outputs/apk/release/app-release-unsigned.apk ../release-notes.md
+tools/sign-apk.sh "$apk"
+tools/publish.sh ../AirBallu-0.13.2.apk ../release-notes.md
+```
+
+**Optional GitHub signing** requires both Actions secrets described below. An authorized agent can submit the verified APK from a clean checkout without receiving the private key.
+
+```sh
+tools/publish.sh --sign-in-actions "$apk" ../release-notes.md
 ```
 
 The script pins the repository ID, annotates the tag with the input checksum, pushes the tag with the source, stages a temporary Git blob and creates a draft. The owner starts a manual [workflow](.github/workflows/publish-apk.yml) on `main` through the script. It checks the source revision, APK hash and package, signs only when requested and verifies the original certificate. The published SHA-256 covers the **signed** APK. Check the draft and run logs before retrying any failed release. Ordinary pushes and pull requests do not start a release.
