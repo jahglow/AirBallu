@@ -1,1 +1,1 @@
-export default { pkg: 'io.airdial.remote', sha: '' };
+export default { pkg: 'io.airdial.remote.personal', sha: '7E6A8ADD58A031FF54A85BE1FDCDE019B626CB227E9E2BB7E8B26DAE8968490F' };

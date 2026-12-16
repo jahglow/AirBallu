@@ -43,4 +43,11 @@ with tempfile.TemporaryDirectory() as temporary:
     assert hashlib.sha256(der).hexdigest().upper() in (watchdir/'js/MainAbility/common/peer.js').read_text()
     raw = watch.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
     assert 'io.test.watch_'+base64.b64encode(raw).decode() in (temp/'phone/peer.properties').read_text()
-    print('Both public identities checked.')
+    # Do not silently break upgrades by pairing the household package with a debug key.
+    previous = (temp/'phone/peer.properties').read_bytes()
+    wrong = subprocess.run([sys.executable, 'tools/configure.py', '--phone-cert', 'phone.cer',
+                            '--watch-cert', 'watch.cer', '--app-id', '123456789'],
+                           cwd=temp, capture_output=True, text=True)
+    assert wrong.returncode != 0 and 'original Android release certificate' in wrong.stderr
+    assert (temp/'phone/peer.properties').read_bytes() == previous
+    print('Both public identities and personal signer rejection checked.')

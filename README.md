@@ -64,17 +64,18 @@ The project includes WATCH GT 6 Pro (466 × 466) and WATCH FIT 4 (408 × 480) la
 1. Pair the watch in Huawei Health. Install HMS Core if required on your phone. Confirm that HUAWEI DevEco Assistant can see the watch, show **Apps** and provide its debug identifier.
 2. Register an Android application in AppGallery Connect. Record its app ID and the SHA-256 fingerprint of the **actual Android signing certificate**. Request the basic device and messaging permissions in [Wear Engine](https://developer.huawei.com/consumer/en/doc/connectivity-Guides/applying-wearengine-0000001050777982).
 3. Register the matching Lite wearable app and obtain a watch signing certificate and device-specific debug profile. Keep private keys outside the repository. Export the two **public** certificates.
-4. In a separate local checkout, configure the peer identities. Replace the sample values with your registered package and numeric app ID.
+4. In a separate local checkout, configure the peer identities. Use the same package and signing certificate as the installed APK. The personal build requires `io.airdial.remote.personal`. Replace the sample numeric app ID with the registered Android app ID.
 
 ```sh
 python3 -m pip install 'cryptography>=39'
 python3 tools/configure.py --phone-cert /path/phone.cer --watch-cert /path/watch.cer \
-  --package com.example.airballu --app-id 123456789
+  --package io.airdial.remote.personal --app-id 123456789
 ```
 
-5. The script updates local peer configuration. Keep those changes out of commits. Use `watch/` for Russian or run `node tools/english.cjs` after configuring peers and use `watch-en/` for English. A Lite build contains only one language.
-6. Build and sign the Android APK with the registered key. Open the selected watch project in DevEco Studio with Lite wearable FA support. Configure manual signing and build the entry HAP. Copy the signed HAP to `/sdcard/haps/` and use **DevEco Assistant → Apps** if available for your device.
-7. Launch the paired Android build, add a device, choose **Connect watch** and grant access. Open AirBallu on the watch. Compare readings first, then test a small adjustment with the phone locked.
+5. Keep local peer configuration out of commits. Run `node tests/watch-i18n.cjs` and `node tools/watch-i18n.cjs` in the Git checkout. Open the generated `watch-auto/` project **before** configuring watch signing. It reads the watch language when the page appears and selects Russian for Russian locales and English otherwise. The generator preserves room names. Huawei stopped maintaining `@system.configuration` at API 7. A native `$t` fallback covers runtime failures. This has been tested with simulated locales. If the compiler rejects the legacy import, use `watch/` for Russian or generate `watch-en/` with `node tools/english.cjs`.
+6. Run `bash tools/build-watch.sh --check watch-auto` to check for the matching command-line tools. After installing the correct Huawei SDK, `bash tools/build-watch.sh --build watch-auto` requests a debug HAP. The output still needs a valid certificate and device profile. See [Lite installation](https://developer.huawei.com/consumer/en/doc/harmonyos-guides-V2/run_fitnesswatch-0000001054134240-V2) and [manual signing](https://developer.huawei.com/consumer/en/doc/distribution/app/agc-help-harmonyos-debugapp-manual-0000001177608893). Huawei describes installation on a Huawei phone. Verify the installer on other Android devices.
+7. Build and sign the Android APK with the registered key. Open the selected watch project in DevEco Studio with Lite wearable FA support. Configure manual signing and build the entry HAP. Copy the signed HAP to `/sdcard/haps/` and use **DevEco Assistant → Apps** if available for your device.
+8. Launch the paired Android build, add a device, choose **Connect watch** and grant access. Open AirBallu on the watch. Compare readings first, then test a small adjustment with the phone locked.
 
 Swipe left from the breezer list to reach the AC list. Tap a room, drag the touchscreen near either edge and tap the center for modes. Swipe left for history and settings, right to go back. The intake and target readings alternate every five seconds. The temperature arc always indicates the target.
 

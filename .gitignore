@@ -42,6 +42,14 @@ phone/peer.properties
 /phone/app/src/main/assets/demo.html
 /phone/app/src/main/assets/*-en.html
 /watch-en/
+/watch-auto/
+*.csr
+*.p7c
+*.p8
+*.p7m
+*.mobileprovision
+**/.preview/
+**/.local/
 *.age
 *.pass
 *.airbackup
