@@ -42,7 +42,13 @@ jobs:
           [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           obj=$(gh api "repos/$REPO/git/ref/tags/$tag" --jq .object.sha)
           gh api "repos/$REPO/git/tags/$obj" > tag.json
-          jq -e --arg head "$GITHUB_SHA" --arg tag "$tag" '.tag == $tag and .object.type == "commit" and .object.sha == $head' tag.json
+          jq -e --arg tag "$tag" '.tag == $tag and .object.type == "commit"' tag.json
+          revision=$(jq -r .object.sha tag.json)
+          if [[ $revision != "$GITHUB_SHA" ]]; then
+            # A retry may fix the workflow itself without changing any source in the tagged build.
+            gh api "repos/$REPO/compare/$revision...$GITHUB_SHA" | jq -e \
+              '.status == "ahead" and (.files | length == 1) and .files[0].status == "modified" and .files[0].filename == ".github/workflows/publish-apk.yml"'
+          fi
           message=$(jq -r .message tag.json)
           [[ $(jq -r '.body | gsub("\r";"")' draft.json) == "$message" ]]
           sum=$(printf '%s\n' "$message" | tail -1 | tr -d '`')
@@ -53,7 +59,8 @@ jobs:
           gh api "repos/$REPO/git/blobs/$BLOB" -H 'Accept: application/vnd.github.raw+json' > input.apk
           echo "$sum  input.apk" | sha256sum --check
           test "$(stat -c %s input.apk)" -le 33554432
-          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then sdkmanager 'build-tools;35.0.0' >/dev/null; fi
           "$tools/zipalign" -c 4 input.apk
           metadata=$("$tools/aapt2" dump badging input.apk)
           [[ $metadata == "package: name='io.airdial.remote.personal' "* && $metadata == *"versionName='${tag#v}'"* ]]
@@ -86,8 +93,12 @@ jobs:
           set -euo pipefail
           "$TOOLS/zipalign" -c 4 "$APK"
           identity=$("$TOOLS/apksigner" verify --min-sdk-version 28 --print-certs "$APK")
-          grep -Fx 'Signer #1 certificate SHA-256 digest: 7e6a8add58a031ff54a85be1fdcde019b626cb227e9e2bb7e8b26dae8968490f' <<< "$identity"
-          [[ $(grep -c 'certificate SHA-256 digest:' <<< "$identity") == 1 ]]
+          fingerprints=$(sed -n 's/^Signer .*certificate SHA-256 digest: //p' <<< "$identity" | sort -u)
+          if [[ $fingerprints != 7e6a8add58a031ff54a85be1fdcde019b626cb227e9e2bb7e8b26dae8968490f ]]; then
+            echo "Unexpected Android signer. Check Build Tools and the release certificate." >&2
+            exit 1
+          fi
+          echo "Verified the original Android signing certificate."
           sum=$(sha256sum "$APK" | cut -d' ' -f1)
           notes=$(jq -j .message tag.json | head -n -3)
           body=$(printf '%s\n\nSHA-256\n\n`%s`' "$notes" "$sum")
