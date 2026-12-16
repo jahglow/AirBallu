@@ -78,7 +78,8 @@ public class ProtocolTest {
         s.report(hex("2101")); assertNull(s.write("u",0)); s.report(hex("42000101"));
         assertArrayEquals(hex("2100"),s.write("u",0));
         s.report(hex("2601")); assertArrayEquals(hex("2600"),s.write("r",0));
-        s.report(hex("0b0100")); assertArrayEquals(hex("0b0500"),s.write("l",5));
+        s.report(hex("0b0100")); assertEquals(1,s.get("l"));assertNull(s.write("l",1));
+        for(int v:new int[]{0,2,3,4,5})assertArrayEquals(new byte[]{11,(byte)v,0},s.write("l",v));
         s.report(hex("4201000201035a")); assertArrayEquals(hex("4201000301035a"),s.write("n",3));
         assertArrayEquals(hex("4201000201015a"),s.write("a",1));
         assertArrayEquals(hex("0100"),s.write("p",0)); s.report(hex("0100"));

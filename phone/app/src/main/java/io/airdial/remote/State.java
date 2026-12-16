@@ -6,7 +6,6 @@ import org.json.*;
 /** Only reported values belong here. Unknown values stay at -1. */
 class State {
     static final String[] MODES={"Выключен","Ручной","Авто","Ночь","Турбо"};
-    static final String[] MUSIC={"Выкл","Дождь","Море","Лес","Птицы","Костёр"};
     int mode=-1, speed=-1, target=-1, heater=-1, uvInstalled=-1, co2=-1, pm=-1;
     int intake=-1000; // tenths of a degree
     int recirc=-1, ion=-1, uv=-1, sound=-1, music=-1, night=-1, auto=-1;
@@ -101,7 +100,7 @@ class State {
             case "d": if(value<2) return new byte[]{28,(byte)value}; break;
             case "u": if(value<2) return new byte[]{33,(byte)value}; break;
             case "b": if(value<2) return new byte[]{9,(byte)value}; break;
-            case "l": if(value<=5) return new byte[]{11,(byte)value,0}; break;
+            case "l": if(value!=1 && value<=5) return new byte[]{11,(byte)value,0}; break;
             case "n": case "a":
                 if(program!=null && value>=1 && value<=3) {
                     byte[] edit=program.clone();

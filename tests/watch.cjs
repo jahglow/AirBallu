@@ -158,6 +158,16 @@ const wait=n=>new Promise(resolve=>setTimeout(resolve,n));
    settings([64,21,0]);
    assert.ok(!view.actions.some(a=>a.key==='b'||a.key==='f'));assert.equal(view.actions[0].name,'Турбо');assert.equal(view.actions.at(-1).name,'Выключить');
    const action=k=>view.actions.find(a=>a.key===k);
+   const songStart=phone.length;
+   for(const name of ['Море…','Лес…','Птицы…','Костёр…','Выкл']){
+      view.act(action('l'));assert.equal(action('l').mark,name);
+   }
+   await wait(2100);assert.equal(phone.length,songStart);
+   view.act(action('l'));await wait(640);view.act(action('l'));await wait(1480);
+   assert.equal(phone.length,songStart);await wait(600);
+   assert.equal(phone.length,songStart+1);
+   assert.deepEqual([phone.at(-1).k,phone.at(-1).old,phone.at(-1).x],['l',0,3]);
+   row[11]=3;settings([64,21,0]);assert.equal(action('l').mark,'Лес');
    assert.equal(action('F').level,64);assert.equal(action('P').level,21);
    view.act(action('d'));assert.equal(phone.at(-1).k,'d');assert.equal(phone.at(-1).x,1);settings([64,21,1]);
    const beforeReset=phone.length;

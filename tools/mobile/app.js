@@ -113,7 +113,7 @@ function goBack(){
  if(writing){toast('Ждём подтверждения');return}
  if(draft)vm.cancel();
  setTurbo();
- clearTimeout(modeTimer);pendingFlow=null;
+ clearTimeout(choiceTimer);pendingChoice=null;
  if(!simulated&&AirDial.navigate&&AirDial.roomIndex()>=0){native('close');return}
  vm.back();shownHistory=acChart=null;roomTemp=-1000;sourceInfo='';tab=0;
 }
@@ -123,19 +123,19 @@ $('.gear').onclick=()=>native('options');
 $('#vendor').onclick=()=>native(vm.ac?'hommyn':'firmware/'+selected);
 all('.refresh').forEach(n=>n.onclick=()=>{
  if(stopped){native('connect');return}
- if(!writing&&!pendingFlow&&!draft){if(!simulated)native('refresh');vm.dropRead();vm.refresh();n.animate?.([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:420})}
+ if(!writing&&!pendingChoice&&!draft){if(!simulated)native('refresh');vm.dropRead();vm.refresh();n.animate?.([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:420})}
 });
 window.airConnected=live=>{
  stopped=!live;
  if(!live)writable=false;
  window.airRefresh();repaint();
 };
-window.airRefresh=()=>{if(!writing&&!draft&&!pendingFlow){vm.dropRead();vm.ask({op:'get'})}};
+window.airRefresh=()=>{if(!writing&&!draft&&!pendingChoice){vm.dropRead();vm.ask({op:'get'})}};
 window.airPause=()=>{
  if(paused)return;
- paused=true;writable=false;clearTimeout(poll);clearTimeout(noteTimer);clearTimeout(modeTimer);
+ paused=true;writable=false;clearTimeout(poll);clearTimeout(noteTimer);clearTimeout(choiceTimer);
  setTurbo();
- pendingFlow=null;drag=draft=null;gesture=null;cleanupDrag();vm.dropRead();
+ pendingChoice=null;drag=draft=null;gesture=null;cleanupDrag();vm.dropRead();
 };
 window.airResume=()=>{
  if(!paused)return;
@@ -284,7 +284,7 @@ const bezel=$('#bezel');
 function scale(fan){
  if(!vm.ac)return fan?[1,9]:[5,25];
  if(!fan)return [16,32];
- const mode=current[2]||pendingFlow?.x||(draft&&+draft.k[1])||current[5];
+ const mode=current[2]||pendingChoice?.x||(draft&&+draft.k[1])||current[5];
  return [mode===5?1:0,3];
 }
 function position(fan){
@@ -308,8 +308,9 @@ bezel.onpointerdown=e=>{
  const b=bezel.getBoundingClientRect(),p=coords(e,b),fan=p.globalX<233;
  const radius=Math.hypot(p.globalX-233,p.globalY-233);
  if(radius<148||radius>276)return;
- if(pendingFlow&&pendingFlow.k!=='A'){
-  clearTimeout(modeTimer);pendingFlow=null;vm.render();
+ if(songPreview()>=0)return;
+ if(pendingChoice&&pendingChoice.k!=='A'){
+  clearTimeout(choiceTimer);pendingChoice=null;vm.render();
  }
  const [min,max]=scale(fan);
  vm.begin(fan?'s':'t',p);
@@ -405,7 +406,7 @@ function action(a){
 function controls(){
  const c=current,ac=vm.ac;
  // Telemetry changes should not replace a button under a finger.
- const k=JSON.stringify([selected,writable,c[2],ac?null:c.slice(8,15),extras,sourceInfo]);
+ const k=JSON.stringify([selected,writable,songPreview(),c[2],ac?null:c.slice(8,15),extras,sourceInfo]);
  if(dataKey===k)return;
  dataKey=k;
  const unique=new Map();
@@ -428,7 +429,8 @@ function controls(){
 }
 function dismiss(){confirmAction=null;$('.shade').hidden=true}
 function sendAction(a){
- if(!a||writing||draft||pendingFlow||!writable||!current||!a.key)return;
+ if(a?.key==='l'){vm.melody();return}
+ if(!a||writing||draft||pendingChoice||!writable||!current||!a.key)return;
  vm.dropRead();
  vm.ask({op:'set',d:selected,k:a.key,old:a.old,x:a.filter?100:a.value});
 }

@@ -21,8 +21,8 @@ android {
         targetSdk 35
         buildConfigField 'String', 'BROKER_USER', clientSetting('APP_USERNAME')
         buildConfigField 'String', 'BROKER_PASS', clientSetting('APP_PASSWORD')
-        versionCode 23
-        versionName '0.12.0'
+        versionCode 24
+        versionName '0.13.0'
         manifestPlaceholders = [appLabel: peer.containsKey('packageName') ? 'AirDial' : 'AirDial Дом', huaweiId: peer.getProperty('appId', '0')]
         buildConfigField 'String', 'WATCH_PEER', '"' + peer.getProperty('watchPeer','') + '"'
     }

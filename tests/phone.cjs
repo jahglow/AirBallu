@@ -18,7 +18,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
     window.sent.push(q);
     if(q.op==='set'){
       if(q.k==='F'||q.k==='P'||q.k==='d')window.extra[{F:0,P:1,d:2}[q.k]]=q.x;
-      else row[q.k==='t'?4:3]=q.x;
+      else row[q.k==='t'?4:q.k==='l'?11:3]=q.x;
     }
     const r={v:1,id:q.id,w:window.enabled,r:[['a','Первая',...row.slice(2)],row]};
     if(q.l)r.o=[['c','Зал',2,1,24,2,122]];
@@ -92,6 +92,29 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await p.locator('.action').filter({hasText:'Автооткл.'}).click();
   await p.waitForFunction(()=>actions.some(x=>x.key==='d'&&x.old===0));
   assert.deepEqual(await p.evaluate(()=>window.extra),[100,36,0]);
+  const track=p.locator('.action').filter({hasText:'Мелодия'});
+  const selectedSong=()=>track.locator('small').textContent();
+  const writes=()=>p.evaluate(()=>sent.filter(q=>q.k==='l').map(q=>[q.old,q.x]));
+  await track.click();await p.waitForTimeout(700);
+  assert.equal(await selectedSong(),'Море…');
+  await track.click();await p.waitForTimeout(1450);
+  assert.equal(await selectedSong(),'Лес…');assert.deepEqual(await writes(),[]);
+  await p.waitForFunction(()=>testRow[11]===3);
+  await p.waitForTimeout(85);assert.equal(await selectedSong(),'Лес');
+  assert.deepEqual(await writes(),[[0,3]]);
+  for(const name of ['Птицы…','Костёр…','Выкл…']){
+   await track.click();await p.waitForTimeout(70);assert.equal(await selectedSong(),name);
+  }
+  await p.waitForFunction(()=>testRow[11]===0);
+  assert.deepEqual(await writes(),[[0,3],[3,0]]);
+  await p.waitForTimeout(100);
+  await track.click();await p.evaluate(()=>window.airPause());await p.waitForTimeout(2070);
+  assert.deepEqual(await writes(),[[0,3],[3,0]]);
+  await p.evaluate(()=>{testRow[11]=1;window.airResume()});
+  await p.waitForFunction(()=>current[11]===1);
+  assert.equal(await selectedSong(),'Выкл');
+  await track.click();await p.waitForTimeout(70);assert.equal(await selectedSong(),'Море…');
+  await p.evaluate(()=>{window.airPause();window.airResume()});await p.waitForTimeout(125);
   await p.evaluate(()=>{window.turbo=65;testRow[2]=4;window.airRefresh()});
   const clock=p.locator('#turboClock');
   await clock.waitFor();

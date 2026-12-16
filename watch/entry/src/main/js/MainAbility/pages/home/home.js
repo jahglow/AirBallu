@@ -6,7 +6,13 @@ var acModes = ['Выключен','Авто','Холод','Осушение','Т
 var acIcons = ['','autoOnly','snow','dry','sun','fan'];
 var acMarks = ['leaf','shield','quiet','wind','turbo','moon'];
 var acOrder = [0,3,4,5,1,2];
-var music = ['Выкл','Дождь','Море','Лес','Птицы','Костёр'];
+// Preserve actual Hommyn IDs. Value 1 is silent on ASP-200S.
+var sendingSong = -1;
+var music = ['Выкл','','Море','Лес','Птицы','Костёр'];
+function songPreview() {
+	return pendingChoice&&pendingChoice.k==='l'&&pendingChoice.d===selected ? pendingChoice.x : writing ? sendingSong : -1;
+}
+function nextSong(x) { return x < 2 ? 2 : x===5 ? 0 : x+1; }
 var art = '/common/art/';
 var errors = {
 	locked: 'Только чтение',offline: 'Нет связи',stale: 'Данные изменились',
@@ -20,7 +26,7 @@ var rows = [],other = [],selected = '',writable = false,current;
 var cached,until,entering;
 var quiet = 0,poll,limit,noteTimer,ticket,draft,online = false;
 var drag,serial = 0,lastSwipe = 0,tempTimer,metric = 6,loadingHistory = false;
-var modeTimer,pendingFlow,writing = false;
+var choiceTimer,pendingChoice,writing = false;
 var extras = [],reset,menuKey,switchList;
 var flowNames = ['Авто','Рециркуляция','С улицы'];
 var flowIcons = ['auto','recirc','wind','auto'];
@@ -100,7 +106,10 @@ function options(r) {
 		list.push(item('Ночной','moon','m',m===3 ? 1 : 3,m,m===3));
 		add(12,'n','Ночная скорость','moon',['','1','2','3']);
 		add(13,'a','Объём притока','auto',['','1','2','3']);
-		add(11,'l','Мелодия','music',music);
+		if (r[11]>=0) {
+			var preview=songPreview(),song=preview>=0 ? preview : r[11]===1 ? 0 : r[11];
+			list.push(item('Мелодия','music','l',nextSong(song),r[11],song>0,music[song]+(preview>=0 ? '…' : '')));
+		}
 		if (extras[2] >= 0) list.push(item('Автооткл. дисплея','display','d',1 - extras[2],extras[2],extras[2]===1));
 	}
 	for (var i = 0; i < 2; i++) {
@@ -117,11 +126,11 @@ function caption(r) {
 	if (!r||r[2] < 0) return 'Нет связи';
 	if (!writable) return 'Только чтение';
 	if (r.length < 9) {
-		if (pendingFlow&&pendingFlow.d===r[0]) return acModes[pendingFlow.x] + '…';
+		if (pendingChoice&&pendingChoice.d===r[0]) return acModes[pendingChoice.x] + '…';
 		return r[2] ? acModes[r[2]] : 'Выкл · ' + acModes[r[5]];
 	}
-	if (pendingFlow&&pendingFlow.d===r[0]) {
-		return (pendingFlow.k==='f' ? flowNames[pendingFlow.x] : modes[pendingFlow.x]) + '…';
+	if (pendingChoice&&pendingChoice.k!=='l'&&pendingChoice.d===r[0]) {
+		return (pendingChoice.k==='f' ? flowNames[pendingChoice.x] : modes[pendingChoice.x]) + '…';
 	}
 	if (r[2]===1&&r[7] >= 0) return flowNames[flow(r)];
 	if (r[2]===2&&r[7] >= 0) return 'Авто · ' + (r[7] ? 'рециркуляция' : 'с улицы');
@@ -144,7 +153,7 @@ export default {
 	onDestroy: function() { this.stop(); },
 	stop: function() {
 		clearTimeout(limit); clearTimeout(poll); clearTimeout(noteTimer);
-		clearTimeout(modeTimer); pendingFlow = null; reset = null; extras = []; menuKey = ''; switchList = false;
+		clearTimeout(choiceTimer); pendingChoice = null; reset = null; extras = []; menuKey = ''; switchList = false;
 		this.clearCharts(); this.actions = []; this.rooms = [];
 		selected = ''; cached = null; current = null; writable = false;
 		rows = []; other = []; this.both = false; quiet = 0;
@@ -159,7 +168,7 @@ export default {
 	},
 	otherList: function() {
 		if (!online||!this.both) return;
-		if (writing||pendingFlow) { switchList = true; return; }
+		if (writing||pendingChoice) { switchList = true; return; }
 		var tmp = rows; rows = other; other = tmp;
 		this.category(!this.ac); this.render();
 		if (link.select) link.select(this.ac);
@@ -186,6 +195,7 @@ export default {
 		clearTimeout(poll); clearTimeout(limit);
 		serial = (serial + 1) % 1000;
 		q.id = String(Date.now()) + String(serial);
+		sendingSong = q.k==='l' ? q.x : -1;
 		ticket = q.id; q.v = 1; writing = q.op==='set'; loadingHistory = q.op==='history';
 		if (this.ac) q.a = 1;
 		if (selected&&!loadingHistory) {
@@ -250,7 +260,7 @@ export default {
 			for (var j = 0; j < rows.length; j++) if (rows[j][0]===a.u) rows[j] = a.r[0];
 			if (a.u===selected&&this.screen===3) extras = Array.isArray(a.f) ? a.f : [];
 		} else rows = a.r;
-		if (switchList&&!pendingFlow) {
+		if (switchList&&!pendingChoice) {
 			switchList = false;
 			if (this.screen===0&&!a.e&&this.both) { this.otherList(); same = true; }
 		}
@@ -305,21 +315,21 @@ export default {
 		this.room = c[1]; this.roomSize = roomFont(c[1],true);
 		this.status = caption(c); this.statusColor = writable&&c[2] > 0 ? green : gray;
 		this.showFlow = this.ac ? c[2] >= 0 : c[2] > 0;
-		var queued = pendingFlow&&pendingFlow.d===selected;
-		var icon = queued ? pendingFlow.x : flow(c);
+		var queued = pendingChoice&&pendingChoice.k!=='l'&&pendingChoice.d===selected;
+		var icon = queued ? pendingChoice.x : flow(c);
 		var glyph = flowIcons[icon];
 		if (this.ac) {
-			glyph = acIcons[queued ? pendingFlow.x : c[2] > 0 ? c[2] : c[5]];
+			glyph = acIcons[queued ? pendingChoice.x : c[2] > 0 ? c[2] : c[5]];
 			this.pm = formatTemp(c[6]); this.pmColor = c[6]===-1000 ? gray : '#f4f7ff';
 			this.powerText = c[2] < 0 ? '–' : c[2] ? 'ON' : 'OFF';
 			this.powerFill = c[2] > 0 ? '#103b3b' : '#202c3c';
-		} else if (c[7] < 0) glyph = (queued ? pendingFlow.x : c[2])===1 ? 'fan' : 'autoOnly';
+		} else if (c[7] < 0) glyph = (queued ? pendingChoice.x : c[2])===1 ? 'fan' : 'autoOnly';
 		else if (icon===0&&!c[7]) glyph = 'autoWind';
 		this.flowIcon = art + glyph + '.png';
 		this.flowBorder = queued ? green : writable ? '#27655f' : '#354251';
 		if (this.screen===3) {
 			if (this.ac&&extras[11] > 0) { this.status = 'Ошибка · ' + extras[11]; this.statusColor = '#e64548'; }
-			var sig = [selected,writable,c[2],c.slice(8,15),extras].join('/');
+			var sig = [selected,writable,songPreview(),c[2],c.slice(8,15),extras].join('/');
 			if (sig!==menuKey) { menuKey = sig; this.actions = this.ac ? acOptions(c[2]) : options(c); }
 		}
 		this.empty = this.actions.length ? '' : 'Нет данных';
@@ -372,12 +382,12 @@ export default {
 	},
 	refresh: function() {
 		if (!online) this.connect();
-		else if (!ticket&&!draft&&!pendingFlow) this.ask({ op:'get',j:2 });
+		else if (!ticket&&!draft&&!pendingChoice) this.ask({ op:'get',j:2 });
 	},
 	open: function(id) {
 		if (this.screen||!find(id)) return;
 		selected = id; entering = true; extras = []; this.screen = 1; this.render();
-		if (!pendingFlow&&!writing) { this.dropRead(); this.ask({ op:'get',j:1,h:this.ac ? 0 : 1 }); }
+		if (!pendingChoice&&!writing) { this.dropRead(); this.ask({ op:'get',j:1,h:this.ac ? 0 : 1 }); }
 	},
 	// Cancel reads only.
 	dropRead: function() {
@@ -393,16 +403,17 @@ export default {
 		this.dropRead(); this.clearCharts();
 		if (to===3) extras = [];
 		this.screen = to; this.render();
-		if (!pendingFlow&&!writing) this.ask({ op:'get' });
+		if (!pendingChoice&&!writing) this.ask({ op:'get' });
 	},
 	back: function() {
 		if (draft) return;
+		if (songPreview()>=0) { clearTimeout(choiceTimer); pendingChoice=null; menuKey=''; }
 		if (this.screen===4) { reset = null; this.screen = 3; this.ask({ op:'get' }); return; }
 		if (this.screen===3) { if (this.ac) this.leaveChart(1); else this.chart(metric); return; }
 		if (this.screen===2) { this.leaveChart(1); return; }
 		if (this.screen===0) { if (this.ac&&this.both) this.otherList(); else app.terminate(); return; }
 		this.screen = 0; selected = ''; cached = null; menuKey = ''; this.actions = []; this.render();
-		if (!pendingFlow&&!writing) { this.dropRead(); this.ask({ op:'get' }); }
+		if (!pendingChoice&&!writing) { this.dropRead(); this.ask({ op:'get' }); }
 	},
 	swipe: function(ev) {
 		if (ev.direction==='right') this.back();
@@ -416,32 +427,43 @@ export default {
 	power: function() {
 		if (!this.ac||this.screen!==1||!current||current[2] < 0||draft||writing) return;
 		if (!writable) { this.note('Только чтение',amber); return; }
-		if (pendingFlow&&pendingFlow.d!==selected) { this.note('Подождите',amber); return; }
-		var preset = pendingFlow&&!current[2] ? pendingFlow.x : 0;
-		clearTimeout(modeTimer); pendingFlow = null;
+		if (pendingChoice&&(pendingChoice.d!==selected||pendingChoice.k==='l')) { this.note('Подождите',amber); return; }
+		var preset = pendingChoice&&!current[2] ? pendingChoice.x : 0;
+		clearTimeout(choiceTimer); pendingChoice = null;
 		this.dropRead();
 		this.ask({ op:'set',d:selected,k:preset ? 'A' : 'O',old:current[2],x:preset||(current[2] ? 0 : 1) });
 	},
 	cycle: function() {
 		if (this.screen!==1||!current||!this.showFlow||draft||writing) return;
 		if (!writable) { this.note('Только чтение',amber); return; }
-		if (pendingFlow&&pendingFlow.d!==selected) { this.note('Подождите',amber); return; }
-		this.dropRead(); clearTimeout(modeTimer); clearTimeout(noteTimer);
-		var self = this,damper = current[7] >= 0;
+		if (pendingChoice&&(pendingChoice.d!==selected||pendingChoice.k==='l')) { this.note('Подождите',amber); return; }
+		var damper = current[7] >= 0;
 		var initial = this.ac ? current[2]||current[5] : damper ? flow(current) : current[2];
-		var shown = pendingFlow ? pendingFlow.x : initial;
+		var shown = pendingChoice ? pendingChoice.x : initial;
 		var next = this.ac ? acOrder[shown] : damper ? nextFlow(shown) : shown===2 ? 1 : 2;
 		var off = this.ac&&current[2]===0;
-		pendingFlow = next===initial&&!off ? null :
-			{ op:'set',d:selected,k:this.ac ? (off ? 'A' : 'M') : damper ? 'f' : 'm',old:off ? 0 : initial,x:next };
+		this.defer(next===initial&&!off ? null :
+			{ op:'set',d:selected,k:this.ac ? (off ? 'A' : 'M') : damper ? 'f' : 'm',old:off ? 0 : initial,x:next });
+	},
+	melody: function() {
+		if (this.ac||!current||current[2]<=0||current[11]<0||!writable||draft||writing) return;
+		var preview=songPreview(),old=current[11];
+		if (pendingChoice&&preview<0) return;
+		var next=nextSong(preview<0 ? old : preview);
+		this.defer(next===old ? null : {op:'set',d:selected,k:'l',old:old,x:next});
+	},
+	defer: function(change) {
+		var self=this;
+		this.dropRead(); clearTimeout(choiceTimer); clearTimeout(noteTimer);
+		pendingChoice=change;
 		this.render();
-		if (!pendingFlow) {
+		if (!pendingChoice) {
 			this.schedule(0,2500);
 			return;
 		}
-		modeTimer = setTimeout(function() {
-			var q = pendingFlow;
-			pendingFlow = null;
+		choiceTimer = setTimeout(function() {
+			var q = pendingChoice;
+			pendingChoice = null;
 			if (q&&online&&writable&&find(q.d)) {
 				self.dropRead(); self.ask(q);
 			}
@@ -453,14 +475,16 @@ export default {
 			this.note(!(action.old >= 0) ? 'Нет данных' : current[2] ? 'Сначала выключите' : 'Включите питание',gray);
 			return;
 		}
-		if (writing||!current||this.screen!==3||action.old===action.value) return;
-		if (pendingFlow) { this.note('Подождите',amber); return; }
+		if (writing||!current||this.screen!==3) return;
+		if (action.key==='l') { this.melody(); return; }
+		if (action.old===action.value) return;
+		if (pendingChoice) { this.note('Подождите',amber); return; }
 		this.dropRead();
 		this.ask({ op:'set',d:selected,k:action.key,old:action.old,x:action.value });
 	},
 	resetAsk: function(action) {
 		if (!writable) { this.note('Только чтение',amber); return; }
-		if (!action.enabled||this.screen!==3||writing||pendingFlow) return;
+		if (!action.enabled||this.screen!==3||writing||pendingChoice) return;
 		this.dropRead();
 		this.resetName = action.name + ' · ' + action.mark;
 		reset = { op:'set',d:selected,k:action.key,old:action.old,x:100 };
@@ -644,7 +668,7 @@ export default {
 	},
 	adjust: function(key,delta) {
 		var c = current,fan = key==='s';
-		if (!c||writing||(pendingFlow&&(pendingFlow.d!==selected||pendingFlow.k!=='A'))) return;
+		if (!c||writing||(pendingChoice&&(pendingChoice.d!==selected||pendingChoice.k!=='A'))) return;
 		if (!writable) { this.note('Только чтение',amber); return; }
 		if (c[2] < 0||(!this.ac&&!c[2])) { this.note(c[2] < 0 ? 'Нет связи' : 'Включите бризер',amber); return; }
 		if (!this.ac&&!fan&&c[2]===4) { this.note('Нагрев отключён',amber); return; }
@@ -656,8 +680,8 @@ export default {
 		if (old < 0) { this.note('Нет данных',amber); return; }
 		if (this.ac&&!c[2]) {
 			// Merge the preview with the dial change,never start mid-drag.
-			key = draft ? draft.k : key + (pendingFlow ? pendingFlow.x : c[5]);
-			clearTimeout(modeTimer); pendingFlow = null;
+			key = draft ? draft.k : key + (pendingChoice ? pendingChoice.x : c[5]);
+			clearTimeout(choiceTimer); pendingChoice = null;
 		}
 		var x = this.ac ? Math.max(fan ? (c[2]===5||key==='s5' ? 1 : 0) : 16,Math.min(fan ? 3 : 32,old + delta)) : Math.max(fan ? 1 : 5,Math.min(fan ? 9 : 25,old + delta));
 		this.dropRead();

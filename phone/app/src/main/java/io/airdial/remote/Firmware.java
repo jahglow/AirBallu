@@ -98,7 +98,7 @@ final class Firmware {
     private void inspect(MainActivity owner,EspImage image){
         if(owner.isFinishing()||owner.isDestroyed()||!owner.isDialVisible())return;
         String sound=IMAGE121.equals(image.sha256)?
-            "\n\nЗвук\nВ программе четыре пути к MP3. В обработчике мелодий значения 0 и 1 останавливают воспроизведение. Это может объяснять тишину при выборе дождя. Самих MP3 в архиве отдельными файлами нет.":"";
+            "\n\nЗвук\nВ программе четыре пути к MP3. В обработчике мелодий значения 0 и 1 останавливают воспроизведение. Самих MP3 в архиве отдельными файлами нет.":"";
         new AlertDialog.Builder(owner).setTitle("Состав · "+version).setMessage(image.describe()+sound+
             "\n\nАрхив содержит программу ESP32. Установка из AirDial пока недоступна.")
             .setNegativeButton("Закрыть",null).setPositiveButton("Hommyn",(d,i)->owner.openHommyn()).show();
