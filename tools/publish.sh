@@ -32,5 +32,6 @@ else
   { cat "$notes"; printf '\n\nSHA-256\n\n`%s`\n' "$sha"; } | git tag -a "$tag" -F -
 fi
 git push --atomic origin refs/heads/main "refs/tags/$tag"
-gh release create "$tag" "$apk" --repo "$repo" --verify-tag --title "AirBallu $version" --notes-from-tag
+git tag -l --format='%(contents)' "$tag" |
+  gh release create "$tag" "$apk" --repo "$repo" --verify-tag --title "AirBallu $version" --notes-file -
 gh release view "$tag" --repo "$repo" --json url,tagName,isDraft,assets --jq '[.url,.tagName,.isDraft,.assets[].name]'

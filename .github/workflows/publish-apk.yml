@@ -1,0 +1,42 @@
+name: Publish a verified APK
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: GitHub draft release ID
+        required: true
+      blob:
+        description: Temporary signed APK object ID
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Match the APK to the tagged SHA-256 and publish the draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE: ${{ inputs.release_id }}
+          BLOB: ${{ inputs.blob }}
+        run: |
+          set -euo pipefail
+          [[ $RELEASE =~ ^[0-9]+$ && $BLOB =~ ^([a-f0-9]{40}|[a-f0-9]{64})$ ]]
+          gh api "repos/$REPO/releases/$RELEASE" > draft.json
+          jq -e '.draft and (.assets | length == 0)' draft.json
+          tag=$(jq -r .tag_name draft.json)
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          obj=$(gh api "repos/$REPO/git/ref/tags/$tag" --jq .object.sha)
+          sum=$(gh api "repos/$REPO/git/tags/$obj" --jq .message | grep -Ex '`[0-9a-f]{64}`' | tr -d '`')
+          [[ $sum =~ ^[a-f0-9]{64}$ ]]
+          jq -e --arg sha "$sum" '.body | contains($sha)' draft.json
+          file="AirBallu-${tag#v}.apk"
+          gh api "repos/$REPO/git/blobs/$BLOB" -H 'Accept: application/vnd.github.raw+json' > "$file"
+          echo "$sum  $file" | sha256sum --check
+          gh release upload "$tag" "$file" --repo "$REPO"
+          gh api "repos/$REPO/releases/$RELEASE" --jq '.assets[0].digest' | grep -Fx "sha256:$sum"
+          gh api -X PATCH "repos/$REPO/releases/$RELEASE" -F draft=false --jq .html_url
