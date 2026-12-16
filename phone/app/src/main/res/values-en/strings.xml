@@ -1,0 +1,4 @@
+<resources>
+    <string name="outdoor">Outdoor PM2.5 and PM10</string>
+    <string name="model">Allow Open-Meteo / CAMS estimates</string>
+</resources>

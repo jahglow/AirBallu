@@ -29,20 +29,20 @@ final class HommynClient {
         String report(){return "AirBallu cloud v1 / "+BuildConfig.VERSION_NAME+" / "+step+" / HTTP "+status+" / "+kind;}
         boolean expired(){return step!=Step.START&&step!=Step.VERIFY&&status==401;}
         String explain(){
-            if("CONTACT".equals(kind))return "Введите почту или номер телефона с кодом страны.";
-            if("LIMIT".equals(kind))return "Слишком много попыток. Подождите и попробуйте позже.";
-            if("CHALLENGE".equals(kind))return "Этот способ подтверждения пока не поддерживается.";
-            if("TLS".equals(kind))return "Не удалось проверить защищённое соединение с Hommyn.";
-            if(status==0)return "Нет ответа от Hommyn. Проверьте подключение к интернету.";
-            if(expired())return "Срок входа истёк. Войдите снова.";
-            if(step==Step.LINK_CONFIRM)return "Код не принят. Проверьте способы входа перед новой попыткой.";
-            if(step==Step.LINK)return "Hommyn не подтвердил привязку. Проверьте контакт и его связь с другим аккаунтом.";
-            if(step==Step.PROFILE)return "Не удалось получить способы входа из профиля Hommyn.";
-            if(status==403)return "Hommyn отклонил запрос. Проверьте доступ к аккаунту.";
-            if(status>=500)return "Сервис Hommyn временно недоступен.";
+            if("CONTACT".equals(kind))return Ui.t("Введите почту или номер телефона с кодом страны.","Enter your email or phone number with country code.");
+            if("LIMIT".equals(kind))return Ui.t("Слишком много попыток. Подождите и попробуйте позже.","Too many attempts. Try again later.");
+            if("CHALLENGE".equals(kind))return Ui.t("Этот способ подтверждения пока не поддерживается.","This verification method is currently unavailable.");
+            if("TLS".equals(kind))return Ui.t("Не удалось проверить защищённое соединение с Hommyn.","Could not verify the secure connection to Hommyn.");
+            if(status==0)return Ui.t("Нет ответа от Hommyn. Проверьте подключение к интернету.","No response from Hommyn. Check your internet connection.");
+            if(expired())return Ui.t("Срок входа истёк. Войдите снова.","Your session expired. Sign in again.");
+            if(step==Step.LINK_CONFIRM)return Ui.t("Код не принят. Проверьте способы входа перед новой попыткой.","Code rejected. Check your sign-in methods before trying again.");
+            if(step==Step.LINK)return Ui.t("Hommyn не подтвердил привязку. Проверьте контакт и его связь с другим аккаунтом.","Hommyn did not confirm the link. Check if another account uses this contact.");
+            if(step==Step.PROFILE)return Ui.t("Не удалось получить способы входа из профиля Hommyn.","Could not load sign-in methods from your Hommyn profile.");
+            if(status==403)return Ui.t("Hommyn отклонил запрос. Проверьте доступ к аккаунту.","Hommyn rejected the request. Check account access.");
+            if(status>=500)return Ui.t("Сервис Hommyn временно недоступен.","Hommyn is temporarily unavailable.");
             if(status==400||status==401||status==422)
-                return step==Step.VERIFY?"Hommyn не принял пароль или код. Начните вход заново.":"Hommyn отклонил запрос. Проверьте данные для входа.";
-            return "Не удалось "+(step==Step.LIST?"прочитать список устройств.":"завершить вход.")+" Сохраните диагностику.";
+                return step==Step.VERIFY?Ui.t("Hommyn не принял пароль или код. Начните вход заново.","Hommyn rejected the password or code. Start again."):Ui.t("Hommyn отклонил запрос. Проверьте данные для входа.","Hommyn rejected the request. Check your sign-in details.");
+            return Ui.t("Не удалось ","Could not ")+(step==Step.LIST?Ui.t("прочитать список устройств.","load your devices."):Ui.t("завершить вход.","sign in."))+Ui.t(" Сохраните диагностику."," Save a diagnostic report.");
         }
     }
     static final class Reply {
@@ -195,8 +195,8 @@ final class HommynClient {
             google=!value(identities,"accounts.google.com").isEmpty();
             String mail=label(json,"email"),number=label(json,"phone");
             int at=mail.indexOf('@');
-            email=mail.isEmpty()?"":at>0?mail.substring(0,1)+"•••"+mail.substring(at):"Подключена";
-            phone=number.isEmpty()?"":number.length()>4?"••• "+number.substring(number.length()-4):"Подключён";
+            email=mail.isEmpty()?"":at>0?mail.substring(0,1)+"•••"+mail.substring(at):Ui.t("Подключена","Linked");
+            phone=number.isEmpty()?"":number.length()>4?"••• "+number.substring(number.length()-4):Ui.linked();
         }
     }
     Profile profile(String token)throws Problem{
@@ -292,8 +292,8 @@ final class HommynClient {
         List<Device> devices;
         Problem failure;
         String summary(){
-            return "Hommyn подтвердил названия для "+confirmed+" из "+wanted+" приборов."+
-                (wanted==confirmed?"":" Проверьте права и обновите список перед повтором.");
+            return Ui.t("Hommyn подтвердил названия для ","Hommyn confirmed names for ")+confirmed+Ui.of()+wanted+Ui.t(" приборов."," devices.")+
+                (wanted==confirmed?"":Ui.t(" Проверьте права и обновите список перед повтором."," Check permissions and refresh before retrying."));
         }
     }
     private static Device find(List<Device> list,Device expected){

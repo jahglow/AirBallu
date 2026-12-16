@@ -96,7 +96,7 @@ final class Recorder implements Hub.History {
             try{
                 Outdoor.Reading r=site.fetch(now);
                 if(closed)return;
-                if(r==null){prefs.edit().putString("source","Нет свежих данных в 30 км").apply();return;}
+                if(r==null){prefs.edit().putString("source",Ui.t("Нет свежих данных в 30 км","No recent data within 30 km")).apply();return;}
                 synchronized(timeline){
                     if(sensor!=r.sensor)timeline.forget(outdoorId());
                     sensor=r.sensor;
@@ -106,7 +106,7 @@ final class Recorder implements Hub.History {
                 prefs.edit().putLong("sensor",sensor).putString("source",r.label()).apply();
                 persist(tick());
             }catch(Exception unavailable){
-                if(!closed)prefs.edit().putString("source","Источник недоступен · повтор через час").apply();
+                if(!closed)prefs.edit().putString("source",Ui.t("Источник недоступен · повтор через час","Source unavailable · retrying in an hour")).apply();
             }
         }
     }

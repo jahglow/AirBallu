@@ -38,6 +38,16 @@ dependencies {
     testImplementation 'org.json:json:20250107'
 }
 
+// A clean checkout contains templates, not WebView bundles or generated previews.
+def dashboard = tasks.register('generateDashboard', Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine 'node', 'tools/phone.cjs'
+    inputs.files(fileTree('../../tools') { include 'preview.cjs', 'phone.cjs', 'english.cjs', 'mobile/**' })
+    inputs.dir('../../watch/entry/src/main/js/MainAbility')
+    outputs.files(['dial', 'dial-en', 'demo', 'demo-en'].collect { "src/main/assets/${it}.html" })
+}
+tasks.named('preBuild').configure { dependsOn dashboard }
+
 // Keep the Android 16 framework download optional, outside normal builds and the APK.
 if (project.hasProperty('gestureTests')) {
     android.sourceSets.test.java.srcDir 'src/gestureTests/java'
@@ -48,4 +58,10 @@ if (project.hasProperty('gestureTests')) {
             systemProperty 'robolectric.dependency.dir', project.property('gestureSdk')
         }
     }
+}
+
+// The recorded device fixtures and UI assertions use the Russian locale.
+tasks.withType(Test).configureEach {
+    systemProperty 'user.language', 'ru'
+    systemProperty 'user.country', 'RU'
 }

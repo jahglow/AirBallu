@@ -293,6 +293,9 @@ function resize(){bezel.style.zoom=Math.min(1,(innerWidth-32)/(W+24))}
 resize();window.onresize=resize;vm.onShow();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)vm.onHide();else vm.onShow()});
 </script></html>`;
-fs.writeFileSync(path.join(__dirname,'../AirBallu'+(fit?'-Fit4':'')+'.html'),html);
+const dst=path.join(__dirname,'../AirBallu'+(fit?'-Fit4':''));
+fs.writeFileSync(dst+'.html',html);
+const en=require('./english.cjs')(html.replace(/<p>Смахните.*?<\/p>/,'<p>Swipe left for ACs. Drag the left gauge for speed and the right for temperature. Tap the center to cycle modes and wait two seconds. Changing a setting turns the AC on. Swipe left for charts and settings, right to go back.</p>'));
+fs.writeFileSync(dst+'-en.html',en);
 }
 

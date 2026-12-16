@@ -146,7 +146,7 @@ final class Channel implements AutoCloseable {
     private boolean ready;
     private boolean writable;
     private volatile DatagramSocket socket;
-    private volatile String summary = "Поиск в Wi-Fi";
+    private volatile String summary = Ui.searchWifi();
     private InetSocketAddress endpoint;
     private byte[] key,verifiedKey;
     private java.util.function.Consumer<byte[]> verified;
@@ -186,8 +186,8 @@ final class Channel implements AutoCloseable {
     synchronized int supply() {
         return !unit.ac() && connected() && state.mode>0 && state.recirc==0?state.intake:Timeline.EMPTY;
     }
-    synchronized void search() { if(!ready&&!connecting)summary="Поиск в Wi-Fi"; }
-    synchronized void searchDone() { if(!ready&&!connecting&&summary.equals("Поиск в Wi-Fi"))summary="Не найден в Wi-Fi"; }
+    synchronized void search() { if(!ready&&!connecting)summary=Ui.searchWifi(); }
+    synchronized void searchDone() { if(!ready&&!connecting&&summary.equals(Ui.searchWifi()))summary=Ui.t("Не найден в Wi-Fi","Not found on Wi-Fi"); }
     synchronized int age(){ return ready?(int)((now()-lastSeen)/1000):-1; }
     synchronized void enable(boolean on) { writable=on; if (!on) finish("locked"); }
     synchronized JSONArray row() { return state.row(unit,live()); }
@@ -208,8 +208,8 @@ final class Channel implements AutoCloseable {
         return new JSONArray().put(state.filter).put(state.prefilter).put(state.displayOff);
     }
     synchronized String summary() {
-        if(connected())return (sender==null?"Wi-Fi":"Облако")+(firmware.isEmpty()?"":" · FW "+firmware)+(state.windowAlert()?" · Открытое окно":"");
-        if(ready)return now()-helloAt>7000?"Связь есть · нет режима":"Доступ получен · ждём данные";
+        if(connected())return (sender==null?"Wi-Fi":Ui.cloud())+(firmware.isEmpty()?"":" · FW "+firmware)+(state.windowAlert()?Ui.t(" · Открытое окно"," · Open window"):"");
+        if(ready)return now()-helloAt>7000?Ui.t("Связь есть · нет режима","Connected · waiting for mode"):Ui.t("Доступ получен · ждём данные","Access granted · waiting for data");
         return summary;
     }
     synchronized void rejected(String reason) { if (!ready) summary=reason; }
@@ -220,12 +220,12 @@ final class Channel implements AutoCloseable {
         reset();
         endpoint=dest; key=publicKey; savedBinder=binder;
         long generation=epoch;
-        summary="Найден · проверяем доступ";connecting=true;
+        summary=Ui.t("Найден · проверяем доступ","Found · checking access");connecting=true;
         new Thread(() -> run(generation,dest,publicKey,binder),"Syncleo").start();
     }
-    synchronized void sleep() { reset(); summary="Ожидание"; }
+    synchronized void sleep() { reset(); summary=Ui.t("Ожидание","Waiting"); }
     synchronized void lostWifi() {
-        reset();endpoint=null;savedBinder=null;summary="Нет прямой связи";
+        reset();endpoint=null;savedBinder=null;summary=Ui.t("Нет прямой связи","No direct connection");
     }
     synchronized boolean knownKey(byte[] candidate){return verifiedKey!=null && Arrays.equals(verifiedKey,candidate);}
     // A restart may rediscover a known public key, never a socket or write permission.
@@ -494,7 +494,7 @@ final class Channel implements AutoCloseable {
     }
     private void run(long generation,InetSocketAddress dest,byte[] publicKey,Binder binder) {
         Trace.Event stage=SOCKET_OPEN_ERROR;
-        String failure="Нет ответа на запрос доступа";
+        String failure=Ui.t("Нет ответа на запрос доступа","No reply to access request");
         try(DatagramSocket udp=new DatagramSocket()) {
             stage=NETWORK_BIND_ERROR;
             binder.bind(udp);
@@ -563,7 +563,7 @@ final class Channel implements AutoCloseable {
                 try { udp.receive(packet); } catch(SocketTimeoutException timeout) { continue; }
                 byte[] payload;
                 try { payload=cipher.decode(buffer,packet.getLength()); }
-                catch(GeneralSecurityException invalid) { Trace.add(INVALID_FRAME,index,packet.getLength());failure="Ответ не расшифрован";continue; }
+                catch(GeneralSecurityException invalid) { Trace.add(INVALID_FRAME,index,packet.getLength());failure=Ui.t("Ответ не расшифрован","Could not decrypt response");continue; }
                 int remoteSeq=buffer[0]&255, type=buffer[1]&255;
                 synchronized(this) {
                     if(generation!=epoch) return;
@@ -571,7 +571,7 @@ final class Channel implements AutoCloseable {
                         if(ready && remoteSeq==ping) { lastSeen=now(); ping=-1; }
                         continue;
                     }
-                    if(type==Codec.NAK&&!ready){ Trace.add(ACCESS_DENIED,index);failure="Доступ отклонён · проверьте ссылку";break; }
+                    if(type==Codec.NAK&&!ready){ Trace.add(ACCESS_DENIED,index);failure=Ui.t("Доступ отклонён · проверьте ссылку","Access denied · check link");break; }
                     if(type==Codec.NAK && pending!=null && pending.sent && remoteSeq==writeSeq) finish("rejected");
                     if(type!=Codec.CMD || payload.length==0) continue;
                     if(payload[0]==0 && payload.length>=22) {
@@ -616,18 +616,18 @@ final class Channel implements AutoCloseable {
                 if(generation==epoch)Trace.error(stage,index,error);
             }
             switch(stage) {
-                case SOCKET_OPEN_ERROR: failure="Не удалось открыть сокет";break;
-                case NETWORK_BIND_ERROR: failure="Не удалось выбрать сеть Wi-Fi";break;
-                case UDP_CONNECT_ERROR: failure="Нет соединения по локальной сети";break;
-                case TIMEOUT_CONFIG_ERROR: failure="Ошибка настройки сокета";break;
-                case CRYPTO_ERROR: failure="Ошибка шифрования";break;
-                case HELLO_SEND_ERROR: failure="Не удалось отправить запрос доступа";break;
-                default: failure="Ошибка обмена UDP";
+                case SOCKET_OPEN_ERROR: failure=Ui.t("Не удалось открыть сокет","Could not open socket");break;
+                case NETWORK_BIND_ERROR: failure=Ui.t("Не удалось выбрать сеть Wi-Fi","Could not select Wi-Fi");break;
+                case UDP_CONNECT_ERROR: failure=Ui.t("Нет соединения по локальной сети","Local network connection failed");break;
+                case TIMEOUT_CONFIG_ERROR: failure=Ui.t("Ошибка настройки сокета","Socket setup failed");break;
+                case CRYPTO_ERROR: failure=Ui.t("Ошибка шифрования","Encryption failed");break;
+                case HELLO_SEND_ERROR: failure=Ui.t("Не удалось отправить запрос доступа","Could not send access request");break;
+                default: failure=Ui.t("Ошибка обмена UDP","UDP communication error");
             }
         } finally {
             synchronized(this) {
                 if(generation==epoch) {
-                    summary=ready?"Связь потеряна":failure;
+                    summary=ready?Ui.t("Связь потеряна","Connection lost"):failure;
                     reset();
                 }
             }

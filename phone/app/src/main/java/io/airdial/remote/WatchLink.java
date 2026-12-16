@@ -36,12 +36,12 @@ final class WatchLink implements AutoCloseable {
             if(closed) return;
             Device selected=null;
             for(Device d:devices) if(d.isConnected() && d.getP2pCapability()!=Device.DEVICE_CAPABILITY_NOT_SUPPORT) {
-                if(selected!=null) { detach(); status.accept("Оставьте одни часы подключёнными"); return; }
+                if(selected!=null) { detach(); status.accept(Ui.t("Оставьте одни часы подключёнными","Keep one watch connected")); return; }
                 selected=d;
             }
-            if(selected==null) { detach(); status.accept("Подключите часы в Huawei Health"); }
+            if(selected==null) { detach(); status.accept(Ui.t("Подключите часы в Huawei Health","Connect your watch in Huawei Health")); }
             else if(current==null || !selected.equals(current)) attach(selected);
-        }).addOnFailureListener(e -> { if(!closed){detach();status.accept("Проверьте доступ Huawei Health");} });
+        }).addOnFailureListener(e -> { if(!closed){detach();status.accept(Ui.t("Проверьте доступ Huawei Health","Check Huawei Health permissions"));} });
         main.postDelayed(this::refresh,current==null?30000:180000);
     }
     private void attach(Device device) {
@@ -79,18 +79,18 @@ final class WatchLink implements AutoCloseable {
         client.registerReceiver(device,registered)
             .addOnSuccessListener(v -> {
                 if(closed||receiver!=registered)unregister(registered);
-                else status.accept("Часы подключены");
+                else status.accept(Ui.watchReady());
             })
-            .addOnFailureListener(e -> { if(!closed&&receiver==registered) { detach(); status.accept("Нет связи с приложением часов"); } });
+            .addOnFailureListener(e -> { if(!closed&&receiver==registered) { detach(); status.accept(Ui.t("Нет связи с приложением часов","Watch app unavailable")); } });
     }
     private void reply(Device device,String text) {
         if(closed || current!=device) return;
         com.huawei.wearengine.p2p.Message payload=new com.huawei.wearengine.p2p.Message.Builder()
             .setPayload(text.getBytes(StandardCharsets.UTF_8)).build();
         client.send(device,payload,new SendCallback() {
-            public void onSendResult(int code) { if(!closed&&current==device)status.accept(code==207?"Часы подключены":"Ошибка отправки "+code); }
+            public void onSendResult(int code) { if(!closed&&current==device)status.accept(code==207?Ui.watchReady():Ui.t("Ошибка отправки ","Send error ")+code); }
             public void onSendProgress(long progress) {}
-        }).addOnFailureListener(e -> {if(!closed&&current==device)status.accept("Проверьте связь с часами");});
+        }).addOnFailureListener(e -> {if(!closed&&current==device)status.accept(Ui.t("Проверьте связь с часами","Check watch connection"));});
     }
     private void unregister(Receiver old){
         try{client.unregisterReceiver(old);}catch(RuntimeException ignored){} // Health may already be gone.

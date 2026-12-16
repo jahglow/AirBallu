@@ -53,7 +53,7 @@ final class Internet implements AutoCloseable {
                 timer.post(()->{
                     if(active!=this)return;
                     Trace.add(CLOUD_READY,devices.size());
-                    hub.cloudStatus="Ждём приборы";backoff=4;
+                    hub.cloudStatus=Ui.t("Ждём приборы","Waiting for devices");backoff=4;
                 });
             }catch(Exception failure){
                 failed(stage,failure);
@@ -69,7 +69,7 @@ final class Internet implements AutoCloseable {
             timer.post(()->{
                 if(active!=this)return;
                 Trace.add(CLOUD_LOST,stage,code);drop();
-                hub.cloudStatus="Нет связи с облаком";
+                hub.cloudStatus=Ui.t("Нет связи с облаком","Cloud offline");
                 timer.removeCallbacks(retry);
                 if(wanted)timer.postDelayed(retry,backoff*1000L);
                 backoff=Math.min(backoff*2,90);
@@ -104,14 +104,14 @@ final class Internet implements AutoCloseable {
             drop();hub.cloudStatus="";
         }else if(active==null){
             if(BuildConfig.BROKER_USER.isEmpty()||BuildConfig.BROKER_PASS.isEmpty()){
-                hub.cloudStatus="Облако не настроено";Trace.add(CLOUD_CONFIG);return;
+                hub.cloudStatus=Ui.t("Облако не настроено","Cloud not configured");Trace.add(CLOUD_CONFIG);return;
             }
             Session s=new Session();
             for(Channel c:hub.units){
                 String prefix=CloudWire.prefix(c.unit);
                 s.devices.put(prefix,c.attach((key,value)->s.publish(prefix,key,value)));
             }
-            active=s;hub.cloudStatus="Связь с облаком";
+            active=s;hub.cloudStatus=Ui.t("Связь с облаком","Cloud connection");
             Trace.add(CLOUD_CONNECT,s.devices.size());
             io.execute(s::open);
         }

@@ -139,12 +139,12 @@ final class SettingsView {
     // A LAN update must not detach the IME, discard a password or collapse the account list.
     void updateNetwork(Model m){
         if(network==null||network.row.getParent()==null)return;
-        change(network.title,"Связь с устройствами");
-        change(network.info,!m.running?"Автоматически · Wi-Fi и облако":m.route+" · на связи "+m.connected+" из "+saved);
+        change(network.title,Ui.connection());
+        change(network.info,!m.running?Ui.t("Автоматически · Wi-Fi и облако","Automatic · Wi-Fi and cloud"):m.route+Ui.t(" · на связи "," · online ")+m.connected+Ui.of()+saved);
         if(watch!=null)watch.setVisibility(m.running||m.starting?View.GONE:View.VISIBLE);
-        change(rules.info,m.rules==0?"Выключена":"Правил включено "+m.rules+" из 3"+
-            (m.running&&m.enabled?"":" · на паузе"));
-        change(background.info,m.running&&(m.wifi||m.loggedIn)?"Фоновый сбор включён":"Фоновый сбор приостановлен");
+        change(rules.info,m.rules==0?Ui.t("Выключена","Off"):Ui.t("Правил включено ","Active rules · ")+m.rules+Ui.ofThree()+
+            (m.running&&m.enabled?"":Ui.t(" · на паузе"," · paused")));
+        change(background.info,m.running&&(m.wifi||m.loggedIn)?Ui.t("Фоновый сбор включён","Background collection on"):Ui.t("Фоновый сбор приостановлен","Background collection paused"));
     }
 
     void draw(Model m){
@@ -159,10 +159,10 @@ final class SettingsView {
         LinearLayout header=owner.box(page,true);
         if(m.saved>0){
             ImageView back=icon(header,R.drawable.settings_back,LIGHT,48,24);
-            back.setContentDescription("Мой дом");back.setBackground(owner.bg(0x11ffffff,24));
+            back.setContentDescription(Ui.home());back.setBackground(owner.bg(0x11ffffff,24));
             click(back,24,()->action.accept("accountBack"));gap(header,14);
         }
-        TextView heading=label(header,m.saved>0?"Настройки":"AirBallu",32,LIGHT,true);
+        TextView heading=label(header,m.saved>0?Ui.t("Настройки","Settings"):"AirBallu",32,LIGHT,true);
         heading.setTypeface(Typeface.DEFAULT_BOLD);heading.setLetterSpacing(-.022f);
         heading.setAccessibilityHeading(true);grow(heading);
         gap(page,22);
@@ -173,73 +173,73 @@ final class SettingsView {
         disk(top,R.drawable.settings_cloud,MINT,48);gap(top,12);
         LinearLayout body=owner.box(top,false);grow(body);
         label(body,"Hommyn",22,LIGHT,true);gap(body,3);
-        label(body,m.loggedIn?"Аккаунт подключён":"Вход или регистрация",14,m.loggedIn?MINT:MUTED,false);
+        label(body,m.loggedIn?Ui.t("Аккаунт подключён","Account connected"):Ui.t("Вход или регистрация","Sign in or register"),14,m.loggedIn?MINT:MUTED,false);
         if(m.loggedIn)profile(account,m);
         else{expanded=false;signIn(account,m);}
         if(!m.error.isEmpty()){
             description(account,m.error,PEACH);
-            button(account,"Отчёт о входе","reportCloud",false,false);
+            button(account,Ui.loginReport(),"reportCloud",false,false);
         }
         if(!m.status.isEmpty())description(account,m.status,MUTED);
 
         network=rules=background=null;watch=null;saved=m.saved;
-        LinearLayout home=group("Мой дом");
-        row(home,R.drawable.settings_rooms,BLUE,"Устройства и комнаты",
-            m.saved==0?"Добавить по ссылке":"Настроить или передать", "rooms");
+        LinearLayout home=group(Ui.home());
+        row(home,R.drawable.settings_rooms,BLUE,Ui.devices(),
+            m.saved==0?Ui.t("Добавить по ссылке","Add by link"):Ui.t("Настроить или передать","Set up or share"), "rooms");
         if(m.saved>0){
             network=row(home,R.drawable.settings_wifi,MINT,"",null,"diagnostics");
             if(m.canWatch){
                 watch=owner.box(home,false);
-                row(watch,R.drawable.settings_watch,LILAC,"Подключить часы","Huawei Health","watch");
+                row(watch,R.drawable.settings_watch,LILAC,Ui.t("Подключить часы","Connect watch"),"Huawei Health","watch");
             }
         }
-        row(home,R.drawable.settings_backup,GREEN,"Резервная копия",
-            m.backup<0?"Не удалось проверить копию":m.backup>0?"На телефоне · "+count(m.backup):"Восстановить из файла","backups");
-        LinearLayout climate=group("Воздух");
+        row(home,R.drawable.settings_backup,GREEN,Ui.backup(),
+            m.backup<0?Ui.t("Не удалось проверить копию","Could not check backup"):m.backup>0?Ui.t("На телефоне · ","On phone · ")+count(m.backup):Ui.restoreFile(),"backups");
+        LinearLayout climate=group(Ui.t("Воздух","Air"));
         if(m.saved>0){
-            rules=row(climate,R.drawable.settings_air,MINT,"Автоматика по CO₂",null,"rules");
-            background=row(climate,R.drawable.settings_moon,LILAC,"Ночные замеры",null,"background");
+            rules=row(climate,R.drawable.settings_air,MINT,Ui.co2Rules(),null,"rules");
+            background=row(climate,R.drawable.settings_moon,LILAC,Ui.overnight(),null,"background");
             updateNetwork(m);
         }
-        row(climate,R.drawable.settings_area,PEACH,"Воздух на улице",m.area,"outdoor");
-        row(group(""),R.drawable.settings_diag,MUTED,"Диагностика","","diagnostics");
+        row(climate,R.drawable.settings_area,PEACH,Ui.outdoor(),m.area,"outdoor");
+        row(group(""),R.drawable.settings_diag,MUTED,Ui.diagnostics(),"","diagnostics");
         gap(page,18);
         label(page,"AirBallu  "+BuildConfig.VERSION_NAME,13,MUTED,false).setGravity(Gravity.CENTER);
     }
     private static String count(int n){
         int one=n%10, last=n%100;
-        return n+" "+(last>=11&&last<=14?"устройств":one==1?"устройство":one>=2&&one<=4?"устройства":"устройств");
+        return n+" "+(last>=11&&last<=14?Ui.devicesPlural():one==1?Ui.t("устройство","device"):one>=2&&one<=4?Ui.t("устройства","devices"):Ui.devicesPlural());
     }
 
     private void signIn(LinearLayout card,Model m){
         boolean second=!m.challenge.isEmpty(), code=second&&!"PASSWORD_VERIFIER".equals(m.challenge);
         boolean disabled=m.busy||m.saved>0&&m.backup<0;
         gap(card,16);
-        login=field(card,"Телефон или почта",R.drawable.settings_user,
+        login=field(card,Ui.t("Телефон или почта","Phone or email"),R.drawable.settings_user,
             InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,!second&&!disabled);
         login.setText(m.login);
         if(second||m.password){
             gap(card,10);
-            String prompt=code?("SMS_CODE".equals(m.challenge)?"Код из СМС":"Код из письма"):"Пароль";
+            String prompt=code?("SMS_CODE".equals(m.challenge)?Ui.smsCode():Ui.emailCode()):Ui.t("Пароль","Password");
             secret=field(card,prompt,"SMS_CODE".equals(m.challenge)?R.drawable.settings_phone:
                 code?R.drawable.settings_code:R.drawable.settings_lock,
                 code?InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD:
                 InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD,!disabled);
             login.setImeOptions(EditorInfo.IME_ACTION_NEXT|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
             login.setOnEditorActionListener((v,id,key)->secret!=null&&secret.requestFocus());
-        }else description(card,"Укажите контакт из Hommyn. Для нового контакта сервис может создать аккаунт.",MUTED);
+        }else description(card,Ui.t("Укажите контакт из Hommyn. Для нового контакта сервис может создать аккаунт.","Use your Hommyn contact. A new contact may create a new account."),MUTED);
         done(secret==null?login:secret,"login",disabled);
         gap(card,14);
-        button(card,m.busy?"Проверяем…":code?"Подтвердить":secret==null?"Получить код":"Войти","login",true,disabled);
-        if(second)button(card,"Изменить логин","resetLogin",false,m.busy);
+        button(card,m.busy?Ui.checking():code?Ui.t("Подтвердить","Confirm"):secret==null?Ui.getCode():Ui.t("Войти","Sign in"),"login",true,disabled);
+        if(second)button(card,Ui.t("Изменить логин","Change login"),"resetLogin",false,m.busy);
         else{
             gap(card,4);
             LinearLayout options=owner.box(card,true);
-            TextView alternative=button(options,m.password?"Войти по коду":"Войти с паролем",m.password?"byCode":"byPassword",false,m.busy);
+            TextView alternative=button(options,m.password?Ui.t("Войти по коду","Sign in with code"):Ui.t("Войти с паролем","Use password"),m.password?"byCode":"byPassword",false,m.busy);
             grow(alternative);alternative.setTextSize(15);
-            TextView google=button(options,"Как войти через Google","google",false,m.busy);grow(google);google.setTextSize(14);
+            TextView google=button(options,Ui.t("Как войти через Google","Sign in with Google"),"google",false,m.busy);grow(google);google.setTextSize(14);
         }
-        if(m.saved>0&&m.backup<0)description(card,"Сначала проверьте резервную копию устройств.",PEACH);
+        if(m.saved>0&&m.backup<0)description(card,Ui.t("Сначала проверьте резервную копию устройств.","Check the device backup first."),PEACH);
     }
     private void done(EditText field,String target,boolean disabled){
         field.setImeOptions(EditorInfo.IME_ACTION_DONE|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
@@ -252,40 +252,40 @@ final class SettingsView {
         network=null;expanded=false;
         LinearLayout header=owner.box(page,true);
         ImageView back=icon(header,R.drawable.settings_back,LIGHT,48,24);
-        back.setContentDescription("Назад");back.setBackground(owner.bg(0x11ffffff,24));
+        back.setContentDescription(Ui.back());back.setBackground(owner.bg(0x11ffffff,24));
         click(back,24,()->action.accept("accountBack"));gap(header,12);
         boolean edit=!m.linking.isEmpty(), mail=m.linking.equals("email");
-        grow(label(header,edit?(mail?"Добавить почту":"Добавить телефон"):"Способы входа",25,LIGHT,true));
+        grow(label(header,edit?(mail?Ui.t("Добавить почту","Add email"):Ui.t("Добавить телефон","Add phone")):Ui.methods(),25,LIGHT,true));
         if(edit){
             LinearLayout card=group("Hommyn");
             pad(card,18,18);
-            label(card,m.verifyingLink?(mail?"Код из письма":"Код из СМС"):
-                "После подтверждения по этому контакту можно будет входить в текущий аккаунт. Укажите только свой контакт.",15,LIGHT,false);
+            label(card,m.verifyingLink?(mail?Ui.emailCode():Ui.smsCode()):
+                Ui.t("После подтверждения по этому контакту можно будет входить в текущий аккаунт. Укажите только свой контакт.","After verification you can use this contact to access the current account. Use only your own contact."),15,LIGHT,false);
             gap(card,14);
-            login=field(card,mail?"Почта":"+7 000 000-00-00",mail?R.drawable.settings_code:R.drawable.settings_phone,
+            login=field(card,mail?Ui.email():"+7 000 000-00-00",mail?R.drawable.settings_code:R.drawable.settings_phone,
                 mail?InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS:InputType.TYPE_CLASS_PHONE,!m.verifyingLink&&!m.busy);
             login.setText(m.destination);
             if(m.verifyingLink){
                 gap(card,10);
-                secret=field(card,"Код подтверждения",mail?R.drawable.settings_code:R.drawable.settings_phone,
+                secret=field(card,Ui.t("Код подтверждения","Verification code"),mail?R.drawable.settings_code:R.drawable.settings_phone,
                     InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD,!m.busy);
             }
             done(secret==null?login:secret,"link",m.busy);
             gap(card,16);
-            button(card,m.busy?"Проверяем…":m.verifyingLink?"Подтвердить привязку":"Получить код","link",true,m.busy);
+            button(card,m.busy?Ui.checking():m.verifyingLink?Ui.t("Подтвердить привязку","Confirm link"):Ui.getCode(),"link",true,m.busy);
         }else{
             HommynClient.Profile p=m.profile;
             if(p!=null){
-                LinearLayout contacts=group("Аккаунт Hommyn");
-                row(contacts,R.drawable.settings_code,BLUE,"Почта",p.email.isEmpty()?"Добавить":p.email,p.email.isEmpty()?"email":"linked");
-                row(contacts,R.drawable.settings_phone,MINT,"Телефон",p.phone.isEmpty()?"Добавить":p.phone,p.phone.isEmpty()?"phone":"linked");
-                row(contacts,R.drawable.settings_lock,LILAC,"Google",p.google?"Подключён":"Привязать в Hommyn","google");
-                description(page,"Изменения хранятся в Hommyn. Обновите список после привязки через официальное приложение.",MUTED);
+                LinearLayout contacts=group(Ui.t("Аккаунт Hommyn","Hommyn account"));
+                row(contacts,R.drawable.settings_code,BLUE,Ui.email(),p.email.isEmpty()?Ui.add():p.email,p.email.isEmpty()?"email":"linked");
+                row(contacts,R.drawable.settings_phone,MINT,Ui.t("Телефон","Phone"),p.phone.isEmpty()?Ui.add():p.phone,p.phone.isEmpty()?"phone":"linked");
+                row(contacts,R.drawable.settings_lock,LILAC,"Google",p.google?Ui.linked():Ui.t("Привязать в Hommyn","Link in Hommyn"),"google");
+                description(page,Ui.t("Изменения хранятся в Hommyn. Обновите список после привязки через официальное приложение.","Changes are saved in Hommyn. Refresh after linking through the official app."),MUTED);
             }
-            gap(page,12);button(page,m.busy?"Загружаем профиль…":"Обновить профиль","methods",false,m.busy);
+            gap(page,12);button(page,m.busy?Ui.t("Загружаем профиль…","Loading profile…"):Ui.t("Обновить профиль","Refresh profile"),"methods",false,m.busy);
         }
         if(!m.error.isEmpty()){
-            description(page,m.error,PEACH);button(page,"Отчёт о входе","reportCloud",false,false);
+            description(page,m.error,PEACH);button(page,Ui.loginReport(),"reportCloud",false,false);
         }
     }
     private EditText field(LinearLayout card,String prompt,int res,int type,boolean enabled){
@@ -302,13 +302,13 @@ final class SettingsView {
         text.setHint(prompt);text.setEnabled(enabled);text.setMinHeight(dp(50));pad(text,0,10);
         if(res==R.drawable.settings_lock){
             ImageView eye=icon(row,R.drawable.settings_eye,MUTED,48,20);
-            eye.setContentDescription("Показать пароль");
+            eye.setContentDescription(Ui.showPassword());
             if(enabled)click(eye,24,()->{
                 boolean show=text.getTransformationMethod()!=null;
                 int at=text.getSelectionEnd();
                 text.setTransformationMethod(show?null:PasswordTransformationMethod.getInstance());
                 text.setSelection(Math.max(0,at));eye.setImageResource(show?R.drawable.settings_hidden:R.drawable.settings_eye);
-                eye.setContentDescription(show?"Скрыть пароль":"Показать пароль");
+                eye.setContentDescription(show?Ui.t("Скрыть пароль","Hide password"):Ui.showPassword());
             });
         }else gap(row,12);
         return text;
@@ -323,41 +323,41 @@ final class SettingsView {
         if(m.loaded){
             gap(card,18);line(card,0);gap(card,15);
             LinearLayout stats=owner.box(card,true);
-            stat(stats,Integer.toString(m.devices.size()),"В облаке",LIGHT);
-            if(m.serverOnly)stat(stats,String.valueOf(m.eligible),"Можно добавить",MINT);
-            else stat(stats,m.saved>0?m.matched+" из "+m.saved:"—","Совпало с AirBallu",MINT);
+            stat(stats,Integer.toString(m.devices.size()),Ui.t("В облаке","In cloud"),LIGHT);
+            if(m.serverOnly)stat(stats,String.valueOf(m.eligible),Ui.t("Можно добавить","Available to add"),MINT);
+            else stat(stats,m.saved>0?m.matched+Ui.of()+m.saved:"—",Ui.t("Совпало с AirBallu","In AirBallu"),MINT);
             if(m.serverOnly){
-                description(card,"Только ответ Hommyn. Сохранённые устройства и резервная копия не используются.",MUTED);
+                description(card,Ui.t("Только ответ Hommyn. Сохранённые устройства и резервная копия не используются.","Only Hommyn results are shown. Saved devices and the backup are excluded."),MUTED);
             }
             gap(card,14);
             if(!m.devices.isEmpty()){
                 LinearLayout toggle=owner.box(card,true);toggle.setMinimumHeight(dp(48));
-                grow(label(toggle,"Устройства в Hommyn",16,LIGHT,true));
+                grow(label(toggle,Ui.t("Устройства в Hommyn","Hommyn devices"),16,LIGHT,true));
                 ImageView arrow=icon(toggle,R.drawable.settings_next,MUTED,22,18);
                 LinearLayout list=owner.box(card,false);
                 click(toggle,12,()->{expanded=!expanded;expand(list,arrow,m.devices,m.serverOnly);});
                 expand(list,arrow,m.devices,m.serverOnly);
-            }else description(card,"В этом аккаунте пока нет устройств.",MUTED);
+            }else description(card,Ui.t("В этом аккаунте пока нет устройств.","There are no devices in this account yet."),MUTED);
         }
-        if(m.loaded&&!m.serverOnly&&m.matched>0)button(card,"Названия в Hommyn","names",false,m.busy);
-        if(m.loaded&&!m.serverOnly)button(card,"Только с сервера","server",false,m.busy);
-        if(m.serverOnly&&m.eligible>0)button(card,"Добавить в AirBallu","importDevices",true,m.busy);
+        if(m.loaded&&!m.serverOnly&&m.matched>0)button(card,Ui.hommynNames(),"names",false,m.busy);
+        if(m.loaded&&!m.serverOnly)button(card,Ui.t("Только с сервера","Server only"),"server",false,m.busy);
+        if(m.serverOnly&&m.eligible>0)button(card,Ui.t("Добавить в AirBallu","Add to AirBallu"),"importDevices",true,m.busy);
         LinearLayout access=owner.box(card,true);access.setMinimumHeight(dp(48));
-        grow(label(access,"Способы входа",16,LIGHT,true));
+        grow(label(access,Ui.methods(),16,LIGHT,true));
         icon(access,R.drawable.settings_next,MUTED,22,18);
         if(!m.busy)click(access,12,()->action.accept("methods"));
         gap(card,8);
         LinearLayout controls=owner.box(card,true);
-        TextView refresh=button(controls,m.busy?"Обновляем…":m.serverOnly?"Сравнить":"Обновить","refresh",true,m.busy);
+        TextView refresh=button(controls,m.busy?Ui.t("Обновляем…","Refreshing…"):m.serverOnly?Ui.t("Сравнить","Compare"):Ui.t("Обновить","Refresh"),"refresh",true,m.busy);
         refresh.setLayoutParams(new LinearLayout.LayoutParams(0,WRAP,1));
         gap(controls,12);
-        TextView exit=button(controls,"Выйти","logout",false,m.busy);
+        TextView exit=button(controls,Ui.t("Выйти","Sign out"),"logout",false,m.busy);
         exit.setTextColor(LIGHT);exit.setLayoutParams(new LinearLayout.LayoutParams(0,WRAP,.65f));
         exit.setBackground(owner.bg(0x12ffffff,28));
     }
     private void expand(LinearLayout list,ImageView arrow,List<HommynClient.Device> devices,boolean only){
         arrow.setRotation(expanded?-90:90);
-        arrow.setContentDescription(expanded?"Свернуть":"Развернуть");
+        arrow.setContentDescription(expanded?Ui.t("Свернуть","Collapse"):Ui.t("Развернуть","Expand"));
         list.setVisibility(expanded?View.VISIBLE:View.GONE);
         if(!expanded||list.getChildCount()>0)return;
         for(HommynClient.Device d:devices){
@@ -370,15 +370,15 @@ final class SettingsView {
             }else disk(row,R.drawable.settings_rooms,BLUE,38);
             gap(row,10);
             LinearLayout body=owner.box(row,false);grow(body);
-            String kind=br?"Бризер":ac?"Сплит":"Устройство";
+            String kind=br?Ui.breezer():ac?Ui.ac():Ui.t("Устройство","Device");
             String title=d.room.isEmpty()?(d.name.isEmpty()?kind:d.name):d.room;
             label(body,title,15,LIGHT,true);gap(body,3);
             String info=!d.name.isEmpty()&&!title.equals(d.name)?d.name:kind;
             label(body,d.location.isEmpty()?info:info+" · "+d.location,13,MUTED,false);
             if(d.matched){
                 gap(row,6);
-                icon(row,R.drawable.settings_check,MINT,22,20).setContentDescription("Есть в AirBallu");
-            }else if(!only)label(body,"Только в облаке",13,PEACH,false);
+                icon(row,R.drawable.settings_check,MINT,22,20).setContentDescription(Ui.t("Есть в AirBallu","In AirBallu"));
+            }else if(!only)label(body,Ui.t("Только в облаке","Cloud only"),13,PEACH,false);
         }
     }
 }

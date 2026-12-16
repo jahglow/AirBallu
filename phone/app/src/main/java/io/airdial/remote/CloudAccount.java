@@ -26,9 +26,9 @@ final class CloudAccount {
         ScrollView scroll=new ScrollView(owner);
         LinearLayout form=owner.box(scroll,false);
         form.setPadding(owner.dp(22),owner.dp(10),owner.dp(22),owner.dp(8));
-        owner.text(form,"Одинаковые приборы в AirBallu и Hommyn получат локальные названия. Изменения будут видны и на других телефонах.",15,0xffbbcadb);
+        owner.text(form,Ui.t("Одинаковые приборы в AirBallu и Hommyn получат локальные названия. Изменения будут видны и на других телефонах.","Matching devices in Hommyn will use their local AirBallu names. Other phones will also see these changes."),15,0xffbbcadb);
         CheckBox room=new CheckBox(owner),name=new CheckBox(owner);
-        room.setText("Комнаты");name.setText("Названия приборов");
+        room.setText(Ui.rooms());name.setText(Ui.t("Названия приборов","Device names"));
         form.addView(room);form.addView(name);
         boolean changeRooms=false,changeNames=false;
         for(HommynClient.Device d:preview){
@@ -37,21 +37,21 @@ final class CloudAccount {
         room.setEnabled(changeRooms);name.setEnabled(changeNames);
         room.setChecked(changeRooms);name.setChecked(!changeRooms&&changeNames);
         TextView list=owner.text(form,"",15,0xffeff5ff);
-        AlertDialog dialog=new AlertDialog.Builder(owner).setTitle("Названия в Hommyn").setView(scroll)
-            .setNegativeButton("Отмена",null).setPositiveButton("Применить",(d,i)->{
+        AlertDialog dialog=new AlertDialog.Builder(owner).setTitle(Ui.hommynNames()).setView(scroll)
+            .setNegativeButton(Ui.cancel(),null).setPositiveButton(Ui.t("Применить","Apply"),(d,i)->{
                 if(!closed&&!model.busy&&model.loggedIn&&preview==model.devices&&rooms.equals(owner.rooms()))
                     applyNames(rooms,preview,room.isChecked(),name.isChecked());
             }).create();
         Runnable update=()->{
             StringBuilder buf=new StringBuilder();
             for(HommynClient.Device d:preview)if(d.change(room.isChecked(),name.isChecked())){
-                buf.append(d.type==Unit.AC?"Сплит":"Бризер");
+                buf.append(d.type==Unit.AC?Ui.ac():Ui.breezer());
                 if(!d.location.isEmpty())buf.append(" · ").append(d.location);
-                if(d.change(room.isChecked(),false))buf.append("\nКомната   ").append(d.room.isEmpty()?"—":d.room).append(" → ").append(d.target);
-                if(d.change(false,name.isChecked()))buf.append("\nПрибор   ").append(d.name.isEmpty()?"—":d.name).append(" → ").append(d.target);
+                if(d.change(room.isChecked(),false))buf.append(Ui.t("\nКомната   ","\nRoom   ")).append(d.room.isEmpty()?"—":d.room).append(" → ").append(d.target);
+                if(d.change(false,name.isChecked()))buf.append(Ui.t("\nПрибор   ","\nDevice   ")).append(d.name.isEmpty()?"—":d.name).append(" → ").append(d.target);
                 buf.append("\n\n");
             }
-            list.setText(buf.length()>0?buf.toString().trim():"Нет доступных изменений. Проверьте совпадения и права владельца.");
+            list.setText(buf.length()>0?buf.toString().trim():Ui.t("Нет доступных изменений. Проверьте совпадения и права владельца.","Nothing to update. Check matches and owner permissions."));
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(buf.length()>0);
         };
         room.setOnCheckedChangeListener((b,v)->update.run());name.setOnCheckedChangeListener((b,v)->update.run());
@@ -78,9 +78,9 @@ final class CloudAccount {
     }
     void importDevices(){
         if(model.busy||!model.loggedIn||!model.serverOnly||serverRooms.isEmpty())return;
-        new android.app.AlertDialog.Builder(owner).setTitle("Добавить устройства в AirBallu?")
-            .setMessage("Сохраним только новые приборы на этом телефоне. Ключи и названия имеющихся комнат останутся прежними.")
-            .setNegativeButton("Отмена",null).setPositiveButton("Добавить",(d,i)->{
+        new android.app.AlertDialog.Builder(owner).setTitle(Ui.t("Добавить устройства в AirBallu?","Add devices to AirBallu?"))
+            .setMessage(Ui.t("Сохраним только новые приборы на этом телефоне. Ключи и названия имеющихся комнат останутся прежними.","Only new devices will be saved on this phone. Existing room names and keys will be kept."))
+            .setNegativeButton(Ui.cancel(),null).setPositiveButton(Ui.add(),(d,i)->{
                 if(!closed&&!model.busy&&model.loggedIn&&model.serverOnly)owner.restore(serverRooms);
             }).show();
     }
@@ -97,9 +97,9 @@ final class CloudAccount {
         try{
             token=vault.session();
             model.loggedIn=token!=null&&!token.isEmpty();
-        }catch(Exception e){model.error="Не удалось открыть сессию. Войдите снова.";report="SESSION_READ";}
+        }catch(Exception e){model.error=Ui.t("Не удалось открыть сессию. Войдите снова.","Could not open your session. Sign in again.");report="SESSION_READ";}
     }
-    String report(){return report.isEmpty()?"AirBallu cloud / запросов пока не было":report;}
+    String report(){return report.isEmpty()?Ui.t("AirBallu cloud / запросов пока не было","AirBallu cloud / no requests yet"):report;}
     void opened(){
         if(model.loggedIn&&!attempted&&!model.busy)refresh();
     }
@@ -138,9 +138,9 @@ final class CloudAccount {
         HommynClient.Auth prior=linkChallenge;
         String contact=HommynClient.contact(input);
         if(prior==null&&(contact.isEmpty()||contact.contains("@")!=model.linking.equals("email"))){
-            owner.toast(model.linking.equals("email")?"Введите адрес почты":"Введите телефон с кодом страны");return;
+            owner.toast(model.linking.equals("email")?Ui.t("Введите адрес почты","Enter your email"):Ui.t("Введите телефон с кодом страны","Enter your phone number with country code"));return;
         }
-        if(prior!=null&&answer.trim().isEmpty()){owner.toast("Введите код подтверждения");return;}
+        if(prior!=null&&answer.trim().isEmpty()){owner.toast(Ui.t("Введите код подтверждения","Enter verification code"));return;}
         String access=token;
         model.destination=contact;
         launch(prior==null?HommynClient.Step.LINK:HommynClient.Step.LINK_CONFIRM,id->{
@@ -151,7 +151,7 @@ final class CloudAccount {
                 client.confirmLink(prior,answer.trim(),access);
                 return ()->{
                     linkChallenge=null;model.verifyingLink=false;model.linking=model.destination="";
-                    owner.toast("Hommyn принял код. Проверьте контакт в профиле.");
+                    owner.toast(Ui.t("Hommyn принял код. Проверьте контакт в профиле.","Hommyn accepted the code. Check your profile."));
                     methods();
                 };
             }
@@ -169,7 +169,7 @@ final class CloudAccount {
     void logout(){
         if(model.busy)return;
         try{vault.session("");}
-        catch(Exception e){model.error="Не удалось удалить сессию.";report="SESSION_CLEAR";owner.redrawAccount();return;}
+        catch(Exception e){model.error=Ui.t("Не удалось удалить сессию.","Could not clear the session.");report="SESSION_CLEAR";owner.redrawAccount();return;}
         token="";report="";model.loggedIn=false;connection();clearList();reset();
     }
     private void clearList(){
@@ -216,7 +216,7 @@ final class CloudAccount {
     void login(String login,String answer){
         if(closed||model.busy||model.loggedIn||model.saved>0&&model.backup<0)return;
         HommynClient.Auth prior=challenge;
-        if(prior!=null&&answer.trim().isEmpty()){owner.toast("Заполните поле подтверждения");return;}
+        if(prior!=null&&answer.trim().isEmpty()){owner.toast(Ui.t("Заполните поле подтверждения","Complete the verification field"));return;}
         model.login=login;
         launch(prior==null?HommynClient.Step.START:HommynClient.Step.VERIFY,id->{
             HommynClient.Auth next=prior==null?client.start(login):prior;
@@ -232,12 +232,12 @@ final class CloudAccount {
         if(!result.token.isEmpty()){
             challenge=null;model.password=false;model.loggedIn=true;model.login="";token=result.token;
             try{vault.session(token);}
-            catch(Exception failed){owner.toast("Не удалось сохранить вход. Сессия действует до закрытия приложения.");}
+            catch(Exception failed){owner.toast(Ui.t("Не удалось сохранить вход. Сессия действует до закрытия приложения.","Sign-in could not be saved. Your session will end when the app closes."));}
             connection();refresh();
         }else{
             challenge=result;
-            model.status="PASSWORD_VERIFIER".equals(model.challenge)?"Введите пароль Hommyn.":
-                "SMS_CODE".equals(model.challenge)?"Введите код из СМС.":"Введите код из письма Hommyn.";
+            model.status="PASSWORD_VERIFIER".equals(model.challenge)?Ui.t("Введите пароль Hommyn.","Enter your Hommyn password."):
+                "SMS_CODE".equals(model.challenge)?Ui.t("Введите код из СМС.","Enter the SMS code."):Ui.t("Введите код из письма Hommyn.","Enter the code from your Hommyn email.");
             owner.redrawAccount();
         }
     }

@@ -1,7 +1,9 @@
 // The phone shares AirBallu's device controller with Lite JS. Its layout is independent.
 // Bundle assets locally. The live page never includes test data or remote content.
 const fs=require('node:fs'),path=require('node:path');
+require('./preview.cjs');
 const root=path.join(__dirname,'..'),out=path.join(root,'phone/app/src/main/assets');
+const english=require('./english.cjs');
 const mobile=name=>fs.readFileSync(path.join(__dirname,'mobile',name),'utf8');
 const demo=fs.readFileSync(path.join(root,'AirBallu.html'),'utf8');
 function slice(start,end){
@@ -35,11 +37,13 @@ const link={
 window.onAirReply=body=>{if(receive)receive(body)};
 `;
 fs.mkdirSync(out,{recursive:true});
-for(const simulated of [false,true]){
- const code=[common,'const simulated='+simulated+';',simulated?simulation:bridge,controller,
- 'const catalog='+mobile('catalog.json')+';',mobile('app.js')].join('\n');
- const html=mobile('page.html').replace('/*STYLE*/',()=>mobile('style.css')).replace('/*CODE*/',()=>code);
+for(const simulated of [false,true])for(const en of [false,true]){
+ const localize=s=>en?english(s):s;
+ const suffix=en?'-en.html':'.html';
+ const code=[common,'const simulated='+simulated+';',simulated?localize(simulation):bridge,localize(controller),
+ 'const catalog='+mobile('catalog.json')+';',localize(mobile('app.js'))].join('\n');
+ const html=localize(mobile('page.html')).replace('/*STYLE*/',()=>mobile('style.css')).replace('/*CODE*/',()=>code);
  if(!simulated&&/const devices|детская|Math.sin|Тестовые данные/i.test(html))throw new Error('Mock data in live page');
- fs.writeFileSync(path.join(out,simulated?'demo.html':'dial.html'),html);
- if(simulated)fs.writeFileSync(path.join(root,'AirBallu-Android.html'),html);
+ fs.writeFileSync(path.join(out,(simulated?'demo':'dial')+suffix),html);
+ if(simulated)fs.writeFileSync(path.join(root,'AirBallu-Android'+suffix),html);
 }

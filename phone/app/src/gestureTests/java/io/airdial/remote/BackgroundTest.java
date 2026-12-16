@@ -20,7 +20,7 @@ import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk=36,shadows={RoomDragTest.MemoryVault.class,BackgroundTest.NoDiscovery.class,BackgroundTest.NoBroker.class,BackgroundTest.WallClock.class})
+@Config(sdk=36,qualifiers="ru-rRU",shadows={RoomDragTest.MemoryVault.class,BackgroundTest.NoDiscovery.class,BackgroundTest.NoBroker.class,BackgroundTest.WallClock.class})
 public class BackgroundTest {
     // simulateDeepSleep advances elapsedRealtime, but not the host JVM's wall clock.
     // Advance only our UTC minute source. Leave capture, serialization and load intact.

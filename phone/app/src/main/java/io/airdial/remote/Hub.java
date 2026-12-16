@@ -71,9 +71,9 @@ final class Hub {
             if(c.connected())local=true;
             else if(c.route()!=c)cloud=true;
         }
-        if(local)return cloud?"Wi-Fi + облако":"Wi-Fi";
-        if(cloud)return "Облако";
-        return !cloudStatus.isEmpty()?cloudStatus:enabled?"Поиск":"Нет сети";
+        if(local)return cloud?Ui.t("Wi-Fi + облако","Wi-Fi + cloud"):"Wi-Fi";
+        if(cloud)return Ui.cloud();
+        return !cloudStatus.isEmpty()?cloudStatus:enabled?Ui.search():Ui.t("Нет сети","Offline");
     }
     void close() { enabled=false; for(Channel c:units) c.close(); }
     String change(String id,String field,int value,int old) {
@@ -99,7 +99,7 @@ final class Hub {
             (unit.ac()?ac:br).put(value);
         }
         return new JSONObject().put("v",1).put("w",0).put("r",br).put("o",ac)
-            .put("link",hub==null?"Поиск":hub.link());
+            .put("link",hub==null?Ui.search():hub.link());
     }
     private JSONArray snapshot(Channel channel,boolean badges) {
         JSONArray row;

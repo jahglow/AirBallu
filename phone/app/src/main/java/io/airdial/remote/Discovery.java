@@ -27,7 +27,7 @@ final class Discovery implements AutoCloseable {
     private LocalSearch direct;
     private int round,request,found,resolved,raw,matches;
     private final Set<String> seen=new HashSet<>();
-    private volatile String status="Подготовка поиска";
+    private volatile String status=Ui.t("Подготовка поиска","Preparing to search");
     String status(){return status;}
     Discovery(Context ctx,Network network,Hub hub,boolean knownOnly,boolean cached) {
         this.knownOnly=knownOnly;
@@ -59,10 +59,10 @@ final class Discovery implements AutoCloseable {
     }
     private void scan() {
         if(closed)return;
-        if(!missing()) {status="Все устройства передают данные";main.postDelayed(scanTask,15000);return;}
+        if(!missing()) {status=Ui.allOnline();main.postDelayed(scanTask,15000);return;}
         int epoch=++round;
         found=resolved=raw=matches=0;seen.clear();
-        status="Ищем устройства в Wi-Fi · до 15 с";Trace.add(SCAN,epoch);
+        status=Ui.t("Ищем устройства в Wi-Fi · до 15 с","Searching Wi-Fi · up to 15 s");Trace.add(SCAN,epoch);
         for(Channel c:hub.units)c.search();
         try { lock.acquire(); }catch(RuntimeException e){ Trace.add(MULTICAST_DENIED); }
         active=new NsdManager.DiscoveryListener() {
@@ -101,10 +101,10 @@ final class Discovery implements AutoCloseable {
         stopScan();
         Trace.add(SCAN_END,found,resolved,raw,matches);
         for(Channel c:hub.units)c.searchDone();
-        status=!missing()?"Все устройства передают данные":
-            matches>0?"Есть совпадения · см. статус комнат":
-            raw+resolved>0?"Устройства видны, но не совпали со ссылками":
-            found>0?"Есть объявления, адреса не получены":"Нет объявлений Syncleo в Wi-Fi";
+        status=!missing()?Ui.allOnline():
+            matches>0?Ui.t("Есть совпадения · см. статус комнат","Matches found · see room status"):
+            raw+resolved>0?Ui.t("Устройства видны, но не совпали со ссылками","Devices found, but none match your links"):
+            found>0?Ui.t("Есть объявления, адреса не получены","Services found without network addresses"):Ui.t("Нет объявлений Syncleo в Wi-Fi","No Syncleo announcements on Wi-Fi");
     }
     private void stopResolution(){
         Resolver listener=resolving;
@@ -182,18 +182,18 @@ final class Discovery implements AutoCloseable {
             }
             int type=number(txt.get("devtype"));
             Trace.add(MATCH_PROFILE,c.index,type,number(txt.get("protocol")),number(txt.get("curve")),txt.getOrDefault("public","").length());
-            if(type!=c.unit.type){Trace.add(WRONG_TYPE,c.index);c.rejected("Найден · другой тип устройства");return;}
+            if(type!=c.unit.type){Trace.add(WRONG_TYPE,c.index);c.rejected(Ui.t("Найден · другой тип устройства","Found · different device type"));return;}
             if(!"rusclimate".equalsIgnoreCase(txt.getOrDefault("vendor","rusclimate"))){
-                Trace.add(WRONG_VENDOR,c.index);c.rejected("Найден · другой производитель");return;}
+                Trace.add(WRONG_VENDOR,c.index);c.rejected(Ui.t("Найден · другой производитель","Found · different manufacturer"));return;}
             try {
                 byte[] key=c.unit.key(txt);
                 if(knownOnly&&!c.knownKey(key)){
                     Trace.add(KEY_CHANGED,c.index);
-                    c.rejected("Ключ изменился · повторите поиск дома");
+                    c.rejected(Ui.t("Ключ изменился · повторите поиск дома","Key changed · search again at home"));
                     return;
                 }
                 c.connect(new InetSocketAddress(host,port),key,route);
-            } catch(IllegalArgumentException ex) {Trace.add(UNSUPPORTED_CRYPTO,c.index);c.rejected("Найден · нет защищённого Syncleo");}
+            } catch(IllegalArgumentException ex) {Trace.add(UNSUPPORTED_CRYPTO,c.index);c.rejected(Ui.t("Найден · нет защищённого Syncleo","Found · secure Syncleo unavailable"));}
             return;
         }
         Trace.add(MAC_UNMATCHED,number(txt.get("devtype")));

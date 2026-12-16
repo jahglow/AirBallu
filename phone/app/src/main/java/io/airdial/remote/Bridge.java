@@ -13,7 +13,7 @@ public final class Bridge extends Service {
     boolean hasWifi(){return wifi!=null;}
     String searchStatus(){
         if(wifi==null)return hub.link();
-        return discovery==null?"Пауза между замерами":discovery.status();
+        return discovery==null?Ui.t("Пауза между замерами","Between readings"):discovery.status();
     }
     void refreshMissing(){
         if(running==this&&visible&&discovery!=null)discovery.refreshMissing();
@@ -256,7 +256,7 @@ public final class Bridge extends Service {
         if(cold)timer.postDelayed(earlyCapture,1600);
         timer.postDelayed(capture,cold?8500:9500);
     }
-    volatile String status="Только телефон";
+    volatile String status=Ui.t("Только телефон","Phone only");
 
     @SuppressWarnings("deprecation")
     static Network home(ConnectivityManager cm) {
@@ -286,10 +286,10 @@ public final class Bridge extends Service {
         if(running==this)return START_STICKY;
         boolean restored=intent==null;
         NotificationManager nm=getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("bridge","Связь с устройствами",NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel("bridge",Ui.connection(),NotificationManager.IMPORTANCE_LOW));
         PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
         startForeground(9,new Notification.Builder(this,"bridge").setSmallIcon(R.drawable.air)
-            .setContentTitle("AirBallu · сбор показаний").setContentText("Открыть управление устройствами")
+            .setContentTitle(Ui.t("AirBallu · сбор показаний","AirBallu · collecting readings")).setContentText(Ui.t("Открыть управление устройствами","Open device controls"))
             .setContentIntent(open).setOngoing(true).build());
         cm=getSystemService(ConnectivityManager.class);
         power=getSystemService(PowerManager.class);
@@ -370,11 +370,11 @@ public final class Bridge extends Service {
             sample(false);
             manualStart=false;
             if(session.getBoolean("watch",false) && !BuildConfig.WATCH_PEER.isEmpty()) {
-                status="Поиск часов";
+                status=Ui.t("Поиск часов","Looking for watch");
                 watch=new WatchLink(this,hub,s -> status=s,this::demand);
             }
         } catch(Exception e) {
-            problem="Ошибка запуска · сохраните отчёт";Trace.add(Trace.Event.SERVICE_ERROR,e instanceof SecurityException?1:2);
+            problem=Ui.t("Ошибка запуска · сохраните отчёт","Startup failed · save a report");Trace.add(Trace.Event.SERVICE_ERROR,e instanceof SecurityException?1:2);
             log.event(BackgroundLog.Event.START_ERROR);
             stopSelf();return START_NOT_STICKY;
         }

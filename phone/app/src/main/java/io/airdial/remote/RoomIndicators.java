@@ -14,9 +14,9 @@ import org.json.JSONArray;
 final class RoomIndicators {
     private static final int[] MODES={0,R.drawable.autoonly,R.drawable.snow,R.drawable.dry,R.drawable.sun,R.drawable.fan};
     private static final int[] SWING={0,R.drawable.swingh,R.drawable.swingv,R.drawable.swingboth};
-    private static final String[] AXES={"","Влево-вправо","Вверх-вниз","Обе оси"};
+    private static final String[] AXES={"",Ui.t("Влево-вправо","Left/right"),Ui.t("Вверх-вниз","Up/down"),Ui.t("Обе оси","Both axes")};
     private static final int[] AC={R.drawable.leaf,R.drawable.shield,R.drawable.quiet,R.drawable.wind,R.drawable.turbo,R.drawable.moon};
-    private static final String[] FEATURES={"Экономия","Защита от грибка","Тихий режим","Ионизация","Турбо","Ночной"};
+    private static final String[] FEATURES={Ui.t("Экономия","Eco"),Ui.t("Защита от грибка","Anti-mildew"),Ui.t("Тихий режим","Quiet"),Ui.ionizer(),Ui.turbo(),Ui.t("Ночной","Night")};
     private final TextView view;
     private final SpannableStringBuilder line=new SpannableStringBuilder();
     private final int side;
@@ -28,10 +28,10 @@ final class RoomIndicators {
 
     static void bind(TextView view,JSONArray row,boolean ac,int flags){
         int mode=row.optInt(2,-1),speed=!ac&&mode==4?9:row.optInt(3,-1);
-        if(mode<=0){view.setText(mode==0?"Выключен":"Нет связи");return;}
+        if(mode<=0){view.setText(mode==0?Ui.off():Ui.t("Нет связи","Offline"));return;}
         RoomIndicators out=new RoomIndicators(view);
         if(speed>=(ac?0:1) && speed<=(ac?3:mode==4?9:8)){
-            String digit=speed==0?"А":Integer.toString(speed);
+            String digit=speed==0?Ui.autoLetter():Integer.toString(speed);
             out.line.append(digit,new FanSpeedSpan(view.getContext().getDrawable(R.drawable.fan),digit,ac),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }else out.line.append("–");
         if(ac)out.split(mode,flags);
@@ -40,7 +40,7 @@ final class RoomIndicators {
     }
     private void breezer(int mode,JSONArray row){
         int damper=row.optInt(7,-1);
-        String path=damper==0?"с улицы":"рециркуляция";
+        String path=damper==0?Ui.t("с улицы","outdoor air"):Ui.t("рециркуляция","recirculation");
         int direction=damper==0?R.drawable.wind:R.drawable.recirc;
         if(mode<=2){
             int icon=mode==1?(damper<0?R.drawable.manual:direction)
@@ -51,9 +51,9 @@ final class RoomIndicators {
             if(damper>=0)icon(direction,path,side);
         }
         firstFeature=true;
-        if(row.optInt(9)==1)icon(R.drawable.sun,"УФ",side);
-        if(row.optInt(8)==1)icon(R.drawable.wind,"Ионизация",side);
-        if(row.optInt(11,-1)>1)icon(R.drawable.music,"Мелодия",side);
+        if(row.optInt(9)==1)icon(R.drawable.sun,Ui.t("УФ","UV"),side);
+        if(row.optInt(8)==1)icon(R.drawable.wind,Ui.ionizer(),side);
+        if(row.optInt(11,-1)>1)icon(R.drawable.music,Ui.t("Мелодия","Melody"),side);
     }
     private void split(int mode,int flags){
         icon(MODES[mode],AcState.MODES[mode],side);

@@ -5,7 +5,7 @@ import java.util.function.IntConsumer;
 
 /** Syncleo type 20. Mode zero is off. Positive modes also select the next startup mode. */
 final class AcState extends State {
-    static final String[] MODES={"Выключен","Авто","Холод","Осушение","Тепло","Вентиляция"};
+    static final String[] MODES={Ui.off(),Ui.automatic(),Ui.t("Холод","Cool"),Ui.t("Осушение","Dry"),Ui.t("Тепло","Heat"),Ui.t("Вентиляция","Fan")};
     static final String FLAGS="hvegcqiundb";
     // Bits for the running split overview, in order. Settings retain tri-state values.
     private static final String OVERVIEW="hvegqiun";

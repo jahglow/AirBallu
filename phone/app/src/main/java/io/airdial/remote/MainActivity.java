@@ -37,15 +37,15 @@ public final class MainActivity extends Activity {
         try{
             Intent intent=getPackageManager().getLaunchIntentForPackage("com.hommyn.app");
             if(intent!=null)startActivity(intent);
-            else toast("Hommyn не установлен");
-        }catch(RuntimeException e){toast("Не удалось открыть Hommyn");}
+            else toast(Ui.t("Hommyn не установлен","Hommyn is not installed"));
+        }catch(RuntimeException e){toast(Ui.cannotOpenHommyn());}
     }
     void exportFirmware(Firmware release){
         pendingFirmware=release;
         try{
             startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("application/zip").putExtra(Intent.EXTRA_TITLE,"ASP-200S-"+release.version+".zip"),Firmware.EXPORT);
-        }catch(RuntimeException e){pendingFirmware=null;toast("Не удалось открыть папку");}
+        }catch(RuntimeException e){pendingFirmware=null;toast(Ui.t("Не удалось открыть папку","Could not open folder"));}
     }
     private String screen="settings";
     private Bridge previous;
@@ -62,7 +62,7 @@ public final class MainActivity extends Activity {
     private void updateAfterPause(Runnable edit){
         Bridge b=Bridge.running;
         if(b==null&&!starting){edit.run();return;}
-        if(pendingEdit!=null){toast("Изменения уже сохраняются");return;}
+        if(pendingEdit!=null){toast(Ui.t("Изменения уже сохраняются","Already saving changes"));return;}
         pendingEdit=edit;
         if(b!=null)b.stopByUser();
     }
@@ -260,23 +260,23 @@ public final class MainActivity extends Activity {
         if(requestCode==Firmware.EXPORT){
             Firmware release=pendingFirmware;pendingFirmware=null;
             if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
-                if(release==null)toast("Повторите сохранение прошивки");
+                if(release==null)toast(Ui.t("Повторите сохранение прошивки","Save firmware again"));
                 else release.download(this,data.getData());
             }
         }else transfer.result(requestCode,resultCode,data);
     }
     void restore(List<Unit> imported){
-        if(starting){toast("Идёт подключение. Повторите через несколько секунд.");return;}
+        if(starting){toast(Ui.t("Идёт подключение. Повторите через несколько секунд.","Connecting. Try again in a few seconds."));return;}
         try{
             List<Unit> merged=Backup.merge(config,imported);
             int added=merged.size()-config.size();
-            if(added==0){toast("Все устройства уже добавлены");return;}
+            if(added==0){toast(Ui.t("Все устройства уже добавлены","All devices already added"));return;}
             if(Bridge.running!=null){
                 List<Unit> copy=new ArrayList<>(imported);updateAfterPause(()->restore(copy));return;
             }
             merged=RoomOrder.arrange(merged);vault.save(merged);config=merged;cloud.roomsChanged();Trace.add(Trace.Event.RESTORED,added);draw();
-            toast("Добавлено устройств · "+added);
-        }catch(Exception e){toast("Проверьте названия комнат и лимит в 4 устройства каждого типа");}
+            toast(Ui.t("Добавлено устройств · ","Devices added · ")+added);
+        }catch(Exception e){toast(Ui.t("Проверьте названия комнат и лимит в 4 устройства каждого типа","Check room names and the limit of four devices per type"));}
     }
     void connectHome(){if(!isDestroyed()&&!isFinishing()&&dial!=null&&dial.showing())start(false);}
     private void resetExit(){
@@ -288,7 +288,7 @@ public final class MainActivity extends Activity {
         long now=SystemClock.elapsedRealtime();
         if(now<exitUntil){resetExit();finish();return;}
         exitUntil=now+2400;
-        exitNotice=Toast.makeText(this,"Для выхода повторите жест или ещё раз нажмите «Назад»",Toast.LENGTH_SHORT);
+        exitNotice=Toast.makeText(this,Ui.t("Для выхода повторите жест или ещё раз нажмите «Назад»","Swipe back or press Back again to exit"),Toast.LENGTH_SHORT);
         exitNotice.show();
     }
     void backToRooms(){
@@ -296,15 +296,15 @@ public final class MainActivity extends Activity {
         scroll.setVisibility(View.VISIBLE);draw();
     }
     private void google(){
-        new AlertDialog.Builder(this).setTitle("Google и Hommyn")
-            .setMessage("Привязка Google доступна в официальном Hommyn. Если вы входили через Google, откройте тот же профиль в Hommyn и привяжите к нему телефон или почту. Вернитесь в AirBallu и получите код на этот контакт. Для нового контакта без привязки может создаться отдельный пустой аккаунт.")
-            .setPositiveButton("Открыть Hommyn",(d,i)->{
+        new AlertDialog.Builder(this).setTitle(Ui.t("Google и Hommyn","Google and Hommyn"))
+            .setMessage(Ui.t("Привязка Google доступна в официальном Hommyn. Если вы входили через Google, откройте тот же профиль в Hommyn и привяжите к нему телефон или почту. Вернитесь в AirBallu и получите код на этот контакт. Для нового контакта без привязки может создаться отдельный пустой аккаунт.","Link Google in the official Hommyn app. If you signed in with Google, open that profile in Hommyn and add a phone number or email. Return here and request a code using that contact. An unlinked contact may create a new empty account."))
+            .setPositiveButton(Ui.t("Открыть Hommyn","Open Hommyn"),(d,i)->{
                 try{
                     Intent intent=getPackageManager().getLaunchIntentForPackage("com.hommyn.app");
-                    if(intent==null)toast("Установите Hommyn на телефоне");
+                    if(intent==null)toast(Ui.t("Установите Hommyn на телефоне","Install Hommyn on your phone"));
                     else startActivity(intent);
-                }catch(RuntimeException problem){toast("Не удалось открыть Hommyn");}
-            }).setNegativeButton("Закрыть",null).show();
+                }catch(RuntimeException problem){toast(Ui.cannotOpenHommyn());}
+            }).setNegativeButton(Ui.close(),null).show();
     }
     private void showDial(Bridge service,int pos){
         resetExit();resumeAt=pos;
@@ -330,7 +330,7 @@ public final class MainActivity extends Activity {
         details.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
         details.setPadding(dp(9),0,dp(5),0);
         text(details,u.name,19,LIGHT);
-        text(details,c==null?"Сохранён · нажмите для проверки":c.summary(),14,online?MINT:c==null?MUTED:GOLD);
+        text(details,c==null?Ui.t("Сохранён · нажмите для проверки","Saved · tap to check"):c.summary(),14,online?MINT:c==null?MUTED:GOLD);
         if(online){
             JSONArray a=c.row();int mode=a.optInt(2,-1);
             if(mode==0)row.setAlpha(.90f);
@@ -433,7 +433,7 @@ public final class MainActivity extends Activity {
             if(b!=null)b.hub.reorder(ordered);
             Trace.add(Trace.Event.ROOM_MOVED,src+1,dst+1);
             draw();
-        }catch(Exception e){toast("Не удалось сохранить порядок комнат");}
+        }catch(Exception e){toast(Ui.t("Не удалось сохранить порядок комнат","Could not save room order"));}
     }
     static int readingColor(int value,boolean co2) {
         if(value<0 || (co2 && value==0))return MUTED;
@@ -451,18 +451,18 @@ public final class MainActivity extends Activity {
         LinearLayout guide=box(scroll,false);
         guide.setPadding(dp(22),dp(10),dp(22),dp(8));
         guide.setBackgroundColor(DARK);
-        text(guide,"Цвет цифры показывает уровень последнего замера. Серое тире означает, что данных нет.",15,LIGHT);
+        text(guide,Ui.t("Цвет цифры показывает уровень последнего замера. Серое тире означает, что данных нет.","The number color reflects the latest reading. A gray dash indicates missing data."),15,LIGHT);
         text(guide,"CO₂ · ppm",19,LIGHT);
-        bands(guide,"до 799","800–1199","от 1200");
-        text(guide,"PM2.5 · мкг/м³",19,LIGHT);
-        bands(guide,"до 9","10–35","от 36");
-        text(guide,"PM10 · мкг/м³",19,LIGHT);
-        bands(guide,"до 54","55–154","от 155");
-        text(guide,"Для CO₂ выбраны ориентиры вентиляции. При 800 ppm цифра становится оранжевой, с 1200 ppm — красной.",14,MUTED);
-        text(guide,"Для частиц цвет служит ориентиром. Границы EPA рассчитаны для средних за сутки. AirBallu показывает отдельные замеры без расчёта индекса AQI.",14,MUTED);
-        text(guide,"На графиках показаны средние по часам. Цвет линии соответствует метке над числом. На графике частиц «Станция» означает уличный датчик, «Модель» — оценку Open-Meteo / CAMS по выбранным координатам.",14,MUTED);
-        new AlertDialog.Builder(this).setTitle("Цвета показателей").setView(scroll)
-            .setPositiveButton("Понятно",null).show();
+        bands(guide,Ui.t("до 799","up to 799"),"800–1199",Ui.t("от 1200","1200+"));
+        text(guide,Ui.t("PM2.5 · мкг/м³","PM2.5 · µg/m³"),19,LIGHT);
+        bands(guide,Ui.t("до 9","up to 9"),"10–35",Ui.t("от 36","36+"));
+        text(guide,Ui.t("PM10 · мкг/м³","PM10 · µg/m³"),19,LIGHT);
+        bands(guide,Ui.t("до 54","up to 54"),"55–154",Ui.t("от 155","155+"));
+        text(guide,Ui.t("Для CO₂ выбраны ориентиры вентиляции. При 800 ppm цифра становится оранжевой, с 1200 ppm — красной.","CO₂ levels are ventilation guides. Amber starts at 800 ppm and red at 1200 ppm."),14,MUTED);
+        text(guide,Ui.t("Для частиц цвет служит ориентиром. Границы EPA рассчитаны для средних за сутки. AirBallu показывает отдельные замеры без расчёта индекса AQI.","Particle colors are indicative. EPA thresholds use daily averages. AirBallu displays individual readings without calculating AQI."),14,MUTED);
+        text(guide,Ui.t("На графиках показаны средние по часам. Цвет линии соответствует метке над числом. На графике частиц «Станция» означает уличный датчик, «Модель» — оценку Open-Meteo / CAMS по выбранным координатам.","Charts show hourly averages. Line colors match the labels. In the particle chart, Station is an outdoor sensor and Model is an Open-Meteo / CAMS estimate at your location."),14,MUTED);
+        new AlertDialog.Builder(this).setTitle(Ui.t("Цвета показателей","Reading colors")).setView(scroll)
+            .setPositiveButton(Ui.t("Понятно","Got it"),null).show();
     }
     private void bands(LinearLayout guide,String low,String middle,String high){
         LinearLayout row=box(guide,true);
@@ -474,7 +474,7 @@ public final class MainActivity extends Activity {
         String[] names=new String[rooms.size()];
         for(int i=0;i<rooms.size();i++)names[i]=rooms.get(i).name;
         if(rooms.size()==1)showLog(service,rooms.get(0));
-        else new AlertDialog.Builder(this).setTitle("История за сутки").setItems(names,
+        else new AlertDialog.Builder(this).setTitle(Ui.dailyHistory()).setItems(names,
             (d,i)->showLog(service,rooms.get(i))).show();
     }
     private void showLog(Bridge service,Unit u){
@@ -485,44 +485,44 @@ public final class MainActivity extends Activity {
         String[] lines=new String[log.size()];
         for(int i=0;i<log.size();i++){
             int[] r=log.get(i);
-            String fan=r[2]<0?"—":r[2]==0?"Авто":Integer.toString(r[2]);
+            String fan=r[2]<0?"—":r[2]==0?Ui.automatic():Integer.toString(r[2]);
             String measured=r[3]==Timeline.EMPTY?"—":String.format(Locale.getDefault(),"%.1f°",r[3]/10.0);
             String set=r[4]>0?r[4]+"°":"—";
             lines[i]=clock.format(new Date((now-r[0])*Timeline.INTERVAL))+"   ·   "+AcState.MODES[r[1]]+
-                "   ·   Датчик "+measured+(r[1]==0?"":"\nЦель "+set+"   ·   Обдув "+fan);
+                Ui.t("   ·   Датчик ","   ·   Sensor ")+measured+(r[1]==0?"":Ui.t("\nЦель ","\nTarget ")+set+Ui.t("   ·   Обдув ","   ·   Fan ")+fan);
         }
-        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(u.name+" · 24 ч");
-        if(log.isEmpty())dialog.setMessage("Пока нет замеров. Они сохраняются примерно раз в 5 минут.");
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(u.name+Ui.t(" · 24 ч"," · 24 h"));
+        if(log.isEmpty())dialog.setMessage(Ui.t("Пока нет замеров. Они сохраняются примерно раз в 5 минут.","No readings yet. Readings are saved about every five minutes."));
         else dialog.setItems(lines,null);
-        dialog.setPositiveButton("Закрыть",null).show();
+        dialog.setPositiveButton(Ui.close(),null).show();
     }
     private void manage(){
         String[] names=new String[config.size()];
-        for(int i=0;i<names.length;i++)names[i]=(config.get(i).ac()?"Кондиционер · ":"Бризер · ")+config.get(i).name;
-        new AlertDialog.Builder(this).setTitle("Изменить комнату").setItems(names,(d,i)->{
+        for(int i=0;i<names.length;i++)names[i]=(config.get(i).ac()?Ui.t("Кондиционер · ","AC · "):Ui.t("Бризер · ","Breezer · "))+config.get(i).name;
+        new AlertDialog.Builder(this).setTitle(Ui.t("Изменить комнату","Edit room")).setItems(names,(d,i)->{
             Unit u=config.get(i);
             new AlertDialog.Builder(this).setTitle(names[i])
-                .setItems(new String[]{"Обновить ссылку или имя","Удалить из приложения"},(dialog,choice)->{
+                .setItems(new String[]{Ui.t("Обновить ссылку или имя","Edit link or name"),Ui.t("Удалить из приложения","Remove from app")},(dialog,choice)->{
                     if(choice==0)add(u);
-                    else new AlertDialog.Builder(this).setMessage("Удалить устройство «"+names[i]+"»?")
-                        .setPositiveButton("Удалить",(confirm,which)->save(u,false)).setNegativeButton("Отмена",null).show();
+                    else new AlertDialog.Builder(this).setMessage(Ui.t("Удалить устройство «","Remove device “")+names[i]+Ui.t("»?","”?"))
+                        .setPositiveButton(Ui.delete(),(confirm,which)->save(u,false)).setNegativeButton(Ui.cancel(),null).show();
                 }).show();
         }).show();
     }
     private void backgroundSettings(){
         boolean restricted=getSystemService(ActivityManager.class).isBackgroundRestricted();
         boolean exempt=getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
-        String state=restricted?"Android ограничивает фоновую работу.":
-            exempt?"AirBallu исключён из оптимизации батареи Android.":"Оптимизация батареи Android включена.";
-        new AlertDialog.Builder(this).setTitle("Ночные замеры")
-            .setMessage(state+"\n\nНа realme откройте «Расход заряда батареи» и выберите «Разрешить работу в фоновом режиме». Проверьте этот пункт отдельно от настроек Android."+
-                "\n\nОткройте «Мой дом» и сверните приложение."+
-                "\n\nВо сне резервный опрос запрашивается раз в 15 минут. Android может его задержать. После принудительной остановки или перезагрузки запустите проверку снова.")
-            .setPositiveButton("О приложении",(dialog,which)->{
+        String state=restricted?Ui.t("Android ограничивает фоновую работу.","Android restricts background activity."):
+            exempt?Ui.t("AirBallu исключён из оптимизации батареи Android.","Android battery optimization is off for AirBallu."):Ui.t("Оптимизация батареи Android включена.","Android battery optimization is on.");
+        new AlertDialog.Builder(this).setTitle(Ui.overnight())
+            .setMessage(state+Ui.t("\n\nНа realme откройте «Расход заряда батареи» и выберите «Разрешить работу в фоновом режиме». Проверьте этот пункт отдельно от настроек Android.","\n\nOn realme, open Battery usage and choose Allow background activity. Check this separately from Android settings.")+
+                Ui.t("\n\nОткройте «Мой дом» и сверните приложение.","\n\nOpen My home and put the app in the background.")+
+                Ui.t("\n\nВо сне резервный опрос запрашивается раз в 15 минут. Android может его задержать. После принудительной остановки или перезагрузки запустите проверку снова.","\n\nDuring sleep a fallback check is requested every 15 minutes. Android may delay it. After a force stop or restart, open the app again."))
+            .setPositiveButton(Ui.t("О приложении","About"),(dialog,which)->{
                 try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:"+getPackageName())));}
-                catch(ActivityNotFoundException e){toast("Откройте настройки AirBallu Дом на телефоне");}
-            }).setNegativeButton("Закрыть",null).show();
+                catch(ActivityNotFoundException e){toast(Ui.t("Откройте настройки AirBallu на телефоне","Open AirBallu settings on your phone"));}
+            }).setNegativeButton(Ui.close(),null).show();
     }
     private Switch co2Switch(LinearLayout form,int mask,Co2Rule rule,String title,String description){
         Switch toggle=new Switch(this);
@@ -538,16 +538,16 @@ public final class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);
         LinearLayout form=box(scroll,false);
         form.setBackgroundColor(PANEL);form.setPadding(dp(20),dp(12),dp(20),dp(16));
-        text(form,"Раз в 5 минут при свежих показаниях. Выберите правила только на одном телефоне.",15,MINT);
-        Switch reset=co2Switch(form,mask,Co2Rule.RESET,"Сброс скорости в «Авто»",
-            "Ниже 800 ppm, приток с улицы, скорость 7–8. Установить вручную 1 и через 0,7 с вернуть «Авто».");
-        Switch street=co2Switch(form,mask,Co2Rule.INTAKE,"Ручной приток → «Авто»",
-            "От 800 ppm при притоке с улицы на скорости 1–5.");
-        Switch recirc=co2Switch(form,mask,Co2Rule.RECIRC,"Рециркуляция → «Авто»",
-            "От 800 ppm при ручной рециркуляции на любой скорости.");
-        text(form,"Выключенные устройства, «Ночь» и «Турбо» не меняются.",14,MUTED);
-        new AlertDialog.Builder(this).setTitle("Автоматика по CO₂").setView(scroll)
-            .setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,i)->{
+        text(form,Ui.t("Раз в 5 минут при свежих показаниях. Выберите правила только на одном телефоне.","Every five minutes with fresh readings. Enable rules on just one phone."),15,MINT);
+        Switch reset=co2Switch(form,mask,Co2Rule.RESET,Ui.t("Сброс скорости в «Авто»","Reset Auto fan speed"),
+            Ui.t("Ниже 800 ppm, приток с улицы, скорость 7–8. Установить вручную 1 и через 0,7 с вернуть «Авто».","Below 800 ppm with outdoor intake at speed 7–8, set manual speed 1 and return to Auto after 0.7 s."));
+        Switch street=co2Switch(form,mask,Co2Rule.INTAKE,Ui.t("Ручной приток → «Авто»","Manual intake → Auto"),
+            Ui.t("От 800 ppm при притоке с улицы на скорости 1–5.","At 800 ppm or higher with outdoor intake at speed 1–5."));
+        Switch recirc=co2Switch(form,mask,Co2Rule.RECIRC,Ui.t("Рециркуляция → «Авто»","Recirculation → Auto"),
+            Ui.t("От 800 ppm при ручной рециркуляции на любой скорости.","At 800 ppm or higher with manual recirculation at any speed."));
+        text(form,Ui.t("Выключенные устройства, «Ночь» и «Турбо» не меняются.","Off, Night and Turbo modes are left unchanged."),14,MUTED);
+        new AlertDialog.Builder(this).setTitle(Ui.co2Rules()).setView(scroll)
+            .setNegativeButton(Ui.cancel(),null).setPositiveButton(Ui.save(),(d,i)->{
                 int bits=(reset.isChecked()?Co2Rule.RESET.bit:0)|(street.isChecked()?Co2Rule.INTAKE.bit:0)|
                     (recirc.isChecked()?Co2Rule.RECIRC.bit:0);
                 getSharedPreferences("automation",0).edit().putInt("co2Mask",bits).apply();
@@ -561,15 +561,15 @@ public final class MainActivity extends Activity {
     }
     private void recoverRooms(){
         AlertDialog.Builder prompt=new AlertDialog.Builder(this)
-            .setMessage("Не удалось открыть хранилище. Проверьте блокировку устройства.")
-            .setNegativeButton("Закрыть",(d,w)->finish()).setCancelable(false);
+            .setMessage(Ui.t("Не удалось открыть хранилище. Проверьте блокировку устройства.","Could not open storage. Check your screen lock."))
+            .setNegativeButton(Ui.close(),(d,w)->finish()).setCancelable(false);
         try{
             List<Unit> backup=vault.checkpoint();
             if(!backup.isEmpty()&&Bridge.running==null){
-                prompt.setMessage("Не удалось прочитать текущие комнаты. Заменить их проверенной копией? Устройств в копии — "+backup.size()+".")
-                    .setPositiveButton("Восстановить",(d,w)->{
+                prompt.setMessage(Ui.t("Не удалось прочитать текущие комнаты. Заменить их проверенной копией? Устройств в копии — ","Cannot read current rooms. Replace them with the verified backup? Devices in backup · ")+backup.size()+".")
+                    .setPositiveButton(Ui.restore(),(d,w)->{
                         try{vault.save(backup);recreate();}
-                        catch(Exception failed){toast("Не удалось записать копию");finish();}
+                        catch(Exception failed){toast(Ui.t("Не удалось записать копию","Could not write backup"));finish();}
                     });
             }
         }catch(Exception ignored){}
@@ -597,12 +597,12 @@ public final class MainActivity extends Activity {
         if(screen.equals("settings")&&scroll.getVisibility()==View.VISIBLE)draw();
     }
     private void restoreCheckpoint(){
-        new AlertDialog.Builder(this).setTitle("Вернуть недостающие устройства?")
-            .setMessage("Сохранённые сейчас комнаты и их ключи останутся без изменений.")
-            .setPositiveButton("Вернуть",(d,i)->{
+        new AlertDialog.Builder(this).setTitle(Ui.t("Вернуть недостающие устройства?","Restore missing devices?"))
+            .setMessage(Ui.t("Сохранённые сейчас комнаты и их ключи останутся без изменений.","Current rooms and their keys will stay unchanged."))
+            .setPositiveButton(Ui.t("Вернуть","Restore"),(d,i)->{
                 try{restore(vault.checkpoint());}
-                catch(Exception e){toast("Не удалось открыть копию");}
-            }).setNegativeButton("Отмена",null).show();
+                catch(Exception e){toast(Ui.t("Не удалось открыть копию","Could not open backup"));}
+            }).setNegativeButton(Ui.cancel(),null).show();
     }
     private void hideKeyboard(){
         getSystemService(android.view.inputmethod.InputMethodManager.class)
@@ -622,7 +622,7 @@ public final class MainActivity extends Activity {
             case "methods":cloud.methods();break;
             case "email":case "phone":cloud.prepare(id);break;
             case "link":cloud.link(settings.login(),settings.secret());break;
-            case "linked":toast("Этот контакт уже привязан. Изменить его можно в Hommyn.");break;
+            case "linked":toast(Ui.t("Этот контакт уже привязан. Изменить его можно в Hommyn.","This contact is already linked. Change it in Hommyn."));break;
             case "server":cloud.refresh(true);break;
             case "importDevices":cloud.importDevices();break;
             case "names":cloud.names();break;
@@ -653,7 +653,7 @@ public final class MainActivity extends Activity {
         ImageView back=new ImageView(this);
         back.setImageResource(R.drawable.settings_back);back.setColorFilter(LIGHT);
         back.setBackground(bg(0x13ffffff,24));back.setPadding(dp(12),dp(12),dp(12),dp(12));
-        back.setContentDescription("Назад");back.setOnClickListener(v->openSettings());
+        back.setContentDescription(Ui.back());back.setOnClickListener(v->openSettings());
         row.addView(back,dp(48),dp(48));
         text(row,title,25,LIGHT).setPadding(dp(12),0,0,0);
         row.setPadding(0,0,0,dp(12));
@@ -672,13 +672,13 @@ public final class MainActivity extends Activity {
         ((LinearLayout.LayoutParams)row.getLayoutParams()).topMargin=dp(10);
         ImageView handle=new ImageView(this);
         handle.setImageResource(R.drawable.settings_grip);handle.setColorFilter(MUTED);
-        handle.setContentDescription("Переместить комнату");
+        handle.setContentDescription(Ui.t("Переместить комнату","Move room"));
         row.addView(handle,dp(22),dp(26));handle.setVisibility(draggable?View.VISIBLE:View.GONE);
         LinearLayout title=box(row,false);
         title.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
         title.setPadding(dp(12),0,dp(5),0);
         text(title,first.name,18,LIGHT);
-        text(title,units.size()>1?"Бризер и сплит":first.ac()?"Сплит":"Бризер",14,MUTED);
+        text(title,units.size()>1?Ui.t("Бризер и сплит","Breezer and AC"):first.ac()?Ui.ac():Ui.breezer(),14,MUTED);
         for(Unit u:units){
             ImageView image=new ImageView(this);
             image.setImageResource(u.ac()?R.drawable.conditioner:R.drawable.breezer);
@@ -688,7 +688,7 @@ public final class MainActivity extends Activity {
             if(starting||service!=Bridge.running)return;
             if(units.size()==1){openUnit(first,service);return;}
             String[] names=new String[units.size()];
-            for(int i=0;i<names.length;i++)names[i]=units.get(i).ac()?"Сплит":"Бризер";
+            for(int i=0;i<names.length;i++)names[i]=units.get(i).ac()?Ui.ac():Ui.breezer();
             new AlertDialog.Builder(this).setTitle(first.name).setItems(names,(d,i)->openUnit(units.get(i),service)).show();
         });
         if(draggable&&!starting)installDrag(row,first);
@@ -700,14 +700,14 @@ public final class MainActivity extends Activity {
         else showDial(service,pos);
     }
     private void roomPage(Bridge b){
-        subHeader("Устройства и комнаты");
+        subHeader(Ui.devices());
         if(!config.isEmpty()){
             LinearLayout tabs=box(page,true);
             tabs.setBackground(bg(0xff192431,28));tabs.setPadding(dp(4),dp(4),dp(4),dp(4));
             tabs.setMinimumHeight(dp(56));tabs.setBaselineAligned(false);
-            roomTab(tabs,"Комнаты",byRooms,()->{byRooms=true;draw();});
-            if(Unit.count(config,Unit.BREEZER)>0)roomTab(tabs,"Бризеры",!byRooms&&!acPage,()->selectPage(false));
-            if(Unit.count(config,Unit.AC)>0)roomTab(tabs,"Сплиты",!byRooms&&acPage,()->selectPage(true));
+            roomTab(tabs,Ui.rooms(),byRooms,()->{byRooms=true;draw();});
+            if(Unit.count(config,Unit.BREEZER)>0)roomTab(tabs,Ui.t("Бризеры","Breezers"),!byRooms&&!acPage,()->selectPage(false));
+            if(Unit.count(config,Unit.AC)>0)roomTab(tabs,Ui.t("Сплиты","ACs"),!byRooms&&acPage,()->selectPage(true));
         }
         int count=Unit.count(config,acPage?Unit.AC:Unit.BREEZER);
         if(byRooms){
@@ -716,45 +716,45 @@ public final class MainActivity extends Activity {
             count=rooms.size();
         }else for(int i=0;i<config.size();i++)if(config.get(i).ac()==acPage)cardFor(i,b);
         if(count>1){
-            TextView tip=text(page,"Удерживайте и перетаскивайте. Порядок комнат общий для всех устройств.",14,MUTED);
+            TextView tip=text(page,Ui.t("Удерживайте и перетаскивайте. Порядок комнат общий для всех устройств.","Hold and drag to reorder. All device types share the same room order."),14,MUTED);
             tip.setPadding(dp(6),dp(13),dp(6),dp(9));
         }
-        if(b!=null&&!byRooms&&acPage&&count>0)button(page,"История за сутки",SOFT,()->acHistory(b));
-        if(config.isEmpty())text(page,"В Hommyn откройте нужное устройство и выберите «Настройки» → «Управление доступом» → «Поделиться».",15,MUTED);
-        if(config.size()<8)button(page,"Добавить устройство",MINT,()->add(null));
-        if(!config.isEmpty())button(page,"Изменить ссылку или комнату",SOFT,this::manage);
-        button(page,"Получить устройства по ссылке",SOFT,transfer::paste);
-        if(!config.isEmpty())button(page,"Передать устройства ссылкой",SOFT,transfer::share);
+        if(b!=null&&!byRooms&&acPage&&count>0)button(page,Ui.dailyHistory(),SOFT,()->acHistory(b));
+        if(config.isEmpty())text(page,Ui.t("В Hommyn откройте нужное устройство и выберите «Настройки» → «Управление доступом» → «Поделиться».","In Hommyn, open your device and choose Settings → Access control → Share."),15,MUTED);
+        if(config.size()<8)button(page,Ui.t("Добавить устройство","Add device"),MINT,()->add(null));
+        if(!config.isEmpty())button(page,Ui.t("Изменить ссылку или комнату","Edit link or room"),SOFT,this::manage);
+        button(page,Ui.t("Получить устройства по ссылке","Receive devices by link"),SOFT,transfer::paste);
+        if(!config.isEmpty())button(page,Ui.t("Передать устройства ссылкой","Share devices by link"),SOFT,transfer::share);
     }
     private void backupPage(Bridge b){
-        subHeader("Резервная копия");
+        subHeader(Ui.backup());
         if(model.backup!=0){
             LinearLayout local=card();
-            text(local,"На этом телефоне",20,LIGHT);
-            text(local,model.backup<0?"Не удалось проверить копию. Сохраните комнаты в файл.":
-                "В копии до входа в облако сохранено устройств — "+model.backup+". При удалении AirBallu эта копия тоже удалится.",15,MUTED);
-            if(model.backup>0)button(local,"Вернуть недостающие устройства",SOFT,this::restoreCheckpoint);
-            if(model.backup<0)button(local,"Проверить ещё раз",SOFT,()->{checkpoint();draw();});
+            text(local,Ui.t("На этом телефоне","On this phone"),20,LIGHT);
+            text(local,model.backup<0?Ui.t("Не удалось проверить копию. Сохраните комнаты в файл.","Could not check the backup. Save your rooms to a file."):
+                Ui.t("В копии до входа в облако сохранено устройств — ","Devices backed up before sign-in · ")+model.backup+Ui.t(". При удалении AirBallu эта копия тоже удалится.",". Uninstalling AirBallu also deletes this copy."),15,MUTED);
+            if(model.backup>0)button(local,Ui.t("Вернуть недостающие устройства","Restore missing devices"),SOFT,this::restoreCheckpoint);
+            if(model.backup<0)button(local,Ui.t("Проверить ещё раз","Check again"),SOFT,()->{checkpoint();draw();});
         }
         LinearLayout file=card();
-        text(file,"Файл с паролем",20,LIGHT);
-        text(file,"В файл войдут текущие комнаты и ключи устройств. История, правила и вход Hommyn останутся на этом телефоне.",15,MUTED);
-        if(!config.isEmpty())button(file,"Сохранить комнаты",MINT,()->transfer.password(null));
-        button(file,"Восстановить из файла",SOFT,transfer::restore);
+        text(file,Ui.t("Файл с паролем","Password-protected file"),20,LIGHT);
+        text(file,Ui.t("В файл войдут текущие комнаты и ключи устройств. История, правила и вход Hommyn останутся на этом телефоне.","The file includes room names and device keys. History, rules and your Hommyn session stay on this phone."),15,MUTED);
+        if(!config.isEmpty())button(file,Ui.t("Сохранить комнаты","Save rooms"),MINT,()->transfer.password(null));
+        button(file,Ui.restoreFile(),SOFT,transfer::restore);
     }
     private void diagnostics(Bridge b){
-        subHeader("Диагностика");
+        subHeader(Ui.diagnostics());
         LinearLayout info=card();
         text(info,"AirBallu  "+BuildConfig.VERSION_NAME,20,LIGHT);
         if(b!=null){
             text(info,b.status+" · "+b.searchStatus(),15,MUTED);
-            if(model.connected<config.size()&&b.hasWifi())button(info,"Повторить поиск",SOFT,b::retry);
+            if(model.connected<config.size()&&b.hasWifi())button(info,Ui.t("Повторить поиск","Search again"),SOFT,b::retry);
         }else if(!Bridge.problem.isEmpty())text(info,Bridge.problem,15,GOLD);
-        text(info,"Бризеры · "+background.latest(false),14,MUTED);
-        text(info,"Сплиты · "+background.latest(true),14,MUTED);
-        button(info,"Отчёт о входе",SOFT,()->action("reportCloud"));
-        button(info,"Отчёт о работе устройств",SOFT,transfer::report);
-        if(b==null)button(page,"Демо · 8 устройств",SOFT,()->showDial(null,-1));
+        text(info,Ui.t("Бризеры · ","Breezers · ")+background.latest(false),14,MUTED);
+        text(info,Ui.t("Сплиты · ","ACs · ")+background.latest(true),14,MUTED);
+        button(info,Ui.loginReport(),SOFT,()->action("reportCloud"));
+        button(info,Ui.t("Отчёт о работе устройств","Device report"),SOFT,transfer::report);
+        if(b==null)button(page,Ui.t("Демо · 8 устройств","Demo · 8 devices"),SOFT,()->showDial(null,-1));
     }
     void draw(){
         if(config==null||isDestroyed())return;
@@ -771,8 +771,8 @@ public final class MainActivity extends Activity {
         if(screen.equals("settings")){
             if(model.backup==0&&model.saved>0)checkpoint();
             model.canWatch=!BuildConfig.WATCH_PEER.isEmpty();
-            model.area=!Outdoor.configured(readings)?"Адрес не задан":
-                readings.getBoolean("outdoor",false)?"По выбранному адресу":"Сбор выключен";
+            model.area=!Outdoor.configured(readings)?Ui.t("Адрес не задан","No address set"):
+                readings.getBoolean("outdoor",false)?Ui.t("По выбранному адресу","Selected location"):Ui.t("Сбор выключен","Collection off");
             settings.draw(model);
         }else{
             page.removeAllViews();
@@ -786,8 +786,8 @@ public final class MainActivity extends Activity {
         scroll.post(()->scroll.scrollTo(0,offset));
     }
     private void outdoor(Bridge b,SharedPreferences readings){
-        subHeader("Воздух на улице");
-        button(page,"Как читать цвета",SOFT,this::explainAir);
+        subHeader(Ui.outdoor());
+        button(page,Ui.t("Как читать цвета","Reading colors"),SOFT,this::explainAir);
         LinearLayout cityCard=card();
         CheckBox city=new CheckBox(this);
         city.setText(R.string.outdoor);city.setTextColor(LIGHT);
@@ -795,19 +795,19 @@ public final class MainActivity extends Activity {
         city.setEnabled(placed);city.setChecked(placed&&readings.getBoolean("outdoor",false));
         city.setOnCheckedChangeListener((box,on)->{readings.edit().putBoolean("outdoor",on).apply();locationChanged();});
         cityCard.addView(city,-1,-2);
-        button(cityCard,"Указать адрес или координаты",SOFT,()->Place.edit(this,readings));
-        text(cityCard,placed?new Outdoor(readings).area:"Адрес не задан. Уличные данные не запрашиваются.",14,MINT);
-        if(placed)button(cityCard,"Сбросить адрес",SOFT,()->{Outdoor.reset(readings);locationChanged();});
-        text(cityCard,"Раз в час ищем уличный датчик в 30 км. Sensor.Community получает границы района. Open-Meteo получает округлённые координаты, если нет измерений.",13,MUTED);
+        button(cityCard,Ui.t("Указать адрес или координаты","Set address or coordinates"),SOFT,()->Place.edit(this,readings));
+        text(cityCard,placed?new Outdoor(readings).area:Ui.t("Адрес не задан. Уличные данные не запрашиваются.","Set an address to request outdoor readings."),14,MINT);
+        if(placed)button(cityCard,Ui.t("Сбросить адрес","Clear address"),SOFT,()->{Outdoor.reset(readings);locationChanged();});
+        text(cityCard,Ui.t("Раз в час ищем уличный датчик в 30 км. Sensor.Community получает границы района. Open-Meteo получает округлённые координаты, если нет измерений.","Once an hour we look for a sensor within 30 km. Sensor.Community receives the area bounds. If readings are missing and model data is enabled, Open-Meteo receives rounded coordinates."),13,MUTED);
         CheckBox model=new CheckBox(this);
         model.setText(R.string.model);model.setTextColor(LIGHT);
         model.setChecked(readings.getBoolean("model",true));
         model.setOnCheckedChangeListener((box,on)->{readings.edit().putBoolean("model",on).remove("attempt").remove("sensor").remove("source").apply();locationChanged();});
         cityCard.addView(model,-1,-2);
-        if(placed)text(cityCard,readings.getString("source","Источник определится при сборе"),14,MUTED);
-        button(cityCard,"Очистить историю",SOFT,()->new AlertDialog.Builder(this).setMessage("Удалить все сохранённые замеры?")
-            .setPositiveButton("Удалить",(dialog,i)->updateAfterPause(()->{readings.edit().remove("day").remove("attempt").remove("source").remove("sensor").apply();background.clear();draw();toast("История очищена");}))
-            .setNegativeButton("Отмена",null).show());
+        if(placed)text(cityCard,readings.getString("source",Ui.t("Источник определится при сборе","Source pending")),14,MUTED);
+        button(cityCard,Ui.t("Очистить историю","Clear history"),SOFT,()->new AlertDialog.Builder(this).setMessage(Ui.t("Удалить все сохранённые замеры?","Delete all saved readings?"))
+            .setPositiveButton(Ui.delete(),(dialog,i)->updateAfterPause(()->{readings.edit().remove("day").remove("attempt").remove("source").remove("sensor").apply();background.clear();draw();toast(Ui.t("История очищена","History cleared"));}))
+            .setNegativeButton(Ui.cancel(),null).show());
     }
     private void save(Unit u,boolean add) {
         if(starting||Bridge.running!=null){updateAfterPause(()->save(u,add));return;}
@@ -820,17 +820,17 @@ public final class MainActivity extends Activity {
                 copy=RoomOrder.arrange(copy);
             }else copy.remove(u);
             vault.save(copy);config=copy;cloud.roomsChanged();if(add)acPage=u.ac();Trace.add(Trace.Event.SAVED,config.size());draw();
-        } catch(Exception e) { toast("Ошибка хранилища"); }
+        } catch(Exception e) { toast(Ui.t("Ошибка хранилища","Storage error")); }
     }
     private void add(Unit original) {
         LinearLayout form=box(null,false); form.setPadding(dp(24),dp(10),dp(24),0);
         EditText room=new EditText(this), link=new EditText(this);
-        link.setHint(original==null?"Ссылка Hommyn":"Новая ссылка, если нужна"); link.setSingleLine(true);
+        link.setHint(original==null?Ui.t("Ссылка Hommyn","Hommyn link"):Ui.t("Новая ссылка, если нужна","New link if needed")); link.setSingleLine(true);
         link.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         link.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         link.setSaveEnabled(false); form.addView(link,-1,-2);
         String initial=original==null?"":original.name;
-        room.setHint("Комната, до 32 знаков");room.setSingleLine(true);room.setText(initial);form.addView(room,-1,-2);
+        room.setHint(Ui.t("Комната, до 32 знаков","Room, up to 32 characters"));room.setSingleLine(true);room.setText(initial);form.addView(room,-1,-2);
         link.addTextChangedListener(new TextWatcher(){
             String last=initial;
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
@@ -843,21 +843,21 @@ public final class MainActivity extends Activity {
                 if(!last.equals(current)){room.setText(last);room.setSelection(last.length());}
             }
         });
-        text(form,"Бризер или кондиционер определится по ссылке. Для показа притока названия комнат должны совпадать.",14,MINT);
-        text(form,"Вставьте ссылку целиком. Она даёт доступ к устройству. Очистите буфер после вставки.",14,MUTED);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(original==null?"Новое устройство":"Изменить устройство").setView(form)
-            .setPositiveButton(original==null?"Добавить":"Сохранить",null).setNegativeButton("Отмена",null).create();
+        text(form,Ui.t("Бризер или кондиционер определится по ссылке. Для показа притока названия комнат должны совпадать.","The link identifies the device type. Use matching room names to share intake readings."),14,MINT);
+        text(form,Ui.t("Вставьте ссылку целиком. Она даёт доступ к устройству. Очистите буфер после вставки.","Paste the full link. It gives access to the device. Clear the clipboard after pasting."),14,MUTED);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(original==null?Ui.t("Новое устройство","New device"):Ui.t("Изменить устройство","Edit device")).setView(form)
+            .setPositiveButton(original==null?Ui.add():Ui.save(),null).setNegativeButton(Ui.cancel(),null).create();
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
                 Unit u=Unit.edit(original,room.getText().toString(),link.getText().toString());
                 for(Unit known:config) if(known!=original){
-                    if(known.mac.equals(u.mac))throw new IllegalArgumentException("Устройство уже добавлено. Выберите «Изменить ссылку или комнату».");
-                    if(known.conflicts(u))throw new IllegalArgumentException("Такая комната уже есть. Укажите другое название.");
+                    if(known.mac.equals(u.mac))throw new IllegalArgumentException(Ui.t("Устройство уже добавлено. Выберите «Изменить ссылку или комнату».","Already added. Select Edit link or room."));
+                    if(known.conflicts(u))throw new IllegalArgumentException(Ui.t("Такая комната уже есть. Укажите другое название.","Room already exists. Choose another name."));
                 }
                 if(original==null && Unit.count(config,u.type)>=4)
-                    throw new IllegalArgumentException(u.ac()?"Уже добавлены 4 кондиционера":"Уже добавлены 4 бризера");
+                    throw new IllegalArgumentException(u.ac()?Ui.t("Уже добавлены 4 кондиционера","Already added four ACs"):Ui.t("Уже добавлены 4 бризера","Already added four breezers"));
                 link.setText(""); save(u,true); dialog.dismiss();
             } catch(IllegalArgumentException ex) {Trace.add(Trace.Event.LINK_INVALID);toast(ex.getMessage());}
         });
@@ -869,12 +869,12 @@ public final class MainActivity extends Activity {
             auth.requestPermission(new AuthCallback(){
                 public void onOk(Permission[] granted) {
                     auth.checkPermission(Permission.DEVICE_MANAGER).addOnSuccessListener(allowed -> {
-                        if(Boolean.TRUE.equals(allowed)) start(true); else toast("Нет разрешения Wear Engine");
-                    }).addOnFailureListener(e -> toast("Проверьте Huawei Health"));
+                        if(Boolean.TRUE.equals(allowed)) start(true); else toast(Ui.t("Нет разрешения Wear Engine","Wear Engine permission missing"));
+                    }).addOnFailureListener(e -> toast(Ui.t("Проверьте Huawei Health","Check Huawei Health")));
                 }
-                public void onCancel() { runOnUiThread(()->toast("Доступ не предоставлен")); }
-            },Permission.DEVICE_MANAGER).addOnFailureListener(e -> toast("Проверьте доступ Wear Engine"));
-        }).addOnFailureListener(e -> toast("Проверьте Huawei Health и регистрацию Wear Engine"));
+                public void onCancel() { runOnUiThread(()->toast(Ui.t("Доступ не предоставлен","Access not granted"))); }
+            },Permission.DEVICE_MANAGER).addOnFailureListener(e -> toast(Ui.t("Проверьте доступ Wear Engine","Check Wear Engine permissions")));
+        }).addOnFailureListener(e -> toast(Ui.t("Проверьте Huawei Health и регистрацию Wear Engine","Check Huawei Health and Wear Engine registration")));
     }
     private void start(boolean watch) {
         if(starting||config.isEmpty()||Bridge.running!=null)return;
@@ -885,13 +885,13 @@ public final class MainActivity extends Activity {
             timer.postDelayed(()->{
                 if(starting&&Bridge.running==null){
                     starting=false;openAfterStart=-1;
-                    if(Bridge.problem.isEmpty())Bridge.problem="Служба не запустилась";
+                    if(Bridge.problem.isEmpty())Bridge.problem=Ui.t("Служба не запустилась","Service did not start");
                     Trace.add(Trace.Event.SERVICE_ERROR,0);startFailed();
                 }
             },5500);
         }catch(RuntimeException e){
             starting=false;Trace.add(Trace.Event.SERVICE_ERROR,3);
-            openAfterStart=-1;Bridge.problem="Не удалось запустить службу";startFailed();return;
+            openAfterStart=-1;Bridge.problem=Ui.t("Не удалось запустить службу","Could not start service");startFailed();return;
         }
         if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7);

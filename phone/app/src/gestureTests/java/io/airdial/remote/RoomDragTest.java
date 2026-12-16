@@ -22,7 +22,7 @@ import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk=36,shadows={RoomDragTest.LocalDrag.class, RoomDragTest.MemoryVault.class})
+@Config(sdk=36,qualifiers="ru-rRU",shadows={RoomDragTest.LocalDrag.class, RoomDragTest.MemoryVault.class})
 public class RoomDragTest {
     // Replace the system drag window only. Activity, card listeners and view dispatch are real.
     @Implements(View.class)

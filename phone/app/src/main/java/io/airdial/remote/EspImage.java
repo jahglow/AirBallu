@@ -57,6 +57,6 @@ final class EspImage {
     }
     String describe(){
         return project+" · ESP32\n"+date+"  "+time+"\n"+build+" · IDF "+idf+
-            "\n\n10000.bin · "+bytes+" байт\nСегментов · "+segments+"\nКонтрольная сумма и SHA-256 образа совпали.";
+            "\n\n10000.bin · "+bytes+Ui.t(" байт\nСегментов · "," bytes\nSegments · ")+segments+Ui.t("\nКонтрольная сумма и SHA-256 образа совпали.","\nImage checksum and SHA-256 verified.");
     }
 }

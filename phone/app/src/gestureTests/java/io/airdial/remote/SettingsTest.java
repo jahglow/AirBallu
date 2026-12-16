@@ -62,6 +62,17 @@ public class SettingsTest {
         try(FileOutputStream dst=new FileOutputStream(file)){assertTrue(bm.compress(Bitmap.CompressFormat.PNG,100,dst));}
         bm.recycle();
     }
+    @Test @Config(qualifiers="en-rUS-w412dp-h900dp-xxhdpi")
+    public void englishScreenKeepsOriginalRoomNames()throws Exception{
+        ReflectionHelpers.<Dial>getField(owner,"dial").close();
+        owner.openSettings();
+        assertNotNull(find(page,"Devices and rooms"));
+        assertNotNull(find(page,"Get code"));
+        capture("english",412);
+        owner.action("rooms");
+        assertNotNull(find(page,"Кабинет"));
+        assertNotNull(find(page,"ACs"));
+    }
     @Test public void frozenCopySurvivesEditsLogoutAndRelaunch()throws Exception{
         List<Unit> rooms=vault.read();
         assertEquals(8,vault.checkpoint().size());

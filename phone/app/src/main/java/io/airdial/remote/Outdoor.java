@@ -32,8 +32,8 @@ final class Outdoor {
             sensor=id;tick=time;km=distance;fine=(int)Math.round(pm25);coarse=(int)Math.round(pm10);
         }
         String label(){
-            return sensor>0?String.format(new Locale("ru"),"Датчик №%d · %.1f км · Sensor.Community",sensor,km):
-                    "Нет свежего датчика в 30 км · модель Open-Meteo / CAMS";
+            return sensor>0?String.format(Locale.getDefault(),Ui.t("Датчик №%d · %.1f км · Sensor.Community","Sensor #%d · %.1f km · Sensor.Community"),sensor,km):
+                    Ui.t("Нет свежего датчика в 30 км · модель Open-Meteo / CAMS","No recent sensor within 30 km · Open-Meteo / CAMS model");
         }
     }
     static boolean valid(double lat,double lon){return Math.abs(lat)<=90&&Math.abs(lon)<=180;}

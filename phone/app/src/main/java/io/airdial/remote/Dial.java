@@ -33,7 +33,7 @@ final class Dial {
     @SuppressLint("SetJavaScriptEnabled")
     void show(){
         try{
-            String file=simulated?"demo.html":"dial.html";
+            String file=(simulated?"demo":"dial")+(Ui.english()?"-en":"")+".html";
             ByteArrayOutputStream data=new ByteArrayOutputStream();
             try(InputStream input=owner.getAssets().open(file)){
                 byte[] buf=new byte[4096];int n;
@@ -75,7 +75,7 @@ final class Dial {
             web.loadDataWithBaseURL(null,data.toString("UTF-8"),"text/html","UTF-8",null);
             Trace.add(Trace.Event.DIAL_OPEN,index+1);
         }catch(Exception e){
-            close();Trace.add(Trace.Event.DIAL_ERROR);owner.toast("Проверьте Android System WebView");
+            close();Trace.add(Trace.Event.DIAL_ERROR);owner.toast(Ui.t("Проверьте Android System WebView","Check Android System WebView"));
         }
     }
     void pause(){

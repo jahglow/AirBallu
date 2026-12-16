@@ -45,10 +45,10 @@ final class Firmware {
     }
     String info(String current){
         int installed=number(current),available=number(version);
-        String msg=installed<0?"Установленная версия неизвестна":installed==available?"Версия актуальна":
-            installed>available?"На приборе более новая версия":"Доступно обновление";
-        return msg+"\n\nНа бризере  ·  "+(installed<0?"—":current)+"\nВ каталоге  ·  "+version+
-            "\n\n«Состав» скачает и проверит официальный архив. Прибор продолжит работать без изменений.";
+        String msg=installed<0?Ui.t("Установленная версия неизвестна","Installed version unknown"):installed==available?Ui.t("Версия актуальна","Up to date"):
+            installed>available?Ui.t("На приборе более новая версия","A newer version is installed"):Ui.t("Доступно обновление","Update available");
+        return msg+Ui.t("\n\nНа бризере  ·  ","\n\nBreezer  ·  ")+(installed<0?"—":current)+Ui.t("\nВ каталоге  ·  ","\nCatalog  ·  ")+version+
+            Ui.t("\n\n«Состав» скачает и проверит официальный архив. Прибор продолжит работать без изменений.","\n\nDetails downloads and verifies the official archive. The device keeps running unchanged.");
     }
     EspImage verify(InputStream in,File file)throws Exception{
         MessageDigest md5=MessageDigest.getInstance("MD5"); // Vendor's published ETag, not an authenticity signature.
@@ -76,18 +76,18 @@ final class Firmware {
         if(channel.unit.ac())return;
         String current=channel.route().version();
         String title=channel.unit.name+" · ASP-200S";
-        owner.toast("Проверяем каталог прошивок");
+        owner.toast(Ui.t("Проверяем каталог прошивок","Checking firmware catalog"));
         new Thread(()->{
             try{
                 Firmware f=latest(Web.read(CDN+"rusclimate/59/slots/latest.json",65536));
                 owner.runOnUiThread(()->{
                     if(owner.isFinishing()||owner.isDestroyed()||!owner.hasWindowFocus()&&!owner.isDialVisible())return;
                     new AlertDialog.Builder(owner).setTitle(title).setMessage(f.info(current))
-                        .setNegativeButton("Закрыть",null)
-                        .setNeutralButton("Сохранить ZIP",(d,i)->owner.exportFirmware(f))
-                        .setPositiveButton("Состав",(d,i)->f.fetch(owner.getApplicationContext(),null,owner)).show();
+                        .setNegativeButton(Ui.close(),null)
+                        .setNeutralButton(Ui.t("Сохранить ZIP","Save ZIP"),(d,i)->owner.exportFirmware(f))
+                        .setPositiveButton(Ui.t("Состав","Details"),(d,i)->f.fetch(owner.getApplicationContext(),null,owner)).show();
                 });
-            }catch(Exception e){notify(owner.getApplicationContext(),"Каталог прошивок недоступен. Повторите позже.");}
+            }catch(Exception e){notify(owner.getApplicationContext(),Ui.t("Каталог прошивок недоступен. Повторите позже.","Firmware catalog unavailable. Try again later."));}
         },"AirBallu catalog").start();
     }
     private static void notify(Context app,String text){
@@ -98,13 +98,13 @@ final class Firmware {
     private void inspect(MainActivity owner,EspImage image){
         if(owner.isFinishing()||owner.isDestroyed()||!owner.isDialVisible())return;
         String sound=IMAGE121.equals(image.sha256)?
-            "\n\nЗвук\nВ программе четыре пути к MP3. В обработчике мелодий значения 0 и 1 останавливают воспроизведение. Самих MP3 в архиве отдельными файлами нет.":"";
-        new AlertDialog.Builder(owner).setTitle("Состав · "+version).setMessage(image.describe()+sound+
-            "\n\nАрхив содержит программу ESP32. Установка из AirBallu пока недоступна.")
-            .setNegativeButton("Закрыть",null).setPositiveButton("Hommyn",(d,i)->owner.openHommyn()).show();
+            Ui.t("\n\nЗвук\nВ программе четыре пути к MP3. В обработчике мелодий значения 0 и 1 останавливают воспроизведение. Самих MP3 в архиве отдельными файлами нет.","\n\nAudio\nThis build references four MP3 files. Melody values 0 and 1 stop playback. The archive has no separate MP3 files."):"";
+        new AlertDialog.Builder(owner).setTitle(Ui.t("Состав · ","Details · ")+version).setMessage(image.describe()+sound+
+            Ui.t("\n\nАрхив содержит программу ESP32. Установка из AirBallu пока недоступна.","\n\nThe archive contains ESP32 firmware. AirBallu cannot install it yet."))
+            .setNegativeButton(Ui.close(),null).setPositiveButton("Hommyn",(d,i)->owner.openHommyn()).show();
     }
     private void fetch(Context app,Uri dest,MainActivity owner){
-        if(owner!=null)owner.toast("Проверяем образ прошивки…");
+        if(owner!=null)owner.toast(Ui.t("Проверяем образ прошивки…","Checking firmware image…"));
         new Thread(()->{
             File tmp=null;
             HttpsURLConnection http=null;
@@ -124,8 +124,8 @@ final class Firmware {
                     byte[] buf=new byte[32768];int n;
                     while((n=in.read(buf))!=-1)out.write(buf,0,n);
                 }
-                notify(app,"Архив "+version+" проверен и сохранён");
-            }catch(Exception failed){notify(app,owner!=null?"Не удалось подтвердить формат и целостность образа":"Не удалось проверить или сохранить архив");}
+                notify(app,Ui.t("Архив ","Archive ")+version+Ui.t(" проверен и сохранён"," verified and saved"));
+            }catch(Exception failed){notify(app,owner!=null?Ui.t("Не удалось подтвердить формат и целостность образа","Could not verify image format and integrity"):Ui.t("Не удалось проверить или сохранить архив","Could not verify or save archive"));}
             finally{if(http!=null)http.disconnect();if(tmp!=null&&!tmp.delete())tmp.deleteOnExit();}
         },"AirBallu firmware").start();
     }

@@ -74,7 +74,7 @@ final class Unit {
     }
 
     private static String checkedName(String room) {
-        if(!validName(room))throw new IllegalArgumentException("Укажите комнату до 32 знаков. Подойдут буквы, цифры, пробел, точка, дефис и подчёркивание.");
+        if(!validName(room))throw new IllegalArgumentException(Ui.t("Укажите комнату до 32 знаков. Подойдут буквы, цифры, пробел, точка, дефис и подчёркивание.","Enter a room name of up to 32 characters. Use letters, numbers, spaces, periods, hyphens and underscores."));
         return room;
     }
 
@@ -82,7 +82,7 @@ final class Unit {
         if(original==null)return parse(name,text);
         if(text.trim().isEmpty())return new Unit(original.id,checkedName(name.trim()),original.mac,original.token,original.type);
         Unit updated=parse(name,text);
-        if(original.type!=updated.type||!original.mac.equals(updated.mac))throw new IllegalArgumentException("Это ссылка другого устройства");
+        if(original.type!=updated.type||!original.mac.equals(updated.mac))throw new IllegalArgumentException(Ui.t("Это ссылка другого устройства","This link belongs to another device"));
         return new Unit(original.id,updated.name,updated.mac,updated.token,updated.type);
     }
 
@@ -98,17 +98,17 @@ final class Unit {
         String room = name.trim();
         Matcher link = share(text);
         if (!link.find() || !mac(link.group(2)).matches("[0-9a-f]{12}"))
-            throw new IllegalArgumentException("Нужна ссылка Hommyn вида rusklimat://device-share/…");
+            throw new IllegalArgumentException(Ui.t("Нужна ссылка Hommyn вида rusklimat://device-share/…","Use a Hommyn link beginning with rusklimat://device-share/…"));
         if (!link.group(1).matches("59|20"))
-            throw new IllegalArgumentException("Поддерживаются ASP-200S (59) и Olympio Legend (20)");
+            throw new IllegalArgumentException(Ui.t("Поддерживаются ASP-200S (59) и Olympio Legend (20)","Supported devices are ASP-200S (59) and Olympio Legend (20)"));
         String address=mac(link.group(2)), query=link.group(3);
         int type=Integer.parseInt(link.group(1));
         if(type==AC)for(String param:query.split("&"))
             if(param.startsWith("attributes_model=") && !param.equalsIgnoreCase("attributes_model=ballu_olympio_legend"))
-                throw new IllegalArgumentException("Для типа 20 поддерживается Ballu Olympio Legend");
-        if(link.find())throw new IllegalArgumentException("Вставьте одну ссылку Hommyn");
+                throw new IllegalArgumentException(Ui.t("Для типа 20 поддерживается Ballu Olympio Legend","Type 20 supports Ballu Olympio Legend"));
+        if(link.find())throw new IllegalArgumentException(Ui.t("Вставьте одну ссылку Hommyn","Paste one Hommyn link"));
         Matcher key = TOKEN.matcher(query);
-        if (!key.find()) throw new IllegalArgumentException("Проверьте ссылку и токен");
+        if (!key.find()) throw new IllegalArgumentException(Ui.t("Проверьте ссылку и токен","Check the link and token"));
         if(room.isEmpty())room=roomFromQuery(query);
         return new Unit(UUID.randomUUID().toString().substring(0,8),checkedName(room),address,hex(key.group(1)),type);
     }
@@ -124,11 +124,11 @@ final class Unit {
         String address = address(txt,"");
         if (!mac.equals(mac(address)) || !String.valueOf(type).equals(txt.get("devtype"))
             || !"rusclimate".equalsIgnoreCase(txt.getOrDefault("vendor","rusclimate")))
-            throw new IllegalArgumentException("Тип устройства не совпадает");
+            throw new IllegalArgumentException(Ui.t("Тип устройства не совпадает","Device type mismatch"));
         String pub = txt.getOrDefault("public","");
         if (!txt.getOrDefault("protocol","").matches("[23]") || !"29".equals(txt.get("curve"))
             || !pub.matches("[0-9a-fA-F]{64}"))
-            throw new IllegalArgumentException("Нет защищённого Syncleo v2");
+            throw new IllegalArgumentException(Ui.t("Нет защищённого Syncleo v2","Secure Syncleo v2 unavailable"));
         return hex(pub);
     }
 }

@@ -40,3 +40,5 @@ phone/peer.properties
 /*.png
 /phone/app/src/main/assets/dial.html
 /phone/app/src/main/assets/demo.html
+/phone/app/src/main/assets/*-en.html
+/watch-en/

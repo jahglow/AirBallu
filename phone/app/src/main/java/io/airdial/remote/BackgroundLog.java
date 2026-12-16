@@ -71,9 +71,9 @@ final class BackgroundLog {
         String key=ac?"A":"B";
         long last=log.getLong("last"+key,0);
         long age=System.currentTimeMillis()-last;
-        if(last<=0||age<0||age>=86400000L)return "За сутки фоновых замеров нет";
-        return "Последний замер в фоне · "+new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(last))
-            +" · "+(ac?"сплитов":"бризеров")+" "+log.getInt("count"+key,0);
+        if(last<=0||age<0||age>=86400000L)return Ui.t("За сутки фоновых замеров нет","No background readings in the last 24 hours");
+        return Ui.t("Последний замер в фоне · ","Last background reading · ")+new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(last))
+            +" · "+(ac?Ui.t("сплитов","ACs"):Ui.t("бризеров","breezers"))+" "+log.getInt("count"+key,0);
     }
     String report(){
         long now=Recorder.tick(),hour=now/60;
