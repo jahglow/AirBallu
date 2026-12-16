@@ -13,9 +13,16 @@ APK = "app-release-unsigned.apk"
 
 
 def api(path):
-    return subprocess.check_output(
-        ["gh", "api", "--hostname", "github.com", f"repos/{REPO}/actions/{path}"], cwd=ROOT
-    )
+    # A failed download can put a temporary signed redirect URL in gh's stderr.
+    try:
+        return subprocess.check_output(
+            ["gh", "api", "--hostname", "github.com", f"repos/{REPO}/actions/{path}"],
+            cwd=ROOT, stderr=subprocess.PIPE
+        )
+    except subprocess.CalledProcessError:
+        if path.endswith("/zip"):
+            sys.exit("Download blocked. Pass the original Actions artifact ZIP after RUN_ID.")
+        sys.exit("Cannot read the Actions run. Check the ID and GitHub CLI access.")
 
 
 def unpack(data, digest, revision):
@@ -36,8 +43,8 @@ def unpack(data, digest, revision):
 
 
 def main():
-    if len(sys.argv) != 2 or not sys.argv[1].isdigit():
-        sys.exit("Usage: python3 tools/fetch-build.py RUN_ID")
+    if len(sys.argv) not in (2, 3) or not sys.argv[1].isdigit():
+        sys.exit("Usage: python3 tools/fetch-build.py RUN_ID [ARTIFACT_ZIP]")
     run_id = sys.argv[1]
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     run = json.loads(api(f"runs/{run_id}"))
@@ -51,7 +58,10 @@ def main():
     if len(matches) != 1:
         sys.exit("Missing, expired or ambiguous Android artifact. Start a new build.")
     artifact = matches[0]
-    apk = unpack(api(f"artifacts/{artifact['id']}/zip"), artifact["digest"], revision)
+    if artifact["workflow_run"]["id"] != run["id"]:
+        sys.exit("Artifact belongs to another run.")
+    data = Path(sys.argv[2]).read_bytes() if len(sys.argv) == 3 else api(f"artifacts/{artifact['id']}/zip")
+    apk = unpack(data, artifact["digest"], revision)
     dest = ROOT / "phone" / "app" / "build" / "actions" / run_id / APK
     dest.parent.mkdir(parents=True, exist_ok=True)
     with dest.open("xb") as output:

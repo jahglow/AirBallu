@@ -138,7 +138,7 @@ The build job has read-only repository access. It receives no signing key. Its `
 ### Publishing a release
 
 1. Increase `versionCode` and `versionName` in `phone/app/build.gradle`. Keep the original application ID and signing certificate. Push reviewed changes to `main` and wait for **Build Android** to succeed.
-2. On the exact same commit, use Python 3 and GitHub CLI to retrieve the verified build from the repository root. Replace `RUN_ID` with the numeric ID in the Actions run URL. The helper verifies the run, revision, archive digest and APK checksum. For a local Android build use `cd phone && ./gradlew :app:assembleRelease` and set `apk` to `phone/app/build/outputs/apk/release/app-release-unsigned.apk` after returning to the root.
+2. On the exact same commit, use Python 3 and GitHub CLI to retrieve the verified build from the repository root. Replace `RUN_ID` with the numeric ID in the Actions run URL. The helper verifies the run, revision, archive digest and APK checksum. If access to the download redirect is blocked, download the original ZIP from the same Actions run and use `python3 tools/fetch-build.py RUN_ID /path/AirBallu-unsigned.zip`. Keep the ZIP intact. For a local Android build use `cd phone && ./gradlew :app:assembleRelease` and set `apk` to `phone/app/build/outputs/apk/release/app-release-unsigned.apk` after returning to the root.
 3. Put Android Build Tools 35 on `PATH`, sign in with GitHub CLI as the owner and write English release notes outside Git. Include compatibility, the watch pairing status and a short as-is notice. Use one signing method per release.
 
 ```sh
