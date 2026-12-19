@@ -2,7 +2,7 @@
   "app": {
     "bundleName": "io.airballu.watch",
     "vendor": "AirBallu",
-    "version": {"code": 1000021, "name": "1.0.21"}
+    "version": {"code": 1000024, "name": "1.0.24"}
   },
   "deviceConfig": {},
   "module": {

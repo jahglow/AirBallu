@@ -13,7 +13,8 @@ function part(s,start,end) {
 function layout(files,hml,css,name,k) {
   const blocks=hml.trim().split(/\n(?=    <(?:div|stack) class="(?:rooms|dial|history|settings)")/);
   if(blocks.length!==6)throw Error('Unexpected screen count');
-  const html=blocks[0]+'\n'+(k===3?blocks.slice(4).join('\n'):blocks[k+1]+'\n</div>');
+  const html=(blocks[0]+'\n'+(k===3?blocks.slice(4).join('\n'):blocks[k+1]+'\n</div>'))
+    .replaceAll(' on:touchcancel="cancel"','');
   const classes=new Set(Array.from(html.matchAll(/class="(\w+)"/g),m=>m[1]));
   const style=css.split('\n').filter(line=>classes.has(line.match(/^\.(\w+)/)?.[1])).join('\n');
   const dest=prefix+'pages/'+name+'/'+name;
@@ -59,7 +60,8 @@ function controller(source,menu,k) {
     dial?methods('power','melody')+methods('airChart','chart'):'',
     settings?methods('melody','defer')+methods('act','airChart'):'',
     settings||dial?methods('defer','act'):'',
-    dial?methods('begin'): ''
+    dial?methods('begin').replace('if (this.screen!==1||writing||draft||',
+      'if (drag) this.cancel();\n\t\tif (this.screen!==1||writing||draft||'): ''
   ].join('\n').trim().replace(/,$/,'');
   const receive=gt('receive.js');
   const script=`import router from '@system.router';
@@ -98,7 +100,7 @@ ${viewData}
         go('dial');
     },
     back: function() {
-        if (!active) { router.replace({uri:'pages/start/start'}); return; }
+        if (!active) { router.replace({uri:'pages/index/index'}); return; }
         if (this.screen===4) { reset=null; this.screen=3; this.ask({op:'get'}); return; }
         if (pageIndex===0) {
             if (this.ac && this.both) this.otherList(); else app.terminate();
@@ -133,12 +135,12 @@ module.exports=function build(files,read) {
   const hml=files[page+'hml'],css=files[page+'css'];
   for(const key of [prefix+'common/home.js',page+'hml',page+'css',page+'js'])delete files[key];
   const cfg=JSON.parse(read(config));
-  cfg.module.js[0].pages=['start',...names].map(s=>'pages/'+s+'/'+s);
+  cfg.module.js[0].pages=['index',...names].map(s=>'pages/'+s+'/'+s);
   files[config]=JSON.stringify(cfg,null,2)+'\n';
   files[prefix+'app.js']=gt('app.js');
   files[prefix+'common/link.js']=gt('link.js');
   for(const ext of ['js','hml','css'])
-    files[prefix+'pages/start/start.'+ext]=gt('start.'+ext).replace('__GT_VERSION__',cfg.app.version.name);
+    files[prefix+'pages/index/index.'+ext]=gt('start.'+ext).replace('__GT_VERSION__',cfg.app.version.name);
   names.forEach((name,k)=>{
     layout(files,hml,css,name,k);
     files[prefix+'pages/'+name+'/'+name+'.js']=controller(js,menu,k);

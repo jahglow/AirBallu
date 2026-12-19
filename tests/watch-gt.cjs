@@ -5,25 +5,37 @@ const files=require('../tools/watch-gt.cjs')(require('../tools/watch-i18n.cjs')(
 const root='entry/src/main/js/MainAbility/';
 const cfg=JSON.parse(files['entry/src/main/config.json']);
 const pages=cfg.module.js[0].pages;
-assert.deepEqual(pages,['start','rooms','dial','history','settings'].map(p=>'pages/'+p+'/'+p));
+assert.deepEqual(pages,['index','rooms','dial','history','settings'].map(p=>'pages/'+p+'/'+p));
 assert.equal(cfg.app.bundleName,'io.airballu.watch');
-assert.ok(files[root+'pages/start/start.hml'].includes(cfg.app.version.name));
-assert.doesNotMatch(files[root+'app.js']+files[root+'pages/start/start.js'],/getApp\(|wearengine|@system\.(device|configuration)|common\//);
+assert.ok(files[root+'pages/index/index.hml'].includes(cfg.app.version.name));
+assert.doesNotMatch(files[root+'app.js']+files[root+'pages/index/index.js'],/getApp\(|wearengine|@system\.(device|configuration)|common\//);
 for(const page of pages) {
   const js=files[root+page+'.js'];
   new vm.Script(js.replace(/^import .*$/gm,'').replace('export default','var view='));
   const hml=files[root+page+'.hml'];
+  assert.doesNotMatch(hml,/on:touchcancel/);
+  assert.doesNotMatch(js,/pages\/start\/start/);
   for(const [,handler] of hml.matchAll(/on:\w+="(\w+)/g))assert.match(js,new RegExp('\\b'+handler+':\\s*function'));
   for(const [,name] of hml.matchAll(/class="(\w+)"/g))assert.ok(files[root+page+'.css'].includes('.'+name+' '),name);
 }
 function instance(code,bindings) {
   return vm.runInNewContext('(function(){'+code.replace(/^import .*$/gm,'').replace('export default','return')+'})()',bindings);
 }
+{
+  const dial=instance(files[root+'pages/dial/dial.js'],{});
+  let cancelled=0;
+  const cancel=dial.cancel;
+  dial.screen=1;
+  dial.cancel=function(){ cancelled++;cancel.call(this); };
+  dial.leftStart({globalX:36,globalY:305});
+  dial.rightStart({globalX:430,globalY:271});
+  assert.equal(cancelled,1);
+}
 for(const lang of ['ru','en']){
   let target,clock=0,opens=0,loads=0;
   const timers=new Map();
   const context={router:{replace(r){target=r.uri}},setTimeout(fn,delay){timers.set(++clock,{fn,delay});return clock},clearTimeout(id){timers.delete(id)}};
-  const page=instance(files[root+'pages/start/start.js'],{...context,require(name){
+  const page=instance(files[root+'pages/index/index.js'],{...context,require(name){
     assert.equal(name,'@system.router');loads++;return context.router;
   }});
   Object.assign(page,page.data,{$t(){return lang}});

@@ -1,11 +1,11 @@
-console.info('AB21 start module');
+console.info('AB24 start module');
 var pending;
 export default {
     data: { caption:'Connect', hint:'Phone connection' },
-    onInit: function() { console.info('AB21 start init'); },
-    onReady: function() { console.info('AB21 start ready'); },
+    onInit: function() { console.info('AB24 start init'); },
+    onReady: function() { console.info('AB24 start ready'); },
     onShow: function() {
-        console.info('AB21 start show');
+        console.info('AB24 start show');
         try {
             var ru = this.$t('strings.lang') !== 'en';
             this.caption = ru ? 'Подключить' : 'Connect';
@@ -14,11 +14,11 @@ export default {
             this.caption = 'Подключить';
             this.hint = 'Связь с телефоном';
         }
-        console.info('AB21 locale ready');
+        console.info('AB24 locale ready');
     },
     connect: function() {
         if (pending) return;
-        console.info('AB21 tap');
+        console.info('AB24 tap');
         this.caption = 'Wear Engine…';
         var self = this;
         pending = setTimeout(function() {
@@ -26,9 +26,9 @@ export default {
             try {
                 var router = require('@system.router');
                 if (!router || !router.replace) throw Error('router');
-                console.info('AB21 router ready');
+                console.info('AB24 router ready');
                 router.replace({uri:'pages/rooms/rooms'});
-            } catch (err) { self.caption = 'E01 · Retry'; console.error('AB21 E01'); }
+            } catch (err) { self.caption = 'E01 · Retry'; console.error('AB24 E01'); }
         },250);
     },
     onHide: function() {
