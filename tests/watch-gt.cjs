@@ -5,7 +5,7 @@ const files=require('../tools/watch-gt.cjs')(require('../tools/watch-i18n.cjs')(
 const root='entry/src/main/js/MainAbility/';
 const cfg=JSON.parse(files['entry/src/main/config.json']);
 const pages=cfg.module.js[0].pages;
-assert.deepEqual(pages,['index','rooms','dial','history','settings'].map(p=>'pages/'+p+'/'+p));
+assert.deepEqual(pages,['index','rooms','dial','history','settings','companion'].map(p=>'pages/'+p+'/'+p));
 assert.equal(cfg.app.bundleName,'io.airballu.watch');
 assert.ok(files[root+'pages/index/index.hml'].includes(cfg.app.version.name));
 assert.doesNotMatch(files[root+'app.js']+files[root+'pages/index/index.js'],/getApp\(|wearengine|@system\.(device|configuration)|common\//);
@@ -140,3 +140,25 @@ for(const lang of ['ru','en']){
   assert.ok(calls.every(({q})=>q.op==='get'&&q.l===1&&q.b===1&&q.v===1));
 }
 console.log('GT automatic device lists, retries, empty/offline states and cancellation passed');
+for(const width of [390,408,454,466]){
+  const build=require('../tools/watch-gt.cjs')(require('../tools/watch-i18n.cjs')(read,width),read);
+  const page=(name,ext='hml')=>build[root+'pages/'+name+'/'+name+'.'+ext];
+  const rooms=page('rooms'),settings=page('settings'),history=page('history');
+  assert.match(rooms,/<list class="devices"/);
+  assert.match(rooms,/list-item class="deviceRow" for="{{rooms}}"/);
+  assert.match(rooms,/<input type="button" class="qrKey"/);
+  assert.match(rooms,/<swiper class="titles"/);
+  assert.match(settings,/<list-item class="menuRow"/);
+  assert.match(settings,/<input class="confirmReset" type="button"/);
+  assert.match(history,/<swiper class="charts".*vertical="true".*on:change="chartChanged"/);
+  assert.match(history,/class="side"/);
+  assert.equal((history.match(/<chart class="spark"/g)||[]).length,4);
+  assert.ok(page('companion').includes('<qrcode class="code" value="https://github.com/jahglow/AirBallu/releases/latest">'));
+  const [,w,h]=page('companion','css').match(/\.code \{ width:(\d+)px; height:(\d+)px/);
+  assert.equal(w,h);assert.equal(Number(w)%8,0);
+  for(const name of ['dial','rooms','history','settings']){
+    assert.match(page(name,'css'),/to \{ transform: translateX\(0px\)/);
+    assert.ok(page(name,'css').includes('width:'+width+'px; height:'+width+'px;'));
+  }
+}
+console.log('Native Lite controls, charts, QR and transition bounds passed for four round sizes');

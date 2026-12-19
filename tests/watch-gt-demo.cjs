@@ -5,7 +5,7 @@ const root='entry/src/main/js/MainAbility/';
 const files=require('../tools/watch-gt-demo.cjs')(build());
 const config=JSON.parse(files['entry/src/main/config.json']);
 assert.equal(config.app.bundleName,'io.airballu.watch');
-assert.equal(config.app.version.name,'1.0.26');
+assert.equal(config.app.version.name,'1.0.27');
 assert.match(build()[root+'common/link.js'],/@system.wearengine/);
 for(const [file,text] of Object.entries(files)){
   if(file.endsWith('.js'))assert.doesNotMatch(text,/wearengine|io\.airdial|@system\.(fetch|storage|request|bluetooth)/i);

@@ -1,0 +1,14 @@
+.menu { background-color:#080e16; width:466px; height:318px; }
+.menuRow { width:466px; height:98px; flex-direction:row; justify-content:center; align-items:center; }
+.action { width:370px; height:88px; border-radius:44px; flex-direction:row; align-items:center; }
+.icon { width:39px; height:39px; margin-left:19px; }
+.actionName { width:204px; height:72px; font-size:24px; margin-left:10px; text-overflow:ellipsis; }
+.mark { width:88px; height:55px; color:#58edd1; text-align:center; font-size:22px; }
+.filterRow { width:370px; height:88px; flex-direction:row; align-items:center; }
+.life { width:240px; height:65px; margin-left:20px; flex-direction:column; }
+.lifeTitle { width:240px; height:43px; flex-direction:row; justify-content:space-between; align-items:center; }
+.lifeName { height:43px; font-size:25px; color:#f4f7ff; }
+.percent { height:43px; font-size:23px; }
+.remaining { width:240px; height:16px; stroke-width:10px; margin-top:3px; background-color:#354558; }
+.reset { width:88px; height:88px; margin-left:22px; border-radius:44px; background-color:#151f2c; align-items:center; justify-content:center; }
+.resetIcon { width:40px; height:40px; }

@@ -1,0 +1,8 @@
+@keyframes enterRight {
+    from { transform: translateX(150px); }
+    to { transform: translateX(0px); }
+}
+@keyframes enterLeft {
+    from { transform: translateX(-150px); }
+    to { transform: translateX(0px); }
+}

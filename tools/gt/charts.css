@@ -1,0 +1,4 @@
+.charts { width:390px; height:250px; background-color:#080e16; }
+.side { width:18px; height:80px; left:447px; top:193px; flex-direction:column; align-items:center; justify-content:center; }
+.vDot { width:10px; height:10px; border-radius:5px; background-color:#626975; }
+.vActive { width:10px; height:24px; border-radius:5px; background-color:#65aaff; margin-top:10px; margin-bottom:10px; }

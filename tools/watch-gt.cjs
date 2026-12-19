@@ -158,7 +158,7 @@ module.exports=function build(files,read) {
   const hml=files[page+'hml'],css=files[page+'css'];
   for(const key of [prefix+'common/home.js',page+'hml',page+'css',page+'js'])delete files[key];
   const cfg=JSON.parse(read(config));
-  cfg.module.js[0].pages=['index',...names].map(s=>'pages/'+s+'/'+s);
+  cfg.module.js[0].pages=['index',...names,'companion'].map(s=>'pages/'+s+'/'+s);
   files[config]=JSON.stringify(cfg,null,2)+'\n';
   files[prefix+'app.js']=gt('app.js');
   files[prefix+'common/link.js']=gt('link.js');
@@ -168,5 +168,6 @@ module.exports=function build(files,read) {
     layout(files,hml,css,name,k);
     files[prefix+'pages/'+name+'/'+name+'.js']=controller(js,menu,k);
   });
+  require('./gt/paging.cjs')(files,prefix,Number(css.match(/\.root { width:(\d+)px/)[1]));
   return files;
 };

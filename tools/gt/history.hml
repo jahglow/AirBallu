@@ -1,0 +1,33 @@
+<div class="root">
+    <stack class="root" if="{{screen === 2}}">
+        <div class="history" on:swipe="swipe">
+            <text class="back" style="font-size: {{roomSize}};" on:click="back">‹  {{room}}</text>
+            <text class="source" on:click="nextChart">{{chartSource}}</text>
+            <swiper class="charts" index="{{chartIndex}}" vertical="true" loop="false" duration="250" on:change="chartChanged">
+                <div class="combined" on:click="nextChart">
+                    <div class="legend">
+                        <text class="gas">CO2 · ppm</text>
+                        <text class="amount" style="color: {{lastInk}};">{{lastCO2}}</text>
+                    </div>
+                    <stack class="strip">
+                        <chart class="spark" type="bar" options="{{chartOps}}" datasets="{{track}}"></chart>
+                        <chart class="spark" if="{{ready && overview}}" type="bar" options="{{chartOps}}" datasets="{{series}}"></chart>
+                    </stack>
+                    <div class="legend">
+                        <text class="intakeLabel">{{caption3}}</text>
+                        <text class="amount">{{lastIntake}}</text>
+                    </div>
+                    <stack class="strip">
+                        <chart class="spark" type="bar" options="{{chartOps}}" datasets="{{track}}"></chart>
+                        <chart class="spark" if="{{ready && overview}}" type="bar" options="{{chartOps}}" datasets="{{intakeBars}}"></chart>
+                    </stack>
+                </div>
+                __DETAIL__
+            </swiper>
+            __FOOTER__
+        </div>
+        <div class="side">
+            <div class="vActive" if="{{overview}}"></div><div class="vDot"></div><div class="vActive" if="{{detail}}"></div>
+        </div>
+    </stack>
+</div>

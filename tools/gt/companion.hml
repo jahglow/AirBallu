@@ -1,0 +1,8 @@
+<div class="companion" on:swipe="back">
+    <text class="title" on:click="back">‹  AirBallu · Android</text>
+    <div class="paper">
+        <qrcode class="code" value="https://github.com/jahglow/AirBallu/releases/latest"></qrcode>
+    </div>
+    <text class="source">GitHub · APK</text>
+    <input type="button" class="close" value="{{label}}" on:click="back"></input>
+</div>

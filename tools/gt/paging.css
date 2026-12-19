@@ -1,0 +1,3 @@
+.dots { width:104px; height:20px; flex-direction:row; align-items:center; justify-content:center; }
+.dot { width:10px; height:10px; margin-left:5px; margin-right:5px; border-radius:5px; background-color:#626975; }
+.active { width:24px; height:10px; margin-left:5px; margin-right:5px; border-radius:5px; background-color:#65aaff; }

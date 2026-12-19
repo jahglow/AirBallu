@@ -1,0 +1,11 @@
+.devicePage { width:466px; height:344px; flex-direction:column; align-items:center; }
+.devices { width:466px; height:344px; flex-direction:column; background-color:#080e16; }
+.deviceRow { width:466px; height:109px; flex-direction:row; justify-content:center; align-items:center; }
+.room { width:354px; height:99px; border-radius:49px; background-color:#151f2c; flex-direction:row; align-items:center; }
+.unit { width:62px; height:62px; margin-left:14px; }
+.roomInfo { width:180px; height:84px; margin-left:9px; flex-direction:column; justify-content:center; }
+.name { width:180px; height:42px; font-size:29px; color:#f4f7ff; text-overflow:ellipsis; }
+.roomMode { width:180px; height:34px; flex-direction:row; align-items:center; }
+.mode { width:180px; height:34px; font-size:23px; color:#a8b7c8; }
+.degrees { width:58px; font-size:30px; text-align:right; color:#ffb66c; }
+.next { width:27px; font-size:35px; color:#9daec2; text-align:center; }
