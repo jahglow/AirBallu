@@ -6,11 +6,13 @@ root=$(cd "$(dirname "$0")/.." && pwd -P)
 target=${2:-watch-auto}
 if [[ $# -lt 2 && ! -d "$root/watch-auto" ]]; then target=watch; fi
 mode=${1:---check}
-case "$target" in watch|watch-auto|watch-en) ;; *) die 'Choose watch-auto, watch or watch-en.';; esac
-[[ $# -le 2 && ( "$mode" == --check || "$mode" == --build ) ]] || die 'Usage: tools/build-watch.sh [--check|--build] [watch-auto|watch|watch-en]'
+case "$target" in watch|watch-auto|watch-en|watch-gt) ;; *) die 'Choose watch-auto, watch-gt, watch or watch-en.';; esac
+[[ $# -le 2 && ( "$mode" == --check || "$mode" == --build ) ]] || die 'Usage: tools/build-watch.sh [--check|--build] [watch-auto|watch-gt|watch|watch-en]'
 cd "$root/$target" || die 'Generate the requested watch project first.'
 printf 'Project: %s\n' "$target"
-for file in build-profile.json5 hvigor/hvigor-config.json5 entry/build-profile.json5 entry/src/main/config.json entry/src/main/js/MainAbility/common/{wearengine,peer}.js; do
+transport=wearengine
+if [[ "$target" == watch-gt ]]; then transport=link; fi
+for file in build-profile.json5 hvigor/hvigor-config.json5 entry/build-profile.json5 entry/src/main/config.json entry/src/main/js/MainAbility/common/{"$transport",peer}.js; do
     [[ -s $file ]] || die "Missing $file"
 done
 command -v python3 >/dev/null || die 'Install Python 3 to validate the project.'

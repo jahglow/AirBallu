@@ -138,7 +138,7 @@ module.exports=function build(files,read) {
   files[prefix+'app.js']=gt('app.js');
   files[prefix+'common/link.js']=gt('link.js');
   for(const ext of ['js','hml','css'])
-    files[prefix+'pages/start/start.'+ext]=gt('start.'+ext).replace('1.0.18',cfg.app.version.name);
+    files[prefix+'pages/start/start.'+ext]=gt('start.'+ext).replace('__GT_VERSION__',cfg.app.version.name);
   names.forEach((name,k)=>{
     layout(files,hml,css,name,k);
     files[prefix+'pages/'+name+'/'+name+'.js']=controller(js,menu,k);
