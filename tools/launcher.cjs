@@ -12,8 +12,14 @@ async function launcher() {
   await source.clone().resize(288,288)
     .extend({left:72,right:72,top:72,bottom:72,extendWith:'copy'})
     .png({palette:true,colours:128,dither:0}).toFile(foreground);
-  await source.resize(100,100).png({palette:true,colours:128,dither:0})
-    .toFile(path.join(root,'watch/entry/src/main/resources/base/media/icon.png'));
+  await watchIcons(source,root);
+}
+async function watchIcons(source,root) {
+  const media=path.join(root,'watch/entry/src/main/resources/base/media');
+  for(const [name,size] of [['icon',114],['icon_small',41]])
+    await source.clone().resize(size,size).ensureAlpha().png({palette:false})
+      .toFile(path.join(media,name+'.png'));
 }
 module.exports=launcher;
+module.exports.watchIcons=watchIcons;
 if(require.main===module)launcher().catch(e=>{console.error(e);process.exit(1)});

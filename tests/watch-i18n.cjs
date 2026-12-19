@@ -2,6 +2,11 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const generate=require('../tools/watch-i18n.cjs');
 const read=f=>fs.readFileSync(path.join(__dirname,'../watch',f),'utf8');
+for(const [name,size] of [['icon',114],['icon_small',41]]){
+  const png=fs.readFileSync(path.join(__dirname,'../watch/entry/src/main/resources/base/media',name+'.png'));
+  assert.equal(png.toString('ascii',1,4),'PNG');
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[size,size],name);
+}
 const files=generate(read),base='entry/src/main/js/MainAbility/',page=base+'pages/home/home.';
 const js=files[base+'common/home.js'],hml=files[page+'hml'];
 assert.ok(!js.includes('.split(/'));
