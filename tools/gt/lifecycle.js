@@ -1,0 +1,67 @@
+var active = false, opening, session, connecting, generation = 0;
+function logStage(stage) { console.info('AB18 ' + pageName + ' ' + stage); }
+function russian(page) {
+    try { return page.$t('strings.lang') !== 'en'; } catch (ignore) { return true; }
+}
+function shutdown() {
+    if (!active) return;
+    active = false;
+    generation++;
+    if (opening) clearTimeout(opening);
+    opening = null;
+    clearTimeout(limit); clearTimeout(poll); clearTimeout(noteTimer);
+    clearTimeout(turboTimer); clearTimeout(tempTimer); clearTimeout(choiceTimer);
+    tempTimer = null; pendingChoice = null; draft = null; drag = null;
+    writable = false; writing = false; ticket = ''; online = false;
+    loadingHistory = false; cached = null; extras = []; reset = null; menuKey = '';
+    if (connecting) link.stop();
+    connecting = false;
+}
+function go(name) {
+    if (!active || writing || draft || pendingChoice) return;
+    logStage('to ' + name);
+    shutdown();
+    router.replace({uri:'pages/' + name + '/' + name});
+}
+function beginPage(view) {
+    if (active) return;
+    active = true;
+    var run = ++generation;
+    logStage('show');
+    session = getApp().data;
+    view.screen = pageIndex;
+    view.category(!!session.ac);
+    if (pageIndex) {
+        if (!session.row) { go('rooms'); return; }
+        current = JSON.parse(session.row);
+        selected = current[0]; rows = [current];
+        metric = session.metric;
+        deadlines = session.turbo ? JSON.parse(session.turbo) : {};
+        view.room = current[1]; view.roomSize = roomFont(view.room,true);
+        view.status = ru ? 'Подключение…' : 'Connecting…';
+        if (pageIndex===2) view.chartSource = view.status;
+    } else {
+        view.info = ru ? 'Подключение…' : 'Connecting…';
+    }
+    opening = setTimeout(function() {
+        opening = null;
+        if (!active || run!==generation) return;
+        logStage('engine');
+        connecting = true;
+        limit = setTimeout(function() {
+            if (active && run===generation) view.fail(ru ? 'Нет связи' : 'Offline');
+        },5000);
+        link.start(function(raw) {
+            if (active && run===generation) view.receive(raw);
+        },function() {
+            if (!active || online || run!==generation) return;
+            logStage('connected');
+            online = true;
+            var query = {op:'get',j:1};
+            if (pageIndex===1 || pageIndex===2) query.h = view.ac ? 0 : 1;
+            view.ask(query);
+        },function(msg) {
+            if (active && run===generation) view.fail(msg);
+        },ru);
+    },300);
+}

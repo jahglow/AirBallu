@@ -1,0 +1,6 @@
+.start { width:466px; height:466px; flex-direction:column; align-items:center; background-color:#080e16; padding-top:92px; }
+.title { width:346px; height:68px; text-align:center; font-size:50px; color:#f4f7ff; }
+.hint { width:358px; height:42px; text-align:center; font-size:24px; color:#b9c9dc; }
+.connect { width:280px; height:80px; margin-top:28px; border-radius:40px; background-color:#103b3b; justify-content:center; align-items:center; }
+.caption { width:264px; height:60px; text-align:center; font-size:28px; color:#58edd1; }
+.version { width:200px; height:40px; margin-top:26px; font-size:20px; color:#a8b7c8; text-align:center; }

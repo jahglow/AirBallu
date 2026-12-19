@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const exec=require('node:child_process').execFileSync;
 const english=require('./english.cjs');
-const root=path.join(__dirname,'..'), out=path.join(root,'watch-auto');
+const root=path.join(__dirname,'..');
 const main='entry/src/main/', ability=main+'js/MainAbility/';
 const page=ability+'pages/home/home.', link=ability+'common/link.js';
 const cy=/[А-Яа-яЁё]/;
@@ -121,6 +121,8 @@ export default home;
 }
 module.exports=generate;
 if(require.main===module){
+  const gt=process.argv[2]==='--gt';
+  const out=path.join(root,gt?'watch-gt':'watch-auto');
   const tracked=exec('git',['ls-files','-z','--','watch/'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
   if(!tracked.length)throw Error('Run in an AirBallu Git checkout');
   const read=file=>fs.readFileSync(path.join(root,'watch',file),'utf8');
@@ -129,11 +131,13 @@ if(require.main===module){
   if(!/"signingConfigs"\s*:\s*\[\s*\]/.test(read(profile))||
      (fs.existsSync(target)&&fs.readFileSync(target,'utf8')!==read(profile)))
     throw Error('Preserve local signing settings. Generate from a clean watch profile before configuring DevEco signing.');
-  const args=process.argv.slice(2);
+  const args=process.argv.slice(gt?3:2);
   if(args.length>1 || (args.length && !/^--round=(390|408|454|466)$/.test(args[0])))throw Error('Expected --round=390, 408, 454 or 466');
-  const files=generate(read,args.length?Number(args[0].slice(8)):undefined);
+  const files=generate(read,args.length?Number(args[0].slice(8)):gt?466:undefined);
+  if(gt)require('./watch-gt.cjs')(files,read);
   for(const name of tracked){
     const rel=name.slice('watch/'.length);
+    if(gt&&rel.startsWith(ability+'pages/home/'))continue;
     if(!(rel in files))files[rel]=fs.readFileSync(path.join(root,name));
   }
   for(const [rel,data] of Object.entries(files)){
@@ -141,5 +145,5 @@ if(require.main===module){
     fs.mkdirSync(path.dirname(dest),{recursive:true});
     fs.writeFileSync(dest,data);
   }
-  console.log('Generated watch-auto with automatic Russian / English UI');
+  console.log('Generated '+path.basename(out)+' with automatic Russian / English UI');
 }

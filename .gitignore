@@ -43,6 +43,7 @@ phone/peer.properties
 /phone/app/src/main/assets/*-en.html
 /watch-en/
 /watch-auto/
+/watch-gt/
 *.csr
 *.p7c
 *.p8

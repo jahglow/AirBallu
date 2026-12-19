@@ -1,0 +1,6 @@
+<div class="start">
+    <text class="title">AirBallu</text>
+    <text class="hint">{{hint}}</text>
+    <div class="connect" on:click="connect"><text class="caption">{{caption}}</text></div>
+    <text class="version">1.0.18</text>
+</div>
