@@ -49,9 +49,9 @@ const fs=require('fs');
    const blade=n.querySelector('.fanBlade'),icon=blade.getBoundingClientRect();
    const digit=n.querySelector('.fanLevel').getBoundingClientRect();
    return [icon.width,icon.height,Number(getComputedStyle(blade).opacity),digit.x,
-     digit.x<icon.x && Math.abs(digit.right-(icon.x+icon.width/2))<1];
+     digit.x<icon.x && Math.abs(digit.right-icon.x-6)<1];
  }));
- assert.ok(badges.every(b=>b[0]===22 && b[1]===22 && b[2]===.6 && b[3]===badges[0][3] && b[4]));
+ assert.ok(badges.every(b=>b[0]===22 && b[1]===22 && b[2]===.85 && b[3]===badges[0][3] && b[4]));
  const symbols=()=>p.evaluate(()=>Array.from(document.querySelectorAll('.roomMode'),row=>
    Array.from(row.querySelectorAll('img'),im=>Object.keys(assets).find(name=>assets[name]===im.src).split('/').pop().split('.')[0])));
  const checkRows=async()=>assert.ok(await p.locator('.roomMode').evaluateAll(lines=>lines.every(line=>{
@@ -108,8 +108,7 @@ const fs=require('fs');
  assert.equal(await slide(),'0');assert.equal(await p.evaluate(()=>vm.right),70);
  const speed=await p.locator('.speed').boundingBox(),temp=await p.locator('swiper').boundingBox();
  assert.ok(speed.x<outer.x+W/2 && temp.x>=outer.x+W/2);
- await p.waitForSelector('swiper[index="1"]');
- assert.ok(await p.locator('.tempSlide').first().evaluate(n=>n.getAnimations().length>0));
+ await p.waitForFunction(()=>document.querySelector('swiper[index="1"] .tempSlide')?.getAnimations().length>0,null,{polling:'raf'});
  await p.waitForTimeout(475);
  assert.equal(await p.evaluate(()=>vm.right),70);
  assert.equal(await p.locator('.temperature').last().textContent(),'19');

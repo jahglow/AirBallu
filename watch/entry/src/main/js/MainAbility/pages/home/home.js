@@ -300,7 +300,7 @@ export default {
 			for (var i = 0; i < rows.length; i++) {
 				var r = rows[i],mode = r[2],run = mode > 0;
 				var state=indicators(r,this.ac),extra=state.extra,j;
-				var size = Math.min(22,Math.floor(113 / (extra.length||1)) - 3) + 'px';
+				var size = Math.min(22,Math.floor(109 / (extra.length||1)) - 3) + 'px';
 				for (j = 0; j < extra.length; j++) extra[j] = { src:art + extra[j] + '.png',size:size };
 				var value = this.ac ? (r[4] > 0 ? r[4] + '°' : '–') : (r[15]!==-1000 ? Math.round(r[15] / 10) + '°' : '–');
 				list.push({ name:r[1],size:roomFont(r[1],false),id:r[0],detail: mode < 0 ? 'Нет связи' : (this.ac ? acModes : modes)[mode],
