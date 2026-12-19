@@ -57,7 +57,12 @@ function send(body,fail) {
     if (!ready) { fail(); return; }
     try {
         engine.sendMsg({deviceId:'remote',bundleName:peer.pkg,abilityName:'',message:body,
-            success:function(){},fail:function(){ if (run===epoch) fail(); }});
-    } catch (ignore) { fail(); }
+            success:function(){ if (run===epoch) console.info('AB25 send ok'); },
+            fail:function(error,code){
+                if (run!==epoch) return;
+                console.info('AB25 send fail '+(typeof code==='number'?code:'unknown'));
+                fail();
+            }});
+    } catch (ignore) { if (run===epoch) { console.info('AB25 send exception'); fail(); } }
 }
 export default {start:start,stop:stop,send:send};

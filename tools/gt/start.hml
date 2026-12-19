@@ -1,6 +1,5 @@
-<div class="start">
+<div class="start" on:click="connect">
     <text class="title">AirBallu</text>
     <text class="hint">{{hint}}</text>
-    <div class="connect" on:click="connect"><text class="caption">{{caption}}</text></div>
     <text class="version">__GT_VERSION__</text>
 </div>

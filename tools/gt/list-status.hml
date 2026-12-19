@@ -1,0 +1,5 @@
+            <div class="notice" if="{{info !== ''}}" on:click="refresh">
+                <text class="message">{{info}}</text>
+                <text class="advice" if="{{help !== ''}}">{{help}}</text>
+                <text class="retry" if="{{retry !== ''}}">{{retry}}</text>
+            </div>

@@ -13,13 +13,14 @@ function part(s,start,end) {
 function layout(files,hml,css,name,k) {
   const blocks=hml.trim().split(/\n(?=    <(?:div|stack) class="(?:rooms|dial|history|settings)")/);
   if(blocks.length!==6)throw Error('Unexpected screen count');
-  const html=(blocks[0]+'\n'+(k===3?blocks.slice(4).join('\n'):blocks[k+1]+'\n</div>'))
+  let html=(blocks[0]+'\n'+(k===3?blocks.slice(4).join('\n'):blocks[k+1]+'\n</div>'))
     .replaceAll(' on:touchcancel="cancel"','');
+  if(k===0)html=html.replace(/^ +<text class="message".*$/m,gt('list-status.hml').trimEnd());
   const classes=new Set(Array.from(html.matchAll(/class="(\w+)"/g),m=>m[1]));
   const style=css.split('\n').filter(line=>classes.has(line.match(/^\.(\w+)/)?.[1])).join('\n');
   const dest=prefix+'pages/'+name+'/'+name;
   files[dest+'.hml']=html+'\n';
-  files[dest+'.css']=style+'\n';
+  files[dest+'.css']=style.split('\n').filter(line=>k!==0||!line.startsWith('.message ')).join('\n')+'\n'+(k===0?gt('list-status.css'):'');
 }
 
 function controller(source,menu,k) {
@@ -38,7 +39,7 @@ function controller(source,menu,k) {
     captions.push('this.caption'+i+'=ru?'+JSON.stringify(labels.split('|')[i])+':'+JSON.stringify(english.split('|')[i])+';');
   }
   const fields=[
-    "rooms:[],info:'',heading:'',unitIcon:'',both:false",
+    "rooms:[],info:'',retry:'',help:'',heading:'',unitIcon:'',both:false",
     section("speed: '–'","overview: false")+section('showFlow: false,','empty:')+"countdown:'',upperLabel:'',powerText:'',powerFill:'',speedFont:'72px'",
     section('overview: false','showFlow: false').trim().slice(0,-1),
     "actions:[],empty:'',resetName:''"
@@ -46,13 +47,16 @@ function controller(source,menu,k) {
   const viewData="data:{screen:"+k+",ac:false,breezer:true,room:'',roomSize:'28px',status:'',statusColor:gray,"+[fields[k],...keys].join(',')+"},";
   const language=section('var next = russian(this);','var labels = (ru?')+captions.join('\n');
   const row=section('current = find(selected);','if (!current) {');
-  const listView=section('this.stopTemps(); this.tempPage = 0; this.screen = 0;', '\n\t\tvar c = current;');
+  const listView=section('this.stopTemps(); this.tempPage = 0; this.screen = 0;', '\n\t\tvar c = current;')
+    .replace("detail: mode < 0 ?", "detail: !online ? (ru?'Обновить':'Retry') : mode < 0 ?")
+    .replace('this.rooms = list;', "this.rooms = list; if (!list.length) { this.retry=ru?'Обновить':'Refresh'; this.help=ru?'Добавьте прибор в AirBallu на телефоне':'Add a device in AirBallu on your phone'; }")
+    .replace('(ru?"Добавьте устройство":"Add a device")', "(ru?'Нет устройств':'No devices')");
   const dialView=section('var c = current;', 'if (this.screen===3) {')+section('this.numbers(!this.ac','\n\t},');
   const settingView='var c = current; this.status = caption(c); this.statusColor = writable && c[2]>0 ? green : gray;'+section('if (this.screen===3) {\n\t\t\tif (this.ac&&extras','this.numbers(!this.ac');
   const render=list?'if (!current) {'+listView:dial?dialView:settings?settingView:'';
   const actions=[
-    list?methods('otherList','connect'):'',
-    methods('ask','receive'),
+    list?methods('otherList','connect').replace('!online||!this.both','!this.both'):'',
+    list?gt('request-list.js')+methods('schedule','receive'):methods('ask','receive'),
     dial?methods('numbers','note'):'stopTemps: function(){},',
     methods('note','refresh'),
     methods('dropRead','clearCharts'),
@@ -63,7 +67,7 @@ function controller(source,menu,k) {
     dial?methods('begin').replace('if (this.screen!==1||writing||draft||',
       'if (drag) this.cancel();\n\t\tif (this.screen!==1||writing||draft||'): ''
   ].join('\n').trim().replace(/,$/,'');
-  const receive=gt('receive.js');
+  const receive=list?'':gt('receive.js');
   const script=`import router from '@system.router';
 import link from '../../common/link.js';
 import app from '@system.app';
@@ -84,23 +88,42 @@ ${viewData}
     fail: function(msg) {
         logStage('offline');
         shutdown();
-        if (pageIndex===0) { this.rooms=[]; this.info=msg; this.both=false; return; }
+        ${list?`this.retry=ru?'Повторить':'Retry';
+        if (session.names) {
+            var groups=JSON.parse(session.names);
+            this.category(groups[1].length>0&&(this.ac||!groups[0].length));
+            rows=groups[this.ac?1:0]; other=groups[this.ac?0:1];
+            if (rows.length) {
+                this.both=other.length>0;
+                this.updateView();
+                return;
+            }
+        }
+        this.heading=ru?'Устройства':'Devices';
+        this.rooms=[]; this.info=msg; this.both=false;
+        this.help=ru?'Откройте AirBallu на телефоне':'Open AirBallu on your phone';`:`
         this.status=msg; this.statusColor=amber;
         this.chartSource=msg; this.showFlow=false;
-        this.actions=[]; this.empty=msg;
+        this.actions=[]; this.empty=msg;`}
     },
     refresh: function(){
         if (!active) beginPage(this);
         else if (online && !ticket && !draft && !pendingChoice) this.ask({op:'get',j:2});
     },
     open: function(id) {
+        if (!online) { this.refresh(); return; }
         var item=find(id);
-        if (!item || !online) return;
+        if (!item) return;
         session.row=JSON.stringify(item); session.ac=this.ac; session.metric=6;
         go('dial');
     },
     back: function() {
-        if (!active) { router.replace({uri:'pages/index/index'}); return; }
+        if (!active) {
+            if (pageIndex===0) {
+                if (this.ac && this.both) this.otherList(); else app.terminate();
+            } else router.replace({uri:'pages/rooms/rooms'});
+            return;
+        }
         if (this.screen===4) { reset=null; this.screen=3; this.ask({op:'get'}); return; }
         if (pageIndex===0) {
             if (this.ac && this.both) this.otherList(); else app.terminate();
@@ -110,7 +133,7 @@ ${viewData}
     },
     swipe: function(e) {
         if (e.direction==='right') { this.back(); return; }
-        if (!active) return;
+        if (!active && pageIndex!==0) return;
         if (e.direction==='left') {
             if (pageIndex===0 && !this.ac) this.otherList();
             else if (pageIndex===1 && !this.ac) this.chart(6);

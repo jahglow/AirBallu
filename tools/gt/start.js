@@ -1,38 +1,35 @@
-console.info('AB24 start module');
+console.info('AB25 start module');
 var pending;
+function cancel() {
+    if (pending) clearTimeout(pending);
+    pending = null;
+}
 export default {
-    data: { caption:'Connect', hint:'Phone connection' },
-    onInit: function() { console.info('AB24 start init'); },
-    onReady: function() { console.info('AB24 start ready'); },
+    data: { hint:'Loading devices…' },
+    onInit: function() { console.info('AB25 start init'); },
+    onReady: function() { console.info('AB25 start ready'); },
     onShow: function() {
-        console.info('AB24 start show');
-        try {
-            var ru = this.$t('strings.lang') !== 'en';
-            this.caption = ru ? 'Подключить' : 'Connect';
-            this.hint = ru ? 'Связь с телефоном' : 'Phone connection';
-        } catch (ignore) {
-            this.caption = 'Подключить';
-            this.hint = 'Связь с телефоном';
-        }
-        console.info('AB24 locale ready');
+        console.info('AB25 start show');
+        this.connect();
     },
     connect: function() {
         if (pending) return;
-        console.info('AB24 tap');
-        this.caption = 'Wear Engine…';
-        var self = this;
+        var self=this, ru=true;
+        try { ru=this.$t('strings.lang') !== 'en'; } catch (ignore) {}
+        this.hint=ru?'Загрузка устройств…':'Loading devices…';
         pending = setTimeout(function() {
             pending = null;
             try {
                 var router = require('@system.router');
                 if (!router || !router.replace) throw Error('router');
-                console.info('AB24 router ready');
+                console.info('AB25 router ready');
                 router.replace({uri:'pages/rooms/rooms'});
-            } catch (err) { self.caption = 'E01 · Retry'; console.error('AB24 E01'); }
-        },250);
+            } catch (err) {
+                self.hint=ru?'Нажмите для повтора':'Tap to retry';
+                console.error('AB25 E01');
+            }
+        },120);
     },
-    onHide: function() {
-        if (pending) clearTimeout(pending);
-        pending = null;
-    }
+    onHide: cancel,
+    onDestroy: cancel
 };

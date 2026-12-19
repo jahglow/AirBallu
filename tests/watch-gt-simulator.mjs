@@ -43,6 +43,7 @@ assert(manifest.appID==='io.airballu.watch');
 assert(manifest.pages.length>=1&&/^[\w/]+$/.test(manifest.pages[0]));
 const version=config.app.version.name;
 assert(/^\d+\.\d+\.\d+$/.test(version));
+const auto=config.app.version.code>=1000025;
 const name='boot-'+version.replaceAll('.','-')+'-'+heap+(tap?'-tap':'');
 const out=fs.mkdtempSync('/private/tmp/airballu-'+name+'-');
 const app=out+'/MainAbility';
@@ -120,8 +121,9 @@ async function run(){
     result.firstFrameMs??=elapsed();
   };
   if(!await Promise.race([once(ws,'open').then(()=>true),stopped]))return;
-  await wait(1000);snap('01-before');
-  if(tap){result.tapMs=elapsed();send('MousePress',{x:233,y:270});await wait(100);send('MouseRelease',{x:233,y:270});}
+  await wait(auto?65:1000);snap('01-before');
+  if(auto){await wait(1100);}
+  if(tap){result.tapMs=elapsed();send('MousePress',{x:233,y:auto?305:270});await wait(100);send('MouseRelease',{x:233,y:auto?305:270});}
   await wait(600);snap('02-after');
   await wait(5400);snap('03-plus6s');
 }
@@ -146,8 +148,9 @@ finally{
   result.peakSource=result.peakBytes!==null?'memoryUsage':loggedPeak?'Simulator log':null;
   if(loggedPeak)result.peakBytes=Math.max(result.peakBytes||0,loggedPeak);
   if(!result.lifecycle.some(event=>event.endsWith('start ready')))result.issues.push('Missing first page ready event');
-  if(tap&&(!result.lifecycle.some(event=>event.endsWith('rooms show'))||
-    result.frames[0]?.sha256===result.frames.at(-1)?.sha256))result.issues.push('Connect did not open rooms');
+  if((auto||tap)&&(!result.lifecycle.some(event=>event.endsWith('rooms show'))||
+    result.frames[0]?.sha256===result.frames.at(-1)?.sha256))result.issues.push('Failed to open rooms');
+  if(auto&&tap&&result.lifecycle.filter(e=>e.endsWith('rooms engine')).length<2)result.issues.push('Missing reconnect');
   if(result.exited?.code!==0)result.issues.push('Simulator did not exit cleanly');
   result.ok=result.frames.length===3&&result.issues.length===0&&result.samples.length>0;
   if(!result.ok)process.exitCode=1;

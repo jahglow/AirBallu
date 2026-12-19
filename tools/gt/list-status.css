@@ -1,0 +1,4 @@
+.notice { width:380px; height:316px; flex-direction:column; align-items:center; justify-content:center; }
+.message { width:378px; height:58px; color:#f4f7ff; font-size:26px; text-align:center; }
+.advice { width:372px; height:72px; color:#b9c9dc; font-size:22px; text-align:center; }
+.retry { width:254px; height:64px; margin-top:18px; border-radius:32px; background-color:#103b3b; color:#58edd1; font-size:26px; text-align:center; }

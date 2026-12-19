@@ -1,5 +1,5 @@
 var active = false, opening, session, connecting, generation = 0;
-function logStage(stage) { console.info('AB24 ' + pageName + ' ' + stage); }
+function logStage(stage) { console.info('AB25 ' + pageName + ' ' + stage); }
 function russian(page) {
     try { return page.$t('strings.lang') !== 'en'; } catch (ignore) { return true; }
 }
@@ -41,7 +41,14 @@ function beginPage(view) {
         view.status = ru ? 'Подключение…' : 'Connecting…';
         if (pageIndex===2) view.chartSource = view.status;
     } else {
-        view.info = ru ? 'Подключение…' : 'Connecting…';
+        view.revision=0;
+        view.retry='';
+        view.help='';
+        view.heading=ru?'Устройства':'Devices';
+        view.info=ru?'Запрашиваю список…':'Loading devices…';
+        view.rooms=[];
+        view.both=false;
+        rows=[]; other=[];
     }
     opening = setTimeout(function() {
         opening = null;
@@ -55,7 +62,7 @@ function beginPage(view) {
             if (active && run===generation) view.receive(raw);
         },function() {
             if (!active || online || run!==generation) return;
-            logStage('connected');
+            logStage('registered');
             online = true;
             var query = {op:'get',j:1};
             if (pageIndex===1 || pageIndex===2) query.h = view.ac ? 0 : 1;
@@ -63,5 +70,5 @@ function beginPage(view) {
         },function(msg) {
             if (active && run===generation) view.fail(msg);
         },ru);
-    },300);
+    },180);
 }

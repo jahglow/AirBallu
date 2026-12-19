@@ -40,13 +40,13 @@ for(const lang of ['ru','en']){
   }});
   Object.assign(page,page.data,{$t(){return lang}});
   page.onShow();
-  assert.equal(page.caption,lang==='ru'?'Подключить':'Connect');
-  assert.equal(timers.size,0);
+  assert.equal(page.hint,lang==='ru'?'Загрузка устройств…':'Loading devices…');
+  assert.equal(timers.size,1);
   page.connect();page.connect();
   assert.equal(timers.size,1);
   page.onHide();
   assert.equal(timers.size,0);
-  page.onShow();page.connect();
+  page.onShow();
   assert.equal(loads,0);
   timers.get(clock).fn();
   assert.equal(loads,1);
@@ -83,3 +83,60 @@ link.send('{"op":"get"}',()=>failed++);assert.equal(failed,0);
 recv({message:'{}'});link.stop();recv({message:'{}'});assert.equal(replies,1);
 start();version('');assert.equal(failed,1);
 console.log('GT startup, routes, RU/EN, transport lifecycle and offline checks passed');
+for(const lang of ['ru','en']){
+  const timers=new Map(),calls=[];
+  let clock=0,reply,run=0;
+  const app=instance(files[root+'app.js'],{});
+  const list=instance(files[root+'pages/rooms/rooms.js'],{
+    getApp:()=>app,
+    link:{
+      start(receive,registered){reply=receive;run++;registered()},
+      stop(){},
+      send(body,fail){calls.push({q:JSON.parse(body),fail})}
+    },
+    setTimeout(fn,delay){timers.set(++clock,{fn,delay});return clock},
+    clearTimeout(id){timers.delete(id)}
+  });
+  function fire(ms){
+    const t=[...timers].find(([,e])=>e.delay===ms);
+    assert.ok(t,'Missing '+ms);
+    timers.delete(t[0]);t[1].fn();
+  }
+  function answer(body){
+    reply(JSON.stringify({id:calls.at(-1).q.id,v:1,...body}));
+  }
+  Object.assign(list,list.data,{$t(){return lang}});
+  list.onShow();fire(180);
+  assert.equal(list.heading,lang==='ru'?'Устройства':'Devices');
+  assert.equal(calls.length,1);
+  calls[0].fail();fire(1200);calls[1].fail();
+  assert.equal(list.info,lang==='ru'?'Запрос не отправлен':'Request not sent');
+  assert.equal(timers.size,0);
+  const old=reply;
+  list.refresh();fire(180);
+  fire(4500);assert.deepEqual(calls[2].q,calls[3].q);
+  fire(9500);
+  assert.equal(list.info,lang==='ru'?'Нет ответа от AirBallu':'No AirBallu reply');
+  assert.equal(timers.size,0);
+  list.refresh();fire(180);
+  const rows=(size,tag)=>Array.from({length:4},(_,i)=>[tag+i,tag+' '+i,0,...Array(size-3).fill(0)]);
+  old(JSON.stringify({v:1,id:calls.at(-1).q.id,r:[],o:[]}));
+  assert.equal(list.rooms.length,0);
+  answer({r:rows(16,'b'),o:rows(8,'s'),c:4});
+  assert.equal(list.rooms.length,4);assert.equal(list.rooms[3].name,'b 3');
+  list.swipe({direction:'left'});assert.equal(list.rooms[0].id,'s0');
+  fire(5000);answer({n:4});fire(10000);fire(4500);fire(9500);
+  assert.equal(list.rooms.length,4);
+  assert.ok(list.rooms.every(r=>!r.active&&r.value==='–'));
+  list.open('s0');fire(180);
+  assert.equal(run,4);
+  answer({r:[],o:[],c:5});
+  assert.equal(list.info,lang==='ru'?'Нет устройств':'No devices');
+  assert.equal(list.rooms.length,0);
+  list.refresh(); answer({r:[[]],o:[]});
+  assert.equal(list.info,lang==='ru'?'Ошибка списка':'Invalid device list');
+  list.refresh();fire(180);list.onHide();
+  assert.equal(timers.size,0);
+  assert.ok(calls.every(({q})=>q.op==='get'&&q.l===1&&q.b===1&&q.v===1));
+}
+console.log('GT automatic device lists, retries, empty/offline states and cancellation passed');
