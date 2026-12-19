@@ -1,6 +1,6 @@
-.companion { width:466px; height:466px; flex-direction:column; align-items:center; background-color:#080e16; padding-top:30px; }
-.title { width:284px; height:50px; color:#f4f7ff; font-size:25px; text-align:center; }
+.companion { width:466px; height:466px; flex-direction:column; align-items:center; background-color:#000000; padding-top:22px; }
+.title { width:284px; height:54px; color:#ffffff; font-size:25px; text-align:center; }
 .paper { width:264px; height:264px; background-color:#ffffff; justify-content:center; align-items:center; }
 .code { width:224px; height:224px; color:#000000; background-color:#ffffff; }
-.source { width:260px; height:38px; color:#b9c9dc; font-size:21px; text-align:center; }
-.close { width:162px; height:46px; border-radius:23px; color:#58edd1; background-color:#103b3b; font-size:22px; }
+.source { width:260px; height:38px; color:#bcbcc2; font-size:21px; text-align:center; }
+.close { width:190px; height:66px; border-radius:33px; color:#89c2ff; background-color:#132a43; font-size:26px; }

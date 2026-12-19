@@ -44,7 +44,7 @@ function controller(source,menu,k) {
     section('overview: false','showFlow: false').trim().slice(0,-1),
     "actions:[],empty:'',resetName:''"
   ];
-  const viewData="data:{screen:"+k+",ac:false,breezer:true,room:'',roomSize:'28px',status:'',statusColor:gray,"+[fields[k],...keys].join(',')+"},";
+  const viewData="data:{screen:"+k+",flat:false,ac:false,breezer:true,room:'',roomSize:'28px',status:'',statusColor:gray,"+[fields[k],...keys].join(',')+"},";
   const language=section('var next = russian(this);','var labels = (ru?')+captions.join('\n');
   const row=section('current = find(selected);','if (!current) {');
   const listView=section('this.stopTemps(); this.tempPage = 0; this.screen = 0;', '\n\t\tvar c = current;')
@@ -69,12 +69,13 @@ function controller(source,menu,k) {
   ].join('\n').trim().replace(/,$/,'');
   const receive=list?'':gt('receive.js');
   const script=`import router from '@system.router';
+${list?"import device from '@system.device';":''}
 import link from '../../common/link.js';
 import app from '@system.app';
 var pageName='${names[k]}';
 ${helpers}
 ${settings?menu:''}
-${gt('lifecycle.js')}
+${list?gt('lifecycle.js'):gt('lifecycle.js').replace(/    if \(typeof session.flat[\s\S]*?\n    }\n/,'')}
 export default {
 ${viewData}
     onInit: function(){ logStage('init'); },
@@ -150,7 +151,8 @@ ${viewData}
     ${actions}
 };
 `;
-  return script.replace(/\bpageIndex\b/g,String(k));
+  const code=list?script:script.replace(/    open: function\(id\)[\s\S]*?    back: function/,'    back: function');
+  return code.replace(/\bpageIndex\b/g,String(k));
 }
 module.exports=function build(files,read) {
   const js=files[prefix+'common/home.js'];

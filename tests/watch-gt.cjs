@@ -157,8 +157,45 @@ for(const width of [390,408,454,466]){
   const [,w,h]=page('companion','css').match(/\.code \{ width:(\d+)px; height:(\d+)px/);
   assert.equal(w,h);assert.equal(Number(w)%8,0);
   for(const name of ['dial','rooms','history','settings']){
-    assert.match(page(name,'css'),/to \{ transform: translateX\(0px\)/);
+    if(name!=='rooms')assert.match(page(name),/<swiper class="panels".*on:change="turn"/);
+    assert.match(page(name),/<image class="position"/);
     assert.ok(page(name,'css').includes('width:'+width+'px; height:'+width+'px;'));
   }
 }
 console.log('Native Lite controls, charts, QR and transition bounds passed for four round sizes');
+{
+  const source=files[root+'pages/rooms/rooms.js'];
+  assert.match(source,/import device from '@system.device'/);
+  for(const [info,flat] of [
+    [{screenShape:'rect',windowWidth:408,windowHeight:408},true],
+    [{screenShape:'circle',windowWidth:408,windowHeight:480},false],
+    [{windowWidth:408,windowHeight:480},true],
+    [{screenShape:'unknown',windowWidth:466,windowHeight:466},false],
+    [{windowWidth:0,windowHeight:480},null],
+    [{windowWidth:'408',windowHeight:480},null]
+  ]){
+    const app=instance(files[root+'app.js'],{}),requests=[];
+    function show(){
+      const page=instance(source,{
+        getApp:()=>app,device:{getInfo(o){requests.push(o.success)}},
+        setTimeout(){return 1},clearTimeout(){}
+      });
+      Object.assign(page,page.data,{$t(){return 'en'}});
+      page.onShow();
+      return page;
+    }
+    const page=show();
+    assert.equal(page.flat,false);
+    page.onHide();
+    page.onShow();
+    requests[0]({screenShape:'rect'});
+    assert.equal(page.flat,false);
+    requests[1](info);
+    assert.equal(page.flat,!!flat);
+    assert.equal(app.data.flat,flat);
+    page.onHide();
+    assert.equal(show().flat,!!flat);
+    assert.equal(requests.length,flat===null?3:2);
+  }
+}
+console.log('GT and FIT screen shape, fallback dimensions, session cache and stale callbacks passed');

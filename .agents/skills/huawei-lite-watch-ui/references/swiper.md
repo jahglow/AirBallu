@@ -16,6 +16,8 @@
 
 ## Индикатор для круглого экрана
 
+Для внешнего вида штатной «Активности» используйте [измеренные углы, размеры и разбор движка](stock-motion.md). Пример ниже упрощён до прямого ряда.
+
 В SDK DevEco Studio 6.1.1 файл `sdk/default/openharmony/js/api/config/hml/container/swiper.json` относит `indicator`, `indicatormask`, `digital`, `indicatordisabled`, `autoplay`, `interval` и событие `animationfinish` к профилю Full. В `build-tools/ace-loader/lib/styler/lib/validator.js` параметры `indicator-size`, `indicator-color`, `indicator-selected-color` и смещения `indicator-top/right/bottom/left` есть в группе Rich. Справочник Lite упоминает вертикальный индикатор при `vertical`, но не обещает способа включить, скрыть, переместить или изменить форму штатных точек.
 
 Для предсказуемого вида расположите отдельный [div](https://developer.huawei.com/consumer/en/doc/harmonyos-references/js-lite-components-container-div/) перед или после `swiper` в колонке. Внутри `swiper` он станет лишним слайдом. Для боковой полосы разверните внешнюю группу в строку, а точки в колонку. Круг получается при равных сторонах и радиусе в половину высоты. Для активной капсулы увеличьте ширину. На круглом экране держите полосу в центре хорды и оставьте отступ от края. Проверьте, что на устройстве нет второй полосы.

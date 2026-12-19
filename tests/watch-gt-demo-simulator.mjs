@@ -9,12 +9,14 @@ import assert from 'node:assert/strict';
 process.umask(0o077);
 const studio=process.env.DEVECO_STUDIO_HOME||'/Applications/DevEco-Studio.app/Contents';
 const sim=path.resolve(studio,'sdk/default/hms/previewer/liteWearable/bin/Simulator');
-assert(process.argv[2],'Usage: node tests/watch-gt-demo-simulator.mjs <signed-demo.hap> [--en]');
+assert(process.argv[2],'Usage: node tests/watch-gt-demo-simulator.mjs <signed-demo.hap> [--en] [--fit]');
 const input=path.resolve(process.argv[2]);
 const flags=process.argv.slice(3);
 const heap=131072;
 const language=flags.includes('--en')?'en':'ru';
-assert(flags.every(f=>f==='--en'));
+const fit=flags.includes('--fit');
+const size=fit?['408','480']:['466','466'];
+assert(flags.every(f=>f==='--en'||f==='--fit'));
 fs.accessSync(sim,fs.constants.X_OK);
 assert(Number.isInteger(heap)&&heap>0&&heap<20*1024*1024);
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -94,6 +96,7 @@ const transitions=[];
 let probe='';
 
 function send(command,args={},type='action'){
+  if(fit&&command.startsWith('Mouse'))args={x:Math.round(args.x*408/466),y:36+Math.round(args.y*408/466)};
   if(client?.writable)client.write(JSON.stringify({version:'1.0.0',type,command,args})+'\0');
 }
 function snap(label){
@@ -115,8 +118,8 @@ async function run(){
   await new Promise(resolve=>allocator.close(resolve));
   await once(server.listen(socket),'listening');
   const connected=once(server,'connection');
-  const size=['466','466'];
-  const args=['-device','liteWearable','-shape','circle','-or',...size,'-cr',...size,'-j',app,'-url',result.urlArg,'-n',manifest.appID,'-s','airballu'+id,'-lws',String(port),'-sid',id,'-hs',String(heap)];
+  result.display=size;
+  const args=['-device','liteWearable','-shape',fit?'rect':'circle','-or',...size,'-cr',...size,'-j',app,'-url',result.urlArg,'-n',manifest.appID,'-s','airballu'+id,'-lws',String(port),'-sid',id,'-hs',String(heap)];
   start=Date.now();
   simulator=spawn(sim,args,{cwd:path.dirname(sim),stdio:['ignore','pipe','pipe']});
   for(const stream of [simulator.stdout,simulator.stderr])stream.on('data',d=>{if(log.length<1e6)log+=d.toString()});
@@ -142,8 +145,8 @@ async function run(){
   ws.onmessage=e=>{
     const f=Buffer.from(e.data);
     assert.equal(f.readUInt32BE(0),0x12345678);
-    assert.equal(f.readUInt32BE(12),466);
-    assert.equal(f.readUInt32BE(16),466);
+    assert.equal(f.readUInt32BE(12),Number(size[0]));
+    assert.equal(f.readUInt32BE(16),Number(size[1]));
     assert.equal(f.readUInt16BE(40),0xffd8);
     latest=f.subarray(40);frames++;
     if(probe)transitions.push({probe,jpg:latest,ms:elapsed()});
@@ -176,13 +179,21 @@ async function press(x,y){
   send('MousePress',{x,y});await wait(95);send('MouseRelease',{x,y});
 }
 async function drag(x,y,endX,endY){
-  result.gestures.push({ms:elapsed(),drag:[x,y,endX,endY]});
+  const gesture={ms:elapsed(),drag:[x,y,endX,endY]};
+  result.gestures.push(gesture);
+  const start=transitions.length;
+  probe='drag'+result.gestures.length;
   send('MousePress',{x,y});
   for(let i=1;i<=9;i++){
     await wait(28);
     send('MouseMove',{x:Math.round(x+(endX-x)*i/9),y:Math.round(y+(endY-y)*i/9)});
   }
-  await wait(25);send('MouseRelease',{x:endX,y:endY});
+  await wait(25);
+  gesture.held=elapsed()-gesture.ms;
+  gesture.frames=transitions.length-start;
+  if(gesture.frames)gesture.first=transitions[start].ms-gesture.ms;
+  probe='';
+  send('MouseRelease',{x:endX,y:endY});
 }
 const left=()=>drag(350,240,85,240);
 const right=()=>drag(85,240,350,240);

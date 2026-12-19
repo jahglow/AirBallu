@@ -29,6 +29,19 @@ function beginPage(view) {
     var run = ++generation;
     logStage('show');
     session = getApp().data;
+    view.flat = !!session.flat;
+    if (typeof session.flat !== 'boolean') {
+        try {
+            device.getInfo({success:function(info) {
+                if (!active || run!==generation || !info) return;
+                var shape=info.screenShape, w=info.windowWidth, h=info.windowHeight;
+                if (shape==='rect' || shape==='circle') session.flat = shape==='rect';
+                else if (typeof w==='number' && typeof h==='number' && w>0 && h>0 && isFinite(w) && isFinite(h)) session.flat = w!==h;
+                else return;
+                view.flat = session.flat;
+            }});
+        } catch (ignore) {}
+    }
     view.screen = pageIndex;
     view.category(!!session.ac);
     if (pageIndex) {

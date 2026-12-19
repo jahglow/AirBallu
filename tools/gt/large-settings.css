@@ -1,14 +1,21 @@
-.menu { background-color:#080e16; width:466px; height:318px; }
-.menuRow { width:466px; height:98px; flex-direction:row; justify-content:center; align-items:center; }
-.action { width:370px; height:88px; border-radius:44px; flex-direction:row; align-items:center; }
-.icon { width:39px; height:39px; margin-left:19px; }
-.actionName { width:204px; height:72px; font-size:24px; margin-left:10px; text-overflow:ellipsis; }
-.mark { width:88px; height:55px; color:#58edd1; text-align:center; font-size:22px; }
-.filterRow { width:370px; height:88px; flex-direction:row; align-items:center; }
-.life { width:240px; height:65px; margin-left:20px; flex-direction:column; }
-.lifeTitle { width:240px; height:43px; flex-direction:row; justify-content:space-between; align-items:center; }
-.lifeName { height:43px; font-size:25px; color:#f4f7ff; }
-.percent { height:43px; font-size:23px; }
-.remaining { width:240px; height:16px; stroke-width:10px; margin-top:3px; background-color:#354558; }
-.reset { width:88px; height:88px; margin-left:22px; border-radius:44px; background-color:#151f2c; align-items:center; justify-content:center; }
-.resetIcon { width:40px; height:40px; }
+.back { width:256px; height:54px; color:#ffffff; font-size:28px; text-align:center; text-overflow:ellipsis; }
+.status { width:304px; height:32px; text-align:center; font-size:22px; }
+.menu { background-color:#000000; width:466px; height:299px; }
+.menuRow { width:466px; height:96px; flex-direction:row; justify-content:center; align-items:center; }
+.action { width:368px; height:88px; border-radius:44px; flex-direction:row; align-items:center; }
+.icon { width:42px; height:42px; margin-left:18px; }
+.actionName { width:202px; height:72px; color:#ffffff; font-size:23px; letter-spacing:0px; margin-left:10px; text-overflow:ellipsis; }
+.mark { width:80px; height:64px; text-align:center; font-size:22px; letter-spacing:0px; }
+.filterRow { width:368px; height:88px; flex-direction:row; align-items:center; }
+.life { width:244px; height:66px; margin-left:16px; flex-direction:column; }
+.lifeTitle { width:244px; height:44px; flex-direction:row; justify-content:space-between; align-items:center; }
+.lifeName { height:44px; font-size:26px; color:#ffffff; }
+.percent { height:44px; font-size:24px; }
+.remaining { width:244px; height:14px; stroke-width:10px; margin-top:4px; background-color:#343438; }
+.reset { width:88px; height:88px; margin-left:20px; border-radius:44px; background-color:#1c1c1e; align-items:center; justify-content:center; }
+.resetIcon { width:44px; height:44px; }
+.which { font-size:26px; color:#89c2ff; margin-top:17px; height:42px; }
+.question { font-size:28px; color:#ffffff; height:48px; }
+.warning { font-size:22px; color:#bcbcc2; height:42px; }
+.cancelReset { width:302px; height:76px; margin-top:15px; border-radius:38px; font-size:26px; color:#ffffff; background-color:#303034; }
+.confirmReset { width:266px; height:76px; margin-top:10px; border-radius:38px; font-size:26px; color:#ff9a92; background-color:#441b1b; }

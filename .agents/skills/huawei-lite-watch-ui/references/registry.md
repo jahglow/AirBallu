@@ -1,6 +1,10 @@
 # Реестр Huawei Lite Wearable для AirBallu
 
+[Руководство Huawei и памятка по макетам, коронке, подписи и установке](lite-wearables-guide.md) · [Оригинал Huawei](https://developer.huawei.com/consumer/en/doc/lite-wearable-guides/lite-wearable-bpta-guide)
+
 [Среда GT 6 Pro, границы JS и C++ и переходы](runtime.md)
+
+[Как устроено перелистывание и как повторить индикаторы «Активности» на GT 6 Pro](stock-motion.md)
 
 Откройте карточку по имени тега. В каждой указаны свойства, события, ограничения и первоисточники. В [разборе AirBallu](airballu.md) описано, как компоненты сочетаются на экранах приложения.
 

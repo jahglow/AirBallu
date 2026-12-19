@@ -1,11 +1,20 @@
-.devicePage { width:466px; height:344px; flex-direction:column; align-items:center; }
-.devices { width:466px; height:344px; flex-direction:column; background-color:#080e16; }
-.deviceRow { width:466px; height:109px; flex-direction:row; justify-content:center; align-items:center; }
-.room { width:354px; height:99px; border-radius:49px; background-color:#151f2c; flex-direction:row; align-items:center; }
+.rooms { width:466px; height:466px; flex-direction:column; align-items:center; padding-top:25px; }
+.titleRow { width:260px; height:54px; padding-right:6px; align-items:center; justify-content:center; }
+.titles { width:192px; height:54px; background-color:#000000; }
+.heading { width:192px; height:54px; color:#ffffff; background-color:#000000; text-align:center; font-size:28px; letter-spacing:0px; }
+.qrKey { width:62px; height:54px; border-radius:27px; background-color:#132a43; color:#89c2ff; font-size:23px; }
+.devicePage { width:466px; height:330px; flex-direction:column; align-items:center; }
+.devices { width:466px; height:330px; flex-direction:column; background-color:#000000; }
+.deviceRow { width:466px; height:106px; flex-direction:row; justify-content:center; align-items:center; }
+.room { width:368px; height:98px; border-radius:49px; background-color:#1c1c1e; flex-direction:row; align-items:center; }
 .unit { width:62px; height:62px; margin-left:14px; }
-.roomInfo { width:180px; height:84px; margin-left:9px; flex-direction:column; justify-content:center; }
-.name { width:180px; height:42px; font-size:29px; color:#f4f7ff; text-overflow:ellipsis; }
-.roomMode { width:180px; height:34px; flex-direction:row; align-items:center; }
-.mode { width:180px; height:34px; font-size:23px; color:#a8b7c8; }
-.degrees { width:58px; font-size:30px; text-align:right; color:#ffb66c; }
-.next { width:27px; font-size:35px; color:#9daec2; text-align:center; }
+.roomInfo { width:184px; height:84px; margin-left:8px; flex-direction:column; justify-content:center; }
+.name { width:184px; height:42px; font-size:29px; color:#ffffff; letter-spacing:0px; text-overflow:ellipsis; }
+.roomMode { width:184px; height:34px; flex-direction:row; align-items:center; }
+.mode { width:184px; height:34px; font-size:23px; color:#bcbcc2; }
+.fanBadge { width:40px; height:30px; }
+.fanBlade { width:22px; height:22px; left:18px; top:4px; }
+.fanLevel { width:18px; height:30px; font-size:22px; text-align:center; color:#ffffff; }
+.statusRule { width:1px; height:16px; margin-left:5px; margin-right:2px; background-color:#626267; }
+.degrees { width:64px; height:50px; font-size:30px; letter-spacing:0px; text-align:right; color:#ffffff; }
+.next { width:24px; height:50px; font-size:34px; color:#a0a0a6; text-align:center; }

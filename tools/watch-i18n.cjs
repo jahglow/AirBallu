@@ -120,23 +120,30 @@ export default home;
   return files;
 }
 module.exports=generate;
+module.exports.project=function project(read,argv) {
+  const gt=argv[0]==='--gt';
+  const demo=gt&&argv[1]==='--demo';
+  const args=argv.slice(demo?2:gt?1:0);
+  const fit=gt&&args[0]==='--fit';
+  if(args.length>1 || (args.length && !fit && !/^--round=(390|408|454|466)$/.test(args[0])))
+    throw Error('Expected --round=390, 408, 454 or 466, or --fit with --gt');
+  const files=generate(read,fit?408:args.length?Number(args[0].slice(8)):gt?466:undefined);
+  if(gt)require('./watch-gt.cjs')(files,read);
+  if(demo)require('./watch-gt-demo.cjs')(files);
+  if(fit)require('./gt/fit.cjs')(files,ability);
+  return {files,gt,demo};
+};
 if(require.main===module){
-  const gt=process.argv[2]==='--gt';
-  const demo=gt&&process.argv[3]==='--demo';
-  const out=path.join(root,demo?'watch-gt-demo':gt?'watch-gt':'watch-auto');
   const tracked=exec('git',['ls-files','-z','--','watch/'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
   if(!tracked.length)throw Error('Run in an AirBallu Git checkout');
   const read=file=>fs.readFileSync(path.join(root,'watch',file),'utf8');
+  const {files,gt,demo}=generate.project(read,process.argv.slice(2));
+  const out=path.join(root,demo?'watch-gt-demo':gt?'watch-gt':'watch-auto');
   const profile='build-profile.json5';
   const target=path.join(out,profile);
   if(!/"signingConfigs"\s*:\s*\[\s*\]/.test(read(profile))||
      (fs.existsSync(target)&&fs.readFileSync(target,'utf8')!==read(profile)))
     throw Error('Preserve local signing settings. Generate from a clean watch profile before configuring DevEco signing.');
-  const args=process.argv.slice(demo?4:gt?3:2);
-  if(args.length>1 || (args.length && !/^--round=(390|408|454|466)$/.test(args[0])))throw Error('Expected --round=390, 408, 454 or 466');
-  const files=generate(read,args.length?Number(args[0].slice(8)):gt?466:undefined);
-  if(gt)require('./watch-gt.cjs')(files,read);
-  if(demo)require('./watch-gt-demo.cjs')(files);
   for(const name of tracked){
     const rel=name.slice('watch/'.length);
     if(demo&&(rel===ability+'common/peer.js'||rel===ability+'common/wearengine.js'))continue;
