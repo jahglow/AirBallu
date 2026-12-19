@@ -122,7 +122,8 @@ export default home;
 module.exports=generate;
 if(require.main===module){
   const gt=process.argv[2]==='--gt';
-  const out=path.join(root,gt?'watch-gt':'watch-auto');
+  const demo=gt&&process.argv[3]==='--demo';
+  const out=path.join(root,demo?'watch-gt-demo':gt?'watch-gt':'watch-auto');
   const tracked=exec('git',['ls-files','-z','--','watch/'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
   if(!tracked.length)throw Error('Run in an AirBallu Git checkout');
   const read=file=>fs.readFileSync(path.join(root,'watch',file),'utf8');
@@ -131,12 +132,14 @@ if(require.main===module){
   if(!/"signingConfigs"\s*:\s*\[\s*\]/.test(read(profile))||
      (fs.existsSync(target)&&fs.readFileSync(target,'utf8')!==read(profile)))
     throw Error('Preserve local signing settings. Generate from a clean watch profile before configuring DevEco signing.');
-  const args=process.argv.slice(gt?3:2);
+  const args=process.argv.slice(demo?4:gt?3:2);
   if(args.length>1 || (args.length && !/^--round=(390|408|454|466)$/.test(args[0])))throw Error('Expected --round=390, 408, 454 or 466');
   const files=generate(read,args.length?Number(args[0].slice(8)):gt?466:undefined);
   if(gt)require('./watch-gt.cjs')(files,read);
+  if(demo)require('./watch-gt-demo.cjs')(files);
   for(const name of tracked){
     const rel=name.slice('watch/'.length);
+    if(demo&&(rel===ability+'common/peer.js'||rel===ability+'common/wearengine.js'))continue;
     if(gt&&rel.startsWith(ability+'pages/home/'))continue;
     if(!(rel in files))files[rel]=fs.readFileSync(path.join(root,name));
   }
