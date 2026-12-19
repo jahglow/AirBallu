@@ -20,10 +20,12 @@ function instance(code,bindings) {
   return vm.runInNewContext('(function(){'+code.replace(/^import .*$/gm,'').replace('export default','return')+'})()',bindings);
 }
 for(const lang of ['ru','en']){
-  let target,clock=0,opens=0;
+  let target,clock=0,opens=0,loads=0;
   const timers=new Map();
   const context={router:{replace(r){target=r.uri}},setTimeout(fn,delay){timers.set(++clock,{fn,delay});return clock},clearTimeout(id){timers.delete(id)}};
-  const page=instance(files[root+'pages/start/start.js'],context);
+  const page=instance(files[root+'pages/start/start.js'],{...context,require(name){
+    assert.equal(name,'@system.router');loads++;return context.router;
+  }});
   Object.assign(page,page.data,{$t(){return lang}});
   page.onShow();
   assert.equal(page.caption,lang==='ru'?'Подключить':'Connect');
@@ -33,7 +35,9 @@ for(const lang of ['ru','en']){
   page.onHide();
   assert.equal(timers.size,0);
   page.onShow();page.connect();
+  assert.equal(loads,0);
   timers.get(clock).fn();
+  assert.equal(loads,1);
   assert.equal(target,pages[1]);
   timers.clear();
   const app=instance(files[root+'app.js'],{});

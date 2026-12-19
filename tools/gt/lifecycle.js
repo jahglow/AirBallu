@@ -1,5 +1,5 @@
 var active = false, opening, session, connecting, generation = 0;
-function logStage(stage) { console.info('AB20 ' + pageName + ' ' + stage); }
+function logStage(stage) { console.info('AB21 ' + pageName + ' ' + stage); }
 function russian(page) {
     try { return page.$t('strings.lang') !== 'en'; } catch (ignore) { return true; }
 }
