@@ -23,6 +23,16 @@ const path=require('node:path'),fs=require('node:fs'),assert=require('node:asser
     assert.equal(await split.filter({hasText:'23°'}).innerText(),'23°\n'+(lang==='en'?'Target':'Цель'));
     assert.equal(await split.locator('.co2').count(),0);
    }
+   const cached=await p.evaluate(()=>{
+    const r=devices[0].slice();
+    r[5]=1480;r[15]=-1000;
+    card(r,false);
+    r[2]=-1;
+    const row=document.createElement('div');
+    row.innerHTML=card(r,false);
+    return row.querySelector('.co2').textContent;
+   });
+   assert.equal(cached,'1480 ppm');
    for(const [ppm,expected] of [[799,0],[800,1],[1199,1],[1200,2],[0,-1],[-1,-1],[65535,-1],[65534,2]]){
     await p.evaluate(ppm=>{devices[0][5]=ppm;window.airRefresh()},ppm);
     const label=expected<0?'–':ppm+' ppm';
@@ -43,6 +53,21 @@ const path=require('node:path'),fs=require('node:fs'),assert=require('node:asser
    await readings.first().tap();
    await p.waitForSelector('#detail:visible');
    assert.equal(await p.locator('.tl .reading').innerText(),'65534');
+   await p.evaluate(()=>{
+    devices[0][5]=1725;
+    window.taps=[];
+    vm.chart=index=>taps.push(index);
+    const send=link.send;
+    link.send=body=>{if(JSON.parse(body).op==='set')taps.push('set');send(body)};
+    window.airRefresh();
+   });
+   await p.waitForFunction(()=>document.querySelector('.tl .reading').textContent==='1725');
+   for(const width of [320,412]){
+    await p.setViewportSize({width,height:725});
+    const box=await p.locator('.tl .reading').boundingBox();
+    await p.touchscreen.tap(box.x+box.width*.08,box.y+box.height*.31);
+   }
+   assert.deepEqual(await p.evaluate(()=>taps),[6,6]);
    assert.deepEqual(errors,[]);
    await p.close();
   }

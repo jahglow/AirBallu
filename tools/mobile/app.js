@@ -228,7 +228,8 @@ function card(r,ac){
    if(r[3]<0)r[3]=known[3];
    if(ac&&r[4]<0)r[4]=known[4];
    if(!ac&&r[15]===-1000)r[15]=known[15];
-  }else lastShown.set(r[0],r);
+  }
+  lastShown.set(r[0],r);
  }else if(known)r=known;
  const on=r[2]>0,mode=r[2],state=indicators(r,ac);
  const desc=!live?(known?'Ранее':'Нет связи'):ac?acModes[mode]:modes[mode];
@@ -395,7 +396,7 @@ function angle(p,fan){
  return .5+Math.atan2(.5-y,Math.max(.001,fan?arcCenter-x:x+arcCenter-1))/(2*halfArc);
 }
 bezel.onpointerdown=e=>{
- if(!e.isPrimary||e.target.closest('button')||e.button!==0||writing||paused||!current)return;
+ if(!e.isPrimary||e.target.closest('button,.reading,.metric')||e.button!==0||writing||paused||!current)return;
  const b=bezel.getBoundingClientRect(),p=coords(e,b),fan=p.globalX<233;
  const radius=radiusOf(p);
  if(radius<gripRadius||radius>276)return;
@@ -446,7 +447,7 @@ $('.br img').src=assets[art+'heat.png'];
 $('.powerKey img').src=assets[art+'power.png'];
 $('.powerKey').onclick=()=>vm.power();
 $('.tl').onclick=$('.tr').onclick=e=>{
- if(radiusOf(coords(e,bezel.getBoundingClientRect()))<gripRadius)
+ if(e.target.closest('.reading,.metric')||radiusOf(coords(e,bezel.getBoundingClientRect()))<gripRadius)
   vm.chart(e.currentTarget.classList.contains('tl')?6:7);
 };
 function number(selector,value,color){
