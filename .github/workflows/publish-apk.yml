@@ -1,5 +1,8 @@
 name: Publish a verified APK
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-apk.yml']
   workflow_dispatch:
     inputs:
       release_id:
@@ -21,12 +24,35 @@ jobs:
     if: >-
       github.repository_id == '1499170691' && github.ref == 'refs/heads/main' &&
       github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+      && (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.event.before == 'b5aa685787ccb7a00d6f97fe55be916b4fab0346b0df87e596aabd6728e0fddb' &&
+      github.event.head_commit.message == 'Publish the locally signed AirBallu 0.14.2 APK'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       REPO: ${{ github.repository }}
       RELEASE: ${{ inputs.release_id }}
     steps:
+      - name: Prepare the approved 0.14.2 release draft
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v0.14.2
+          obj=$(gh api "repos/$REPO/git/ref/tags/$tag" --jq .object.sha)
+          gh api "repos/$REPO/git/tags/$obj" > approved.json
+          jq -e '.tag == "v0.14.2" and .object.type == "commit" and .object.sha == "b5aa685787ccb7a00d6f97fe55be916b4fab0346b0df87e596aabd6728e0fddb"' approved.json
+          body=$(jq -r .message approved.json)
+          [[ $(printf '%s\n' "$body" | tail -1 | tr -d '`') == '6960f190850c6201ecb87ab8dd3239255acb661629c70522ad510fa08095b874' ]]
+          draft=$(gh api "repos/$REPO/releases" --jq '.[] | select(.draft and .tag_name == "v0.14.2") | .id')
+          if [[ -z "$draft" ]]; then
+            draft=$(gh api -X POST "repos/$REPO/releases" -f tag_name="$tag" -f name='AirBallu 0.14.2' -f body="$body" -F draft=true --jq .id)
+          fi
+          [[ $draft =~ ^[0-9]+$ ]]
+          echo "RELEASE=$draft" >> "$GITHUB_ENV"
+          echo "PACKAGE_BLOB=36225eed3a7826abbe2dc7e30ce2b5712e617cc981ecdbaabec7b4227f17e389" >> "$GITHUB_ENV"
       - name: Verify the owner, draft, source revision and input checksum
         shell: bash
         env:
@@ -35,6 +61,7 @@ jobs:
           SIGN: ${{ inputs.sign }}
         run: |
           set -euo pipefail
+          BLOB=${PACKAGE_BLOB:-$BLOB}
           [[ $RELEASE =~ ^[0-9]+$ && $BLOB =~ ^([a-f0-9]{40}|[a-f0-9]{64})$ ]]
           gh api "repos/$REPO/releases/$RELEASE" > draft.json
           jq -e '.draft and (.prerelease | not) and (.assets | length == 0)' draft.json
