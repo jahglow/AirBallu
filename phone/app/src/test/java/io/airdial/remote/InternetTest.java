@@ -4,9 +4,31 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.json.*;
 import org.junit.Test;
+import org.eclipse.paho.client.mqttv3.MqttException;
 import static org.junit.Assert.*;
 
 public class InternetTest {
+    @Test public void brokerDiagnosticsRetainOnlyNumericNetworkAndFailureDetails(){
+        Trace.clear();
+        MqttException refused=new MqttException(32103,new java.net.ConnectException("private-host"));
+        String label=CloudFailure.report(2,refused,6);
+        assertTrue(label.contains("8883"));assertTrue(label.contains("VPN"));
+        assertFalse(CloudFailure.report(2,refused,1).contains("VPN"));
+        String report=Trace.report(36,30,8);
+        assertTrue(report.contains("CLOUD_LOST 2 32103 1 0 6"));
+        assertTrue(report.contains("CLOUD_LOST 2 32103 1 0 1"));
+        assertFalse(report.contains("private-host"));assertFalse(label.contains("private-host"));
+    }
+    @Test public void distinguishesTransportFromTlsAndAccountFailures(){
+        assertEquals(CloudFailure.TCP,CloudFailure.classify(null,32103));
+        assertEquals(CloudFailure.DNS,CloudFailure.classify(new MqttException(new java.net.UnknownHostException()),0));
+        assertEquals(CloudFailure.ROUTE,CloudFailure.classify(new java.net.NoRouteToHostException(),32103));
+        assertEquals(CloudFailure.TLS,CloudFailure.classify(new javax.net.ssl.SSLHandshakeException("private"),0));
+        assertEquals(CloudFailure.TIMEOUT,CloudFailure.classify(new java.net.SocketTimeoutException(),0));
+        assertEquals(CloudFailure.ACCESS,CloudFailure.classify(null,4));
+        assertEquals(CloudFailure.ACCESS,CloudFailure.classify(null,5));
+        assertEquals(CloudFailure.OTHER,CloudFailure.classify(null,0));
+    }
     private static Unit room(int type,int id,String name){
         return new Unit("0000000"+id,name,"abcde000000"+id,new byte[16],type);
     }

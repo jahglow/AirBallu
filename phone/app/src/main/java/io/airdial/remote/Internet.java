@@ -4,6 +4,7 @@ import android.os.Handler;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.IntSupplier;
 import org.eclipse.paho.client.mqttv3.*;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 import static io.airdial.remote.Trace.Event.*;
@@ -18,7 +19,11 @@ final class Internet implements AutoCloseable {
     private volatile Session active;
     private boolean wanted,closed,wasWifi;
     private int backoff=4;
+    private final IntSupplier network;
+    private long nextManual;
+    private String problem="";
     private final class Session implements MqttCallback {
+        final int route=network.getAsInt();
         MqttAsyncClient client;
         final Map<String,Channel> devices=new HashMap<>();
         boolean publish(String prefix,String key,String value){
@@ -53,7 +58,7 @@ final class Internet implements AutoCloseable {
                 timer.post(()->{
                     if(active!=this)return;
                     Trace.add(CLOUD_READY,devices.size());
-                    hub.cloudStatus=Ui.t("Ждём приборы","Waiting for devices");backoff=4;
+                    problem="";hub.cloudStatus=Ui.t("Ждём приборы","Waiting for devices");backoff=4;
                 });
             }catch(Exception failure){
                 failed(stage,failure);
@@ -65,11 +70,11 @@ final class Internet implements AutoCloseable {
             try{client.close(true);}catch(Exception ignored){}
         }
         private void failed(int stage,Throwable failure){
-            int code=failure instanceof MqttException?((MqttException)failure).getReasonCode():0;
             timer.post(()->{
                 if(active!=this)return;
-                Trace.add(CLOUD_LOST,stage,code);drop();
-                hub.cloudStatus=Ui.t("Нет связи с облаком","Cloud offline");
+                drop();
+                problem=CloudFailure.report(stage,failure,route);
+                hub.cloudStatus=problem;
                 timer.removeCallbacks(retry);
                 if(wanted)timer.postDelayed(retry,backoff*1000L);
                 backoff=Math.min(backoff*2,90);
@@ -86,13 +91,25 @@ final class Internet implements AutoCloseable {
             c.receive(topic.substring(at+7),new String(msg.getPayload(),StandardCharsets.UTF_8).trim(),msg.isRetained());
         }
     }
-    Internet(Hub h,Handler handler){hub=h;timer=handler;}
+    Internet(Hub h,Handler handler,IntSupplier network){
+        hub=h;timer=handler;this.network=network;
+    }
+    String problem(){return problem;}
+    void refresh(boolean wifi){
+        if(closed||active!=null)return;
+        long now=android.os.SystemClock.elapsedRealtime();
+        if(now<nextManual)return;
+        nextManual=now+2000;
+        wanted=true;wasWifi=wifi;
+        timer.removeCallbacks(retry);
+        ensure();
+    }
     void demand(boolean wifi){
         if(closed)return;
         boolean changed=wasWifi!=wifi;
         wasWifi=wifi;
         if(!wanted||changed){
-            wanted=true;timer.removeCallbacks(retry);
+            backoff=4;nextManual=0;wanted=true;timer.removeCallbacks(retry);
             if(wifi)timer.postDelayed(retry,4000);else ensure();
         }
     }
@@ -101,7 +118,7 @@ final class Internet implements AutoCloseable {
         boolean missing=false;
         for(Channel c:hub.units)if(!c.connected()||c.inUse()){missing=true;break;}
         if(!missing){
-            drop();hub.cloudStatus="";
+            drop();problem="";hub.cloudStatus="";
         }else if(active==null){
             if(BuildConfig.BROKER_USER.isEmpty()||BuildConfig.BROKER_PASS.isEmpty()){
                 hub.cloudStatus=Ui.t("Облако не настроено","Cloud not configured");Trace.add(CLOUD_CONFIG);return;
@@ -131,7 +148,7 @@ final class Internet implements AutoCloseable {
         io.execute(s::release);
     }
     void pause(){
-        wanted=false;timer.removeCallbacks(retry);drop();hub.cloudStatus="";
+        wanted=false;backoff=4;nextManual=0;timer.removeCallbacks(retry);drop();problem="";hub.cloudStatus="";
     }
     public void close(){closed=true;pause();io.shutdown();}
 }

@@ -755,7 +755,8 @@ public final class MainActivity extends Activity {
         text(info,"AirBallu  "+BuildConfig.VERSION_NAME,20,LIGHT);
         if(b!=null){
             text(info,b.status+" · "+b.searchStatus(),15,MUTED);
-            if(model.connected<config.size()&&b.hasWifi())button(info,Ui.t("Повторить поиск","Search again"),SOFT,b::retry);
+            if(model.connected<config.size()&&b.canSample())button(info,b.hasWifi()?Ui.t("Повторить поиск","Search again")
+                :Ui.t("Повторить подключение","Reconnect"),SOFT,b::retry);
         }else if(!Bridge.problem.isEmpty())text(info,Bridge.problem,15,GOLD);
         text(info,Ui.t("Бризеры · ","Breezers · ")+background.latest(false),14,MUTED);
         text(info,Ui.t("Сплиты · ","ACs · ")+background.latest(true),14,MUTED);

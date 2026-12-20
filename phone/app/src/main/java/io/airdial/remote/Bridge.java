@@ -13,15 +13,24 @@ public final class Bridge extends Service {
     boolean hasWifi(){return wifi!=null;}
     String searchStatus(){
         if(wifi==null)return hub.link();
-        return discovery==null?Ui.t("Пауза между замерами","Between readings"):discovery.status();
+        String local=discovery==null?Ui.t("Пауза между замерами","Between readings"):discovery.status();
+        return internet!=null&&!internet.problem().isEmpty()?local+" · "+internet.problem():local;
     }
     void refreshMissing(){
-        if(running==this&&visible&&discovery!=null)discovery.refreshMissing();
+        if(running!=this||!visible)return;
+        if(discovery!=null)discovery.refreshMissing();
+        retryCloud();
     }
+    private void retryCloud(){
+        if(internet!=null&&cm.getActiveNetwork()!=null)internet.refresh(hasWifi());
+    }
+    boolean canSample(){return hasWifi()||internet!=null&&cm.getActiveNetwork()!=null;}
     void retry(){
-        if(running!=this||!hasWifi())return;
-        knownOnly=false;
+        if(running!=this||!canSample())return;
         Trace.add(Trace.Event.RETRY);
+        retryCloud();
+        if(!hasWifi())return;
+        knownOnly=false;
         if(discovery!=null)discovery.close();
         discovery=null;
         for(Channel c:hub.units)if(!c.connected())c.sleep();
@@ -30,10 +39,16 @@ public final class Bridge extends Service {
     private ConnectivityManager cm;
     private ConnectivityManager.NetworkCallback callback;
     private Internet internet;
-    private boolean canSample(){return hasWifi()||internet!=null&&cm.getActiveNetwork()!=null;}
+    private int cloudNetwork(){
+        NetworkCapabilities cap=cm.getNetworkCapabilities(cm.getActiveNetwork());
+        if(cap==null)return 0;
+        return (cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)?1:0)
+            |(cap.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)?2:0)
+            |(cap.hasTransport(NetworkCapabilities.TRANSPORT_VPN)?4:0);
+    }
     void account(boolean signedIn){
         if(running!=this||signedIn==(internet!=null))return;
-        if(signedIn)internet=new Internet(hub,timer);
+        if(signedIn)internet=new Internet(hub,timer,this::cloudNetwork);
         else{internet.close();internet=null;}
         sample(false);
     }
@@ -125,12 +140,14 @@ public final class Bridge extends Service {
         if(overdue&&!visible&&discovery!=null&&now-lastDemand>=16000)idle.run();
         if(log!=null && shown!=visible)
             log.event(shown?BackgroundLog.Event.FOREGROUND:BackgroundLog.Event.BACKGROUND);
+        boolean resumed=shown&&!visible;
         visible=shown;
         if(shown){
             alarm.cancel();
             emptyPolls=0;
             if(overdue)sample(false);
             else demand();
+            if(resumed&&internet!=null&&!internet.problem().isEmpty())retryCloud();
         }else{
             if(canSample())alarm.arm(this);
             timer.removeCallbacks(idle);timer.postDelayed(idle,16000);
@@ -346,7 +363,7 @@ public final class Bridge extends Service {
             hub.enable(net!=null);
             recorder=new Recorder(this,hub,getSharedPreferences("readings",0).getBoolean("outdoor",false));
             hub.history=recorder;
-            try{if(!new Vault(this).session().isEmpty())internet=new Internet(hub,timer);}
+            try{if(!new Vault(this).session().isEmpty())internet=new Internet(hub,timer,this::cloudNetwork);}
             catch(Exception unavailable){Trace.add(Trace.Event.CLOUD_CONFIG);}
             primary=new ConnectivityManager.NetworkCallback(){
                 private Network last=cm.getActiveNetwork();

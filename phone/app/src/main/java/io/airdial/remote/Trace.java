@@ -27,15 +27,13 @@ final class Trace {
     static void error(Event stage,int room,Exception error) {
         int kind=error instanceof SecurityException?1:error instanceof java.net.SocketException?2:
             error instanceof java.security.GeneralSecurityException?3:4;
-        int errno=0;
-        Throwable cause=error;
+        add(stage,room,kind,errno(error));
+    }
+    static int errno(Throwable cause) {
         for(int i=0;i<8 && cause!=null;i++,cause=cause.getCause()) {
-            if(cause instanceof android.system.ErrnoException) {
-                errno=((android.system.ErrnoException)cause).errno;
-                break;
-            }
+            if(cause instanceof android.system.ErrnoException)return ((android.system.ErrnoException)cause).errno;
         }
-        add(stage,room,kind,errno);
+        return 0;
     }
     static synchronized void add(Event event,int... values) {
         StringBuilder s=new StringBuilder("+").append(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-base))
@@ -45,13 +43,13 @@ final class Trace {
         records.addLast(s.toString());
     }
     static synchronized String report(int sdk,int version,int rooms) {
-        StringBuilder s=new StringBuilder("AirBallu diagnostics v3\nBuild ").append(version)
+        StringBuilder s=new StringBuilder("AirBallu diagnostics v4\nBuild ").append(version)
             .append(" / Android API ").append(sdk).append(" / saved ").append(rooms)
             .append("\nRoom numbers follow list order. MATCH_PROFILE = room, type, protocol, curve, public-key chars.\n")
             .append("SCAN_END = NSD services, resolved, mDNS services, matches.\n")
             .append("ROUTE_SYSTEM = VPN flag. Socket/mDNS errors = room (0 for discovery), kind, errno (0 if unknown).\n")
-            .append("CLOUD_LOST = stage 1 client, 2 TLS/login, 3 subscribe, 4 link, then reason code. CLOUD_STATE = room.\n")
-            .append("Kinds 1 security, 2 socket, 3 crypto, 4 other.\n");
+            .append("CLOUD_LOST = stage 1 client, 2 connect, 3 subscribe, 4 link, then MQTT code, cause, errno, network. CLOUD_STATE = room.\n")
+            .append("Cause 0 other, 1 TCP:8883, 2 DNS, 3 timeout, 4 TLS, 5 login, 6 route. Network mask 1 Wi-Fi, 2 cellular, 4 VPN. Kinds 1 security, 2 socket, 3 crypto, 4 other.\n");
         for(String e:records) s.append(e).append('\n');
         return s.toString();
     }

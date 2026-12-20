@@ -37,7 +37,13 @@ public class BackgroundTest {
     @Implements(value=Internet.class,isInAndroidSdk=false)
     public static class NoBroker{
         private Hub hub;
-        @Implementation protected void __constructor__(Hub h,Handler handler){hub=h;}
+        static int retries;
+        static String error;
+        @Implementation protected void __constructor__(Hub h,Handler handler,java.util.function.IntSupplier network){
+            hub=h;retries=0;error="";
+        }
+        @Implementation protected String problem(){return error;}
+        @Implementation protected void refresh(boolean wifi){retries++;}
         @Implementation protected void demand(boolean wifi){
             if(wifi)return;
             Channel remote=hub.units.get(0).attach((name,value)->false);
@@ -55,10 +61,17 @@ public class BackgroundTest {
         assertFalse(bridge.hub.enabled());
         bridge.account(true);
         assertEquals("Облако",bridge.hub.link());assertTrue(bridge.hub.enabled());
+        bridge.refreshMissing();bridge.retry();
+        assertEquals(2,NoBroker.retries);
         bridge.visible(false);
+        bridge.refreshMissing();assertEquals(2,NoBroker.retries);
         main.idleFor(Duration.ofSeconds(18));
         assertEquals("Облако",bridge.hub.link());
+        NoBroker.error="TCP";
+        bridge.visible(true);bridge.visible(true);
+        assertEquals(3,NoBroker.retries);
         bridge.account(false);
+        bridge.retry();assertEquals(3,NoBroker.retries);
         assertFalse(bridge.hub.enabled());assertEquals("Нет сети",bridge.hub.link());
     }
     private ServiceController<Bridge> controller;
