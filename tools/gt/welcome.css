@@ -1,0 +1,11 @@
+.welcome { width:466px; height:466px; flex-direction:column; align-items:center; justify-content:center; background-color:#000000; }
+.loading { width:360px; height:78px; color:#ffffff; font-size:48px; text-align:center; }
+.content { width:466px; height:466px; flex-direction:column; align-items:center; padding-top:12px; }
+.title { width:284px; height:50px; color:#ffffff; font-size:26px; text-align:center; }
+.paper { width:264px; height:264px; background-color:#000000; justify-content:center; align-items:center; }
+.code { width:224px; height:224px; color:#ffffff; background-color:#000000; }
+.status { width:316px; height:36px; color:#bcbcc2; font-size:22px; text-align:center; }
+.options { width:246px; height:72px; margin-top:4px; flex-direction:row; justify-content:space-between; align-items:center; }
+.retryPhone { width:72px; height:72px; border-radius:36px; background-color:#1c1c1e; justify-content:center; align-items:center; }
+.arrows { width:40px; height:40px; }
+.trial { width:156px; height:72px; border-radius:36px; background-color:#1c1c1e; color:#58edd1; font-size:28px; }

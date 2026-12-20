@@ -30,6 +30,7 @@ function beginPage(view) {
     logStage('show');
     session = getApp().data;
     view.flat = !!session.flat;
+    view.navShape = view.flat?'f':'r';
     if (typeof session.flat !== 'boolean') {
         try {
             device.getInfo({success:function(info) {
@@ -39,6 +40,7 @@ function beginPage(view) {
                 else if (typeof w==='number' && typeof h==='number' && w>0 && h>0 && isFinite(w) && isFinite(h)) session.flat = w!==h;
                 else return;
                 view.flat = session.flat;
+                view.navShape = view.flat?'f':'r';
             }});
         } catch (ignore) {}
     }
@@ -82,6 +84,6 @@ function beginPage(view) {
             view.ask(query);
         },function(msg) {
             if (active && run===generation) view.fail(msg);
-        },ru);
+        },ru,session);
     },180);
 }

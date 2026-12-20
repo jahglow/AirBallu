@@ -5,6 +5,25 @@ const files=require('../tools/watch-gt.cjs')(require('../tools/watch-i18n.cjs')(
 const root='entry/src/main/js/MainAbility/';
 const cfg=JSON.parse(files['entry/src/main/config.json']);
 const pages=cfg.module.js[0].pages;
+for(const [name,size] of [['icon',104],['icon_small',41]]){
+  const png=files['entry/src/main/resources/base/media/'+name+'.png'];
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[size,size]);
+  const raw=require('node:zlib').inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+  const pixel=(x,y)=>1+y*(size*4+1)+x*4;
+  const letters=[];
+  for(let y=0;y<size;y++){
+    for(let x=Math.floor(size*.28);x<size*.72;x++){
+      const i=pixel(x,y);
+      if(raw[i+3]===255&&Math.max(raw[i],raw[i+1],raw[i+2])<155&&Math.abs(raw[i]-raw[i+1])<9){
+        letters.push(y);
+        break;
+      }
+    }
+  }
+  assert.ok(letters.length>=size*.1&&Math.abs(letters[0]+letters.at(-1)-(size-1))<=1,name);
+  assert.ok(raw[pixel(Math.floor(size/2),Math.floor(size*.89))]>200,name);
+  for(const x of [0,size-1])for(const y of [0,size-1])assert.equal(raw[pixel(x,y)+3],0);
+}
 assert.deepEqual(pages,['index','rooms','dial','history','settings','companion'].map(p=>'pages/'+p+'/'+p));
 assert.equal(cfg.app.bundleName,'io.airballu.watch');
 assert.ok(files[root+'pages/index/index.hml'].includes(cfg.app.version.name));
@@ -75,7 +94,7 @@ const engine={
   unsubscribeMsg(){},
   sendMsg(o){assert.equal(o.bundleName,peer.pkg);assert.equal(JSON.parse(o.message).op,'get');o.success()}
 };
-const link=instance(files[root+'common/link.js'],{engine,peer});
+const link=instance(files[root+'common/link.js'],{require(name){assert.equal(name,'@system.wearengine');return engine;},peer});
 function start(){link.start(()=>replies++,()=>accepted++,()=>failed++,true)}
 start();link.stop();version('5.0.4.401');assert.equal(accepted,0);
 start();version('5.0.4.401');recv({isRegister:true});assert.equal(accepted,1);
@@ -192,9 +211,12 @@ console.log('Native Lite controls, charts, QR and transition bounds passed for f
     assert.equal(page.flat,false);
     requests[1](info);
     assert.equal(page.flat,!!flat);
+    assert.equal(page.navShape,flat?'f':'r');
     assert.equal(app.data.flat,flat);
     page.onHide();
-    assert.equal(show().flat,!!flat);
+    const resumed=show();
+    assert.equal(resumed.flat,!!flat);
+    assert.equal(resumed.navShape,flat?'f':'r');
     assert.equal(requests.length,flat===null?3:2);
   }
 }

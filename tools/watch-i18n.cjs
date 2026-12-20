@@ -120,25 +120,40 @@ export default home;
   return files;
 }
 module.exports=generate;
+function fixedShape(files,flat) {
+  const hidden=flat?/^.*class="list(?:Rail|Thumb)".*\n/gm:/^.*class="flat(?:Rail|Thumb)".*\n/gm;
+  const styles=flat?/^\.list(?:Rail|Thumb) .*\n/gm:/^\.flat(?:Rail|Thumb) .*\n/gm;
+  for(const key of Object.keys(files)){
+    if(!key.startsWith(ability+'pages/'))continue;
+    if(key.endsWith('.css'))files[key]=files[key].replace(styles,'');
+    if(key.endsWith('.hml'))files[key]=files[key].replace(hidden,'')
+      .replace(/(class="(?:flat|list)(?:Rail|Thumb)" if="{{)!?flat && /g,'$1')
+      .replace(/{{flat\?'0px':'(\d+px)'}}/g,flat?'0px':'$1');
+  }
+}
 module.exports.project=function project(read,argv) {
   const gt=argv[0]==='--gt';
   const demo=gt&&argv[1]==='--demo';
-  const args=argv.slice(demo?2:gt?1:0);
+  const paired=gt&&argv[1]==='--paired';
+  const args=argv.slice(demo||paired?2:gt?1:0);
   const fit=gt&&args[0]==='--fit';
   if(args.length>1 || (args.length && !fit && !/^--round=(390|408|454|466)$/.test(args[0])))
     throw Error('Expected --round=390, 408, 454 or 466, or --fit with --gt');
   const files=generate(read,fit?408:args.length?Number(args[0].slice(8)):gt?466:undefined);
   if(gt)require('./watch-gt.cjs')(files,read);
   if(demo)require('./watch-gt-demo.cjs')(files);
+  if(paired)require('./watch-gt-paired.cjs')(files,read,args);
   if(fit)require('./gt/fit.cjs')(files,ability);
-  return {files,gt,demo};
+  else if(gt&&args.length)files[ability+'app.js']=files[ability+'app.js'].replace('flat:null','flat:false');
+  if(gt&&args.length)fixedShape(files,fit);
+  return {files,gt,demo,paired};
 };
 if(require.main===module){
   const tracked=exec('git',['ls-files','-z','--','watch/'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
   if(!tracked.length)throw Error('Run in an AirBallu Git checkout');
   const read=file=>fs.readFileSync(path.join(root,'watch',file),'utf8');
-  const {files,gt,demo}=generate.project(read,process.argv.slice(2));
-  const out=path.join(root,demo?'watch-gt-demo':gt?'watch-gt':'watch-auto');
+  const {files,gt,demo,paired}=generate.project(read,process.argv.slice(2));
+  const out=path.join(root,paired?'watch-gt-paired':demo?'watch-gt-demo':gt?'watch-gt':'watch-auto');
   const profile='build-profile.json5';
   const target=path.join(out,profile);
   if(!/"signingConfigs"\s*:\s*\[\s*\]/.test(read(profile))||
@@ -149,6 +164,33 @@ if(require.main===module){
     if(demo&&(rel===ability+'common/peer.js'||rel===ability+'common/wearengine.js'))continue;
     if(gt&&rel.startsWith(ability+'pages/home/'))continue;
     if(!(rel in files))files[rel]=fs.readFileSync(path.join(root,name));
+  }
+  if(paired){
+    const legacy=path.join(out,ability,'common/simulation.js');
+    if(fs.existsSync(legacy))fs.unlinkSync(legacy);
+    for(const page of ['practice','cooling','samples']){
+      for(const ext of ['css','hml','js']){
+        const dest=path.join(out,ability,'pages',page,page+'.'+ext);
+        if(fs.existsSync(dest))fs.unlinkSync(dest);
+      }
+    }
+  }
+  if(demo||paired){
+    const obsolete=['nav/rail','bar-top','bar-bottom','bar-dots','bar-tip','nav/fv20','nav/fv21','nav/rv20','nav/rv21',
+      'demo/flat','demo/intake',...[1,2,3,4].flatMap(i=>['t','c','p'].map(id=>'demo/b'+i+'-'+id))];
+    if(paired&&process.argv.length===5){
+      const shape=process.argv[4]==='--fit'?'r':'f';
+      for(const id of ['h20','h21','h30','h31','h32','v30','v31','v32']){
+        const name='nav/'+shape+id;
+        delete files[ability+'common/'+name+'.png'];
+        obsolete.push(name);
+      }
+    }
+    for(const name of obsolete){
+      const rel=ability+'common/'+name+'.png';
+      const dest=path.join(out,rel);
+      if(!(rel in files)&&fs.existsSync(dest))fs.unlinkSync(dest);
+    }
   }
   for(const [rel,data] of Object.entries(files)){
     const dest=path.join(out,rel);

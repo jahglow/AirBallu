@@ -1,3 +1,4 @@
+import {checkProgram} from './watch-gt-bytecode.mjs';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
@@ -43,7 +44,17 @@ assert(manifest.appID==='io.airballu.watch');
 assert(manifest.pages.length>=1&&/^[\w/]+$/.test(manifest.pages[0]));
 const version=config.app.version.name;
 assert(/^\d+\.\d+\.\d+$/.test(version));
-const auto=config.app.version.code>=1000025;
+const sharedRooms=config.app.version.code>=1000043;
+const ext=sharedRooms?checkProgram(assets,manifest):'.js';
+if(sharedRooms)assert.equal(manifest.versionCode,config.app.version.code);
+const paired=sharedRooms||manifest.pages.includes('pages/samples/samples');
+const auto=!paired&&config.app.version.code>=1000025;
+if(sharedRooms)assert(pos<bin.length,'Expected an embedded signed BIN');
+if(paired&&!sharedRooms){
+  const page=assets.get('pages/index/index.js');
+  assert(page?.includes('qrcode')&&page.includes('https://github.com/jahglow/AirBallu/releases/latest'));
+  assert(page.includes('demo')&&page.includes('"button"'),'Missing Demo button');
+}
 const name='boot-'+version.replaceAll('.','-')+'-'+heap+(tap?'-tap':'');
 const out=fs.mkdtempSync('/private/tmp/airballu-'+name+'-');
 const app=out+'/MainAbility';
@@ -122,8 +133,13 @@ async function run(){
   };
   if(!await Promise.race([once(ws,'open').then(()=>true),stopped]))return;
   await wait(auto?65:1000);snap('01-before');
+  if(paired&&log.includes('rooms show'))result.issues.push('Expected QR before demo entry');
   if(auto){await wait(1100);}
-  if(tap){result.tapMs=elapsed();send('MousePress',{x:233,y:auto?305:270});await wait(100);send('MouseRelease',{x:233,y:auto?305:270});}
+  if(tap){
+    const point={x:paired?278:233,y:paired?402:auto?305:270};
+    result.tapMs=elapsed();
+    send('MousePress',point);await wait(100);send('MouseRelease',point);
+  }
   await wait(600);snap('02-after');
   await wait(5400);snap('03-plus6s');
 }
@@ -151,6 +167,12 @@ finally{
   if((auto||tap)&&(!result.lifecycle.some(event=>event.endsWith('rooms show'))||
     result.frames[0]?.sha256===result.frames.at(-1)?.sha256))result.issues.push('Failed to open rooms');
   if(auto&&tap&&result.lifecycle.filter(e=>e.endsWith('rooms engine')).length<2)result.issues.push('Missing reconnect');
+  if(paired&&!tap&&log.includes('rooms show'))result.issues.push('Unexpected navigation from QR');
+  if(paired&&tap){
+    const prefix='AB'+version.split('.').at(-1)+' rooms ';
+    for(const event of ['show','demo','reply','list 4 4'])if(!log.includes(prefix+event))result.issues.push('Missing demo rooms '+event);
+  }
+  if(result.configured!==heap)result.issues.push('Unexpected heap limit');
   if(result.exited?.code!==0)result.issues.push('Simulator did not exit cleanly');
   result.ok=result.frames.length===3&&result.issues.length===0&&result.samples.length>0;
   if(!result.ok)process.exitCode=1;

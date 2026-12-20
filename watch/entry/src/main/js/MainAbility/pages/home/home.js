@@ -105,7 +105,7 @@ function options(r) {
 		add(9,'u','УФ','sun');
 		list.push(item('Ночной','moon','m',m===3 ? 1 : 3,m,m===3));
 		add(12,'n','Ночная скорость','moon',['','1','2','3']);
-		add(13,'a','Объём притока','auto',['','1','2','3']);
+		add(13,'a','Объём притока','wind',['','1','2','3']);
 		if (r[11]>=0) {
 			var preview=songPreview(),song=preview>=0 ? preview : r[11]===1 ? 0 : r[11];
 			list.push(item('Мелодия','music','l',nextSong(song),r[11],song>0,music[song]+(preview>=0 ? '…' : '')));

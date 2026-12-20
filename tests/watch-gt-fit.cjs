@@ -19,7 +19,25 @@ for(const demo of [false,true]){
   assert.equal(fit.files[prefix+'common/link.js'].includes('@system.wearengine'),!demo);
   const app=instance(fit.files[prefix+'app.js']);
   assert.equal(app.data.flat,true);
-  assert.equal(instance(round.files[prefix+'app.js']).data.flat,null);
+  assert.equal(instance(round.files[prefix+'app.js']).data.flat,false);
+  assert.equal(instance(project(read,args).files[prefix+'app.js']).data.flat,null);
+  assert.equal(instance(page('rooms','js',round)).data.navShape,'r');
+  assert.equal(instance(page('rooms','js')).data.navShape,'f');
+  for(const name of demo?['rooms','dial','climate']:['rooms']){
+    assert.match(page(name,'css',round),/total-angle:38deg/);
+    assert.match(page(name,'hml'),/class="flatRail"/);
+    assert.doesNotMatch(page(name,'hml'),/class="listRail"/);
+    assert.match(page(name,'hml',round),/class="listRail"/);
+    assert.doesNotMatch(page(name,'hml',round),/class="flatRail"/);
+  }
+  if(demo){
+    for(const [build,radius] of [[fit,0],[round,204]]){
+      const dial=page('dial','hml',build);
+      assert.equal(dial.split('border-radius: '+radius+'px').length-1,4);
+      assert.equal(dial.split('/common/demo/wash.png').length-1,3);
+      assert.deepEqual([...dial.matchAll(/<chart\b[^>]*type="(\w+)"/g)].map(m=>m[1]),['bar','bar','line']);
+    }
+  }
   for(const name of ['index','companion']){
     const root=page(name,'css').split('}')[0];
     assert.match(root,/width:408px; height:480px;/);
@@ -29,10 +47,12 @@ for(const demo of [false,true]){
     assert.match(page(name,'css',round),/width:408px; height:408px;/);
     assert.equal(page(name,'hml'),page(name,'hml',round));
   }
-  for(const name of ['rooms','dial','history','settings']){
-    assert.equal(page(name,'hml'),'<div class="fit">\n'+page(name,'hml',round).trimEnd()+'\n</div>\n');
-    assert.match(page(name,'css'),/^\.fit \{ width:408px; height:480px; padding-top:36px;/);
-    assert.match(page(name,'css'),/\.viewport \{ width:408px; height:408px;/);
+  for(const name of demo?['rooms','dial','climate']:['rooms','dial','history','settings']){
+    const layout=html=>html.replace(/^.*class="(?:flat|list)(?:Rail|Thumb)".*\n/gm,'').replaceAll('border-radius: 204px','border-radius: 0px');
+    assert.equal(layout(page(name,'hml')),layout(page(name,'hml',round)));
+    assert.doesNotMatch(page(name,'css'),/\.fit \{|padding-top:36px/);
+    assert.match(page(name,'css'),/\.viewport \{ width:408px; height:480px;/);
+    assert.match(page(name,'css'),/\.position \{[^}]*top:456px;/);
     assert.doesNotMatch(page(name,'css',round),/\.fit \{/);
     assert.equal(instance(page(name,'js')).data.flat,true);
   }
@@ -48,4 +68,26 @@ for(const demo of [false,true]){
   assert.equal(rooms.flat,true);
   rooms.onHide();
 }
-console.log('FIT 408x480 live and demo profiles, centering, flat indicators and dial coordinates passed');
+const paired=project(read,['--gt','--paired','--fit']).files;
+for(const name of ['rooms','dial','climate']){
+  const key=prefix+'pages/'+name+'/'+name+'.';
+  const css=paired[key+'css'],html=paired[key+'hml'];
+  assert.match(css,/\.viewport \{ width:408px; height:480px;/);
+  assert.doesNotMatch(css,/height:408px|padding-top:36px/);
+  assert.match(html,/174\+rail\*3.5/);
+  if(name!=='rooms'){
+    assert.ok(html.indexOf('class="flatRail"')>html.lastIndexOf('</swiper>'));
+    assert.match(html,/class="flatThumb" if="{{screen===3 && actions.length>3}}"/);
+    assert.match(paired[key+'js'],/railDistance=\(last\*117\)/);
+  }
+  for(const [list,item] of [['devices','deviceRow'],['menu','menuRow']]){
+    const height=cls=>Number(css.match(new RegExp('[.]'+cls+' [{][^}]*?height:([0-9]+)px'))?.[1]);
+    if(height(list))assert.equal(height(list),3*height(item));
+  }
+  if(name==='dial'){
+    assert.match(css,/\.plot \{[^}]*height:184px/);
+    assert.match(css,/\.wash \{[^}]*height:484px/);
+    assert.match(css,/\.plotSide \{[^}]*top:210px/);
+  }
+}
+console.log('Full-height FIT 408x480, native charts, flat indicators, rows and dial coordinates passed');

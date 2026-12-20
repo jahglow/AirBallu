@@ -18,6 +18,10 @@
 
 Экспортируйте файлы под реальный размер отображения, переиспользуйте иконки. Проверьте наличие ресурсов в собранном пакете, включая сгенерированные растровые файлы, и отображение прозрачных краёв на часах. Для [анимации](image-animator.md) бюджет нужен на каждый кадр.
 
+В проверенной сборке DevEco 6.1.1 для Lite к каждому PNG добавляется `.png.bin` размером `8 + 4 × ширина × высота` байт. Учитывайте оба файла. Обрезайте прозрачные поля до сборки, отделяйте общий фон от данных и проверяйте растяжение через `object-fit:fill` в симуляторе. Не удаляйте бинарные растры из пакета вручную.
+
+В AirBallu 1.0.39 на DevEco Lite 6.1.1 CSS linear-gradient прошёл сборку, но не дал градиента в симуляторе. Общая маска 16 × 235 px задаёт затухание поверх цвета страницы. Скругление верхнего края задаётся в CSS. Сами данные рисует [chart](chart.md).
+
 ## Источники
 
 [Huawei Lite — image](https://developer.huawei.com/consumer/en/doc/harmonyos-references/js-lite-components-basic-image/) · [OpenHarmony Lite — image](https://github.com/openharmony/docs/blob/master/en/application-dev/reference/apis-arkui/arkui-js-lite/js-lite-components-basic-image.md)

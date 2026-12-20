@@ -5,7 +5,7 @@ const root='entry/src/main/js/MainAbility/';
 const files=require('../tools/watch-gt-demo.cjs')(build());
 const config=JSON.parse(files['entry/src/main/config.json']);
 assert.equal(config.app.bundleName,'io.airballu.watch');
-assert.equal(config.app.version.name,'1.0.28');
+assert.equal(config.app.version.name,'1.0.38');
 assert.match(build()[root+'common/link.js'],/@system.wearengine/);
 for(const [file,text] of Object.entries(files)){
   if(file.endsWith('.js'))assert.doesNotMatch(text,/wearengine|io\.airdial|@system\.(fetch|storage|request|bluetooth)/i);
@@ -18,7 +18,7 @@ for(const ru of [true,false]){
   let now=10000,serial=0,answer,worker;
   function connect() {
     const link=instance('common/link',{getApp:()=>app,Date:{now:()=>now},setTimeout(fn){worker=fn;return 1},clearTimeout(){worker=null}});
-    link.start(a=>answer=a,()=>{},assert.fail,ru);
+    link.start(a=>answer=JSON.parse(a),()=>{},assert.fail,ru);
     return link;
   }
   let link=connect();

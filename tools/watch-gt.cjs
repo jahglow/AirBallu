@@ -171,5 +171,6 @@ module.exports=function build(files,read) {
     files[prefix+'pages/'+name+'/'+name+'.js']=controller(js,menu,k);
   });
   require('./gt/paging.cjs')(files,prefix,Number(css.match(/\.root { width:(\d+)px/)[1]));
+  require('./gt/launcher.cjs')(files);
   return files;
 };

@@ -9,10 +9,10 @@ module.exports=function demo(files) {
     files[key]=updated;
   }
   const cfg=JSON.parse(files[config]),previous=cfg.app.version.name;
-  cfg.app.version={code:1000028,name:'1.0.28'};
+  cfg.app.version={code:1000038,name:'1.0.38'};
   files[config]=JSON.stringify(cfg,null,2)+'\n';
   files[prefix+'common/link.js']=fs.readFileSync(path.join(__dirname,'gt/demo.js'),'utf8');
-  edit('app.js',"turbo:''","turbo:'', demo:''");
+  edit('app.js',"turbo:''","turbo:'', demo:'', changed:''");
   edit('pages/index/index.hml',previous,cfg.app.version.name);
   edit('pages/index/index.js',/Loading devices…/g,'Demo · 8 devices');
   edit('pages/index/index.js','Загрузка устройств…','Демо · 8 устройств');
@@ -25,13 +25,15 @@ module.exports=function demo(files) {
   edit('pages/dial/dial.js',/else this.note\(\(ru\?"Нужен жест перетаскивания".*;/,
     "else if (!draft&&!writing) { this.adjust(key,e.direction==='up'?1:-1); if (draft) this.commit(); }");
   for(const name of Object.keys(files))if(name.endsWith('.js')){
-    files[name]=files[name].replaceAll('AB25 ','AB28 ').replace("logStage('engine')","logStage('demo')")
+    files[name]=files[name].replaceAll('AB25 ','AB38 ').replace("logStage('engine')","logStage('demo')")
       .replace('},180);','},1);')
       .replace('},60);','},1);')
-      .replace('this.schedule(a.c,5000);','')
+      .replace('this.schedule(a.c,5000);','if(a.until)this.schedule(0,Math.max(1,a.until-Date.now()));')
       .replace('this.schedule(a.c,1 ? 2000 : 5000);', 'if (a.turbo) this.schedule(a.c,a.turbo*1000);')
       .replace('this.schedule(a.c,3 ? 2000 : 5000);', 'if (a.turbo) this.schedule(a.c,a.turbo*1000);');
     if(/wearengine|io\.airdial\.remote\.personal/i.test(files[name]))throw Error('Live transport in '+name);
   }
+  require('./gt/stock-rooms.cjs').demo(files,prefix);
+  require('./gt/deck.cjs')(files,prefix);
   return files;
 };

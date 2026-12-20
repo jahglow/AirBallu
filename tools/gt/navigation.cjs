@@ -1,7 +1,7 @@
-module.exports=function navigation({html,css,js},name,scale){
+module.exports=function navigation({html,css,js},name,scale,files,prefix){
   const rooms=name==='rooms',history=name==='history',dial=name==='dial';
   const id=rooms?"(ac ? 'h21' : 'h20')":dial?"(ac ? 'h20' : 'h30')":history?"'h31'":"(ac ? 'h21' : 'h32')";
-  const src=expr=>`{{'/common/nav/' + (flat ? 'f' : 'r') + ${expr} + '.png'}}`;
+  const src=expr=>`{{'/common/nav/' + navShape + ${expr} + '.png'}}`;
   const bounds=dial||name==='settings'?scale(`style="width: {{ac ? '52px' : '68px'}}; left: {{ac ? '207px' : '199px'}};"`):'';
   const visible=rooms?'if="{{both}}"':name==='settings'?'if="{{screen === 3}}"':'';
   const bottom=`<image class="position" ${bounds} ${visible} src="${src(id)}"></image>`;
@@ -15,28 +15,7 @@ module.exports=function navigation({html,css,js},name,scale){
 `+(history?'.side { left:449px; top:207px; width:14px; height:52px; }\n':''));
   if(!dial)css=css.replaceAll('#080e16','#000000');
   if(rooms){
-    const preview=direction=>`<div class="devicePage"><text class="groupHint">{{${direction}}}</text></div>`;
-    const start=html.indexOf('<div class="devicePage">');
-    const end=html.lastIndexOf('</div>',html.lastIndexOf('</div>')-1);
-    if(start<0||end<=start)throw Error('Missing rooms swiper');
-    html=html.slice(0,start).replace('class="rooms" on:swipe="swipe"','class="rooms"')+
-      `<swiper class="groups" loop="false" index="{{panel}}" duration="210" on:change="switchGroup">
-      ${preview("ac ? bLabel : ''")}
-      ${html.slice(start,end)}
-      ${preview("both && !ac ? sLabel : ''")}
-      </swiper>`+html.slice(end);
-    css+=scale(`.groups { width:466px; height:330px; background-color:#000000; }
-.groupHint { width:340px; height:330px; color:#ffffff; font-size:32px; text-align:center; text-overflow:ellipsis; }
-`);
-    js=js.replace('data:{screen:',"data:{panel:1,screen:")
-      .replace('    groupChanged: function(e) {',`    switchGroup: function(e) {
-        if (e.index===1) return;
-        this.panel=e.index;
-        if (e.index===0) this.back();
-        else if (this.both&&!this.ac) this.otherList();
-        this.panel=1;
-    },
-    groupChanged: function(e) {`);
+    ({html,css,js}=require('./stock-rooms.cjs')({html,css,js},scale,files,prefix));
   } else {
     const landing=(field)=>`<div class="landing"><text class="near">{{${field}}}</text><text class="place">{{room}}</text></div>`;
     css+=scale(`
@@ -69,6 +48,7 @@ module.exports=function navigation({html,css,js},name,scale){
       .replace("if (d.axis==='h') this.swipe({direction:e.globalX < d.x ? 'left' : 'right'});","if (d.axis==='h') return;")
       .replace("{ this.swipe(e); return; }","return;");
   }
+  js=js.replace('data:{',"data:{navShape:'r',");
   html=`<stack class="viewport">\n${html}\n${bottom}\n</stack>\n`;
   return {html,css,js};
 };

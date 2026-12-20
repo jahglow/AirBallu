@@ -1,0 +1,16 @@
+<div class="welcome">
+    <text class="loading" if="{{!visible}}">AirBallu</text>
+    <div class="content" if="{{visible}}">
+        <text class="title">{{title}}</text>
+        <div class="paper">
+            <qrcode class="code" value="https://github.com/jahglow/AirBallu/releases/latest"></qrcode>
+        </div>
+        <text class="status">{{status}}</text>
+        <div class="options">
+            <div class="retryPhone" on:click="refresh">
+                <image class="arrows" src="/common/art/refresh.png"></image>
+            </div>
+            <input class="trial" type="button" value="{{label}}" on:click="demo" />
+        </div>
+    </div>
+</div>

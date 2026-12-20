@@ -24,17 +24,17 @@ function render(width,flat,vertical,angles,selected){
         }
       }
       const alpha=Math.min(1,Math.max(0,(5-Math.hypot(dx,dy))*scale+0.5));
-      if(alpha)return [...(p.active?[101,170,255]:[105,108,115]),Math.round(alpha*255)];
+      if(alpha)return [...(p.active?[88,237,209]:[98,98,103]),Math.round(alpha*255)];
     }
     return [0,0,0,0];
   });
 }
 module.exports=function indicators(files,prefix,width){
   for(const flat of [false,true]){
-    for(const [name,angles] of Object.entries({h2:[[-3,4],[-4,3]],v2:[[-3,4],[-4,3]],h3:[[-5,2,7],[-7,0,7],[-7,-2,5]]})){
+    for(const [name,angles] of Object.entries({h2:[[-3,4],[-4,3]],v2:[[-3,4],[-4,3]],v3:[[-5,2,7],[-7,0,7],[-7,-2,5]],h3:[[-5,2,7],[-7,0,7],[-7,-2,5]]})){
       angles.forEach((a,i)=>{
         const id=(flat?'f':'r')+name+i;
-        files[prefix+'common/nav/'+id+'.png']=render(width,flat,name==='v2',a,i);
+        files[prefix+'common/nav/'+id+'.png']=render(width,flat,name[0]==='v',a,i);
       });
     }
   }

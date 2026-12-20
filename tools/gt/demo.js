@@ -9,9 +9,9 @@ function start(receive,connected,fail,ru) {
     russian=ru;
     connected();
 }
-function initial() {
+function initial(trial) {
     var names=russian?['Кабинет','Детская','Спальня','Гостиная']:['Office','Nursery','Bedroom','Living room'];
-    return {
+    var devices={
         b:[['b1',names[0],2,4,19,752,3,0,1,1,0,0,2,2,1,164],
            ['b2',names[1],1,3,22,615,5,0,0,1,1,0,1,2,1,203],
            ['b3',names[2],3,2,20,928,12,1,1,0,0,2,2,3,1,187],
@@ -23,6 +23,13 @@ function initial() {
            [0,0,0,0,0,0,0,0,0,1,0,0],[1,0,0,0,0,0,0,0,0,1,1,0]],
         end:[0,0,0,0],last:[2,1,3,1],rev:1
     };
+    if(trial){
+        for(var i=0;i<4;i++){
+            devices.b[i][0]='b000000'+i;
+            devices.s[i][0]='a000000'+i;
+        }
+    }
+    return devices;
 }
 function split(r,f,k,x) {
     var field=k.charAt(0),i;
@@ -65,16 +72,43 @@ function series(value,scale) {
     return {now:value,age:0,h:h,out:2};
 }
 function answer(q) {
-    var data=getApp().data,db=data.demo?JSON.parse(data.demo):initial(),i,rev=db.rev;
-    var ac=q.a===1,group=ac?db.s:db.b,a={id:q.id,v:1,w:1,a:ac?1:0};
-    for (i=0;i<4;i++) if (db.end[i]&&Date.now()>=db.end[i]) {
+    var data=getApp().data,i,ac=q.a===1,db,rev;
+    if(data.trial&&!q.l&&data.changed){
+        var saved=JSON.parse(data.changed);
+        if(saved[0][0]===q.u){
+            db={b:[],last:[saved[2]],end:[saved[3]],rev:saved[4]};
+            db[ac?'s':'b']=[saved[0]];
+            db[ac?'g':'f']=[saved[1]];
+        }
+    }
+    if(!db)db=data.demo?JSON.parse(data.demo):initial(data.trial);
+    rev=db.rev;
+    if(data.changed&&(!data.trial||q.l||db.b.length===4)){
+        var change=JSON.parse(data.changed),id=change[0][0],slot=data.trial?+id.slice(-1):+id.charAt(1)-1;
+        if(id.charAt(0)!=='b'){
+            db.s[slot]=change[0];db.g[slot]=change[1];
+        }else{
+            db.b[slot]=change[0];db.f[slot]=change[1];db.last[slot]=change[2];db.end[slot]=change[3];
+        }
+        db.rev=change[4]||db.rev+1;
+        data.changed='';
+    }
+    var group=ac?db.s:db.b,a={id:q.id,v:1,w:1,a:ac?1:0};
+    for (i=0;i<db.end.length;i++) if (db.end[i]&&Date.now()>=db.end[i]) {
         db.b[i][2]=db.last[i]; db.end[i]=0; db.rev++;
     }
-    if (!data.demo||db.rev!==rev) data.demo=JSON.stringify(db);
+    if (!data.demo||db.rev!==rev) {
+        if(db.b.length===4)data.demo=JSON.stringify(db);
+        else data.changed=JSON.stringify([group[0],ac?db.g[0]:db.f[0],db.last[0],db.end[0],db.rev]);
+    }
     if (q.op==='get'&&q.c===db.rev) { a.n=db.rev; return a; }
-    if (q.l) { a.r=db.b; a.o=db.s; a.c=db.rev; return a; }
-    for (i=0;i<4;i++) if (group[i][0]===(q.u||q.d)) break;
-    if (i===4) return null;
+    if (q.l) {
+        a.r=db.b;a.o=db.s;a.c=db.rev;
+        for(i=0;i<4;i++)if(db.end[i]&&(!a.until||db.end[i]<a.until))a.until=db.end[i];
+        return a;
+    }
+    for (i=0;i<group.length;i++) if (group[i][0]===(q.u||q.d)) break;
+    if (i===group.length) return null;
     var r=group[i],f=ac?db.g[i]:db.f[i];
     if (q.op==='history') {
         a.z=q.z;
@@ -86,8 +120,9 @@ function answer(q) {
         if (ac) split(r,f,q.k,q.x);
         else breezer(db,i,r,f,q.k,q.x);
         db.rev++;
-        data.demo=JSON.stringify(db);
+        if(!data.trial)data.demo=JSON.stringify(db);
     }
+    if(data.trial)data.changed=JSON.stringify([r,f,ac?0:db.last[i],ac?0:db.end[i],db.rev]);
     a.r=[r]; a.u=r[0]; a.c=db.rev;
     if (q.h&&!ac) {
         function packed(value,scale) { return value+',0,'+series(value,scale).h.join(','); }
@@ -99,11 +134,12 @@ function answer(q) {
 }
 function send(body,fail) {
     clearTimeout(timer);
-    var respond=listener,a=answer(JSON.parse(body));
+    var respond=listener,q=JSON.parse(body),trial=getApp().data.trial,a=q.op==='set'?answer(q):null;
     timer=setTimeout(function(){
         timer=null;
-        if (!respond||respond!==listener) return;
-        if (a) respond(a); else fail();
-    },60);
+        if (!respond||respond!==listener||trial!==getApp().data.trial) return;
+        if(q.op!=='set')a=answer(q);
+        if (a) respond(trial&&!q.l?a:JSON.stringify(a)); else fail();
+    },q.op==='set'&&q.k==='p'&&q.x===1?600:60);
 }
 export default {start:start,stop:stop,send:send};

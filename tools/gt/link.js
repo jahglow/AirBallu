@@ -1,4 +1,4 @@
-import engine from '@system.wearengine';
+var engine;
 import peer from './peer.js';
 
 var epoch=0, subscribed=false, ready=false;
@@ -49,7 +49,7 @@ function start(receive,connected,fail,ru) {
         } catch (ignore) { offline(); }
     }
     if (!peer.pkg || peer.sha.length!==64) { offline(); return; }
-    try { engine.getWearEngineVersion({sdkVersion:'3',complete:version}); }
+    try { engine=require('@system.wearengine'); engine.getWearEngineVersion({sdkVersion:'3',complete:version}); }
     catch (ignore) { unavailable(); }
 }
 function send(body,fail) {
