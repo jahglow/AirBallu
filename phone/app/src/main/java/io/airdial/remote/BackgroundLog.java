@@ -19,6 +19,25 @@ final class BackgroundLog {
         power=app.getSystemService(PowerManager.class);
     }
     void event(Event e){append("events",e.name());}
+    void live(long minute,boolean cloud){
+        String key=cloud?"mqtt":"lan";
+        long hour=minute/60;
+        String slot=key+(hour%24);
+        long last=log.getLong(key,-1);
+        if(last==minute)return;
+        int count=last/60==hour?log.getInt(slot,0):0;
+        log.edit().putLong(key,minute).putLong(slot+"hour",hour).putInt(slot,count+1).apply();
+    }
+    String cloudReading(){
+        long age=Recorder.tick()-log.getLong("mqtt",-1);
+        if(age<0||age>=1440)return Ui.t("За сутки новых показаний с сервера нет","No live server readings in the last day");
+        return age==0?Ui.t("Сервер · показания только что","Server · just received"):
+            Ui.t("Сервер · показания ","Server · ")+age+Ui.t(" мин назад"," min ago");
+    }
+    private int liveMinutes(long hour,String key){
+        String slot=key+(hour%24);
+        return log.getLong(slot+"hour",-1)==hour?log.getInt(slot,0):0;
+    }
     void correction(int room,Co2Rule rule,Co2Rule.Result result){
         append("co2",room+" "+rule.name()+" "+result.name());
     }
@@ -90,6 +109,11 @@ final class BackgroundLog {
             if(fields[RUNS]==0 && fields[COMPLETED]==0)continue;
             fields[0]=age;
             s.append("BG_HOUR ").append(encode(fields)).append('\n');
+        }
+        s.append("BG_LIVE = hours ago (UTC), minutes with live breezer readings via MQTT, via LAN\n");
+        for(int age=23;age>=0;age--){
+            int mqtt=liveMinutes(hour-age,"mqtt"),lan=liveMinutes(hour-age,"lan");
+            if(mqtt+lan>0)s.append("BG_LIVE ").append(age).append(' ').append(mqtt).append(' ').append(lan).append('\n');
         }
         s.append("BG_EVENT / BG_EXIT = minutes ago, event / Android exit reason code\n");
         entries(s,"events","BG_EVENT",now);

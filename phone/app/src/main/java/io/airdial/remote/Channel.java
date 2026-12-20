@@ -4,6 +4,7 @@ import java.net.*;
 import java.util.Arrays;
 import java.security.GeneralSecurityException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 import org.json.*;
 import static io.airdial.remote.Trace.Event.*;
 
@@ -23,6 +24,7 @@ final class Channel implements AutoCloseable {
     interface CloudOut { boolean send(String key,String value); }
     private volatile Channel remote;
     private CloudOut sender;
+    private BiConsumer<Boolean,int[]> observer;
     private boolean cloudOnline, denied, gotLive;
     private long freshCo2, freshPm, freshTemp, freshAc;
     private String expectedKey;
@@ -37,6 +39,12 @@ final class Channel implements AutoCloseable {
         int previous=state.mode;
         state.report(frame);
         if(unit.ac())return;
+        if(observer!=null&&!retained&&frame.length>=3&&unit.type==Unit.BREEZER){
+            if(frame[0]==22&&state.co2>0)observer.accept(sender!=null,new int[]{state.co2,-1,Timeline.EMPTY});
+            if(frame[0]==32&&state.pm>=0)observer.accept(sender!=null,new int[]{-1,state.pm,Timeline.EMPTY});
+            if(frame[0]==20&&(frame[2]&127)<=99&&state.intake!=Timeline.EMPTY)
+                observer.accept(sender!=null,new int[]{-1,-1,state.intake});
+        }
         if(frame[0]==15&&switching)notifyAll();
         if(frame[0]==11)Trace.add(MELODY_REPORT,index,state.music);
         if(frame[0]==3&&!retained&&frame.length==5&&frame[3]==0&&frame[4]==0){
@@ -61,10 +69,15 @@ final class Channel implements AutoCloseable {
         Channel other=remote;
         return other!=null&&!connected()&&other.connected()?other:this;
     }
+    synchronized void observe(BiConsumer<Boolean,int[]> listener){
+        observer=listener;
+        if(remote!=null)remote.observe(listener);
+    }
     synchronized Channel attach(CloudOut out){
         detach();
         Channel other=new Channel(unit,index,unit.ac()?((AcState)state).last:2,saveMode);
         other.sender=out;
+        other.observer=observer;
         other.enable(!closed);
         remote=other;
         return other;
@@ -102,11 +115,13 @@ final class Channel implements AutoCloseable {
         }else{
             byte[] frame=CloudWire.read(name,raw);
             if(frame==null||denied)return;
+            if((frame[0]==22||frame[0]==32)&&!Character.isDigit(raw.trim().charAt(0)))return;
+            if(retained&&(frame[0]==22&&freshCo2!=0||frame[0]==32&&freshPm!=0||frame[0]==20&&freshTemp!=0))return;
             if(!retained){
                 gotLive=cloudOnline=true;
                 long stamp=now();
                 switch(frame[0]){
-                    case 22:freshCo2=stamp;break;
+                    case 22:freshCo2=frame[1]==0&&frame[2]==0?0:stamp;break;
                     case 32:freshPm=stamp;break;
                     case 20:freshTemp=stamp;break;
                     case 1:case 2:case 15:freshAc=stamp;break;

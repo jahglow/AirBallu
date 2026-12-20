@@ -28,7 +28,7 @@ public final class Bridge extends Service {
     void retry(){
         if(running!=this||!canSample())return;
         Trace.add(Trace.Event.RETRY);
-        retryCloud();
+        if(internet!=null&&cm.getActiveNetwork()!=null)internet.retry(hasWifi());
         if(!hasWifi())return;
         knownOnly=false;
         if(discovery!=null)discovery.close();
@@ -93,26 +93,19 @@ public final class Bridge extends Service {
     private final Runnable capture=this::finishSample;
     private final Runnable idle=()->{
         if(visible || running!=this)return;
-        // Away from home keep one passive subscription. Re-subscribing every five
-        // minutes would only replay old values and miss live sensor changes.
-        if(internet!=null&&hasWifi()){
-            // A Wi-Fi network outside the home can still be an internet-only connection.
-            for(Channel c:hub.units)if(c.connected()){internet.pause();break;}
-        }
         Trace.add(Trace.Event.PAUSE);
         if(discovery!=null)discovery.close();
         discovery=null;
         for(Channel c:hub.units){
             c.sleep();
         }
+        if(internet!=null&&cm.getActiveNetwork()!=null)internet.background();
     };
     private final Runnable earlyCapture=()->{
         if(!samplingOnly||visible||running!=this||!canSample())return;
         // A missing split must not hold up the work on a responding breezer.
         checkCo2();
-        for(Channel c:hub.units){
-            if(!c.hasSample())return;
-        }
+        if(hasWifi())for(Channel c:hub.units)if(!c.hasSample())return;
         finishSample();
     };
     private void checkCo2(){
@@ -151,7 +144,7 @@ public final class Bridge extends Service {
             else demand();
             if(resumed&&internet!=null&&!internet.problem().isEmpty())retryCloud();
         }else{
-            if(canSample())alarm.arm(this);
+            if(canSample()||internet!=null)alarm.arm(this);
             timer.removeCallbacks(idle);timer.postDelayed(idle,16000);
         }
     }
@@ -172,7 +165,11 @@ public final class Bridge extends Service {
     }
     void onAlarm(){
         alarm.cancel();
-        if(running!=this||visible||!canSample())return;
+        if(running!=this||visible)return;
+        if(!canSample()){
+            if(internet!=null)alarm.arm(this);
+            return;
+        }
         Trace.add(Trace.Event.WAKE);
         // Timer and alarm may be delivered together at the end of Doze.
         if(schedule.overdue(SystemClock.elapsedRealtime()))sample(true);
@@ -241,7 +238,8 @@ public final class Bridge extends Service {
         fromAlarm=wake;
         if(!canSample()){
             if(internet!=null)internet.pause();
-            alarm.cancel();
+            if(!visible&&internet!=null)alarm.arm(this);
+            else alarm.cancel();
             long now=Recorder.tick(),delay=recorder.outdoorDelay(now);
             if(delay<0)return;
             if(delay==0){
@@ -268,7 +266,7 @@ public final class Bridge extends Service {
                     nextAutomation=started+Timeline.Schedule.PERIOD;
                 }
             }
-            if(wake||!power.isInteractive())holdCpu(11000L);
+            holdCpu(11000L);
             log.begin(backgroundHour,wake);
         }
         demand(cold);
@@ -394,7 +392,7 @@ public final class Bridge extends Service {
                     if(running!=Bridge.this||internet==null)return;
                     internet.pause();
                     if(!hasWifi())sample(false);
-                    else if(visible)internet.demand(true);
+                    else if(cm.getActiveNetwork()!=null)internet.demand(true);
                 }
             };
             cm.registerDefaultNetworkCallback(primary,timer);

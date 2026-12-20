@@ -47,6 +47,8 @@ public class BackgroundTest {
         }
         @Implementation protected String problem(){return error;}
         @Implementation protected void refresh(boolean wifi){retries++;}
+        @Implementation protected void retry(boolean wifi){retries++;}
+        @Implementation protected void background(){}
         @Implementation protected void demand(boolean wifi){
             if(wifi)return;
             Channel remote=hub.units.get(0).attach((name,value)->false);
@@ -229,6 +231,47 @@ public class BackgroundTest {
         assertEquals(600,bars.getInt(17));
         for(int i=18;i<23;i++)assertEquals(Timeline.EMPTY,bars.getInt(i));
         assertEquals(700,bars.getInt(23));
+    }
+    @Test public void mobileStreamRecordsWithoutWaitingForPollOrMode()throws Exception{
+        cm.clearAllNetworks();
+        cm.setActiveNetworkInfo(ShadowNetworkInfo.newInstance(NetworkInfo.DetailedState.CONNECTED,
+            ConnectivityManager.TYPE_MOBILE,0,true,true));
+        start(false);
+        bridge.account(true);
+        bridge.visible(false);
+        main.idleFor(Duration.ofSeconds(18));
+        Channel root=bridge.hub.units.get(0);
+        Channel remote=root.attach((name,value)->{fail("History must be read only");return false;});
+        Hub.History readings=bridge.hub.history;
+        long first=Recorder.tick();
+        for(int i=0;i<6;i++){
+            ShadowSystemClock.simulateDeepSleep(Duration.ofHours(1));
+            remote.receive("sensor/co2",String.valueOf(700+i),false);
+            remote.receive("sensor/pm2",String.valueOf(i),false);
+            remote.receive("sensor/temperature","-3.5",false);
+            remote.receive("sensor/co2","1200",true);
+        }
+        long now=Recorder.tick();
+        assertEquals(first+360,now);
+        for(int i=0;i<6;i++){
+            assertEquals(700+i,readings.read(ID,0,now).getJSONArray("h").getInt(18+i));
+            assertEquals(i,readings.read(ID,1,now).getJSONArray("h").getInt(18+i));
+            assertEquals(-35,readings.read(ID,2,now).getJSONArray("h").getInt(18+i));
+        }
+        main.idle();
+        assertTrue(log.report(),log.report().contains("BG_LIVE 0 1 0"));
+        remote.receive("mode","2",false);
+        ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(2));
+        Recorder recorder=(Recorder)readings;
+        recorder.capture(true,()->{});
+        ExecutorService worker=ReflectionHelpers.getField(recorder,"worker");
+        worker.submit(()->{}).get(5,TimeUnit.SECONDS);
+        Timeline saved=new Timeline();
+        saved.load(bridge.getSharedPreferences("readings",0).getString("day","[]"),Collections.singleton(ID));
+        assertEquals(2,saved.chart(ID,0,Recorder.tick()).getInt("age"));
+        assertEquals(705,saved.chart(ID,0,Recorder.tick()).getInt("now"));
+        assertEquals(5,saved.chart(ID,1,Recorder.tick()).getInt("now"));
+        assertEquals(-35,saved.chart(ID,2,Recorder.tick()).getInt("now"));
     }
     @Test public void fourMissingSplitsDoNotDiscardFourBreezerReadings()throws Exception{
         ArrayList<Unit> rooms=new ArrayList<>(RoomDragTest.MemoryVault.saved);

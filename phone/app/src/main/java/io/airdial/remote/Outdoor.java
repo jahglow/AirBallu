@@ -2,7 +2,7 @@ package io.airdial.remote;
 
 import android.content.SharedPreferences;
 import java.time.*;
-import java.util.Locale;
+import java.util.*;
 import org.json.*;
 
 /** Coordinates are rounded to 0.01 degree for network requests. No GPS. */
@@ -28,8 +28,13 @@ final class Outdoor {
         final long sensor,tick;
         final double km;
         final int fine,coarse;
+        final List<Reading> history;
         Reading(long id,long time,double distance,double pm25,double pm10){
+            this(id,time,distance,pm25,pm10,Collections.emptyList());
+        }
+        private Reading(long id,long time,double distance,double pm25,double pm10,List<Reading> history){
             sensor=id;tick=time;km=distance;fine=(int)Math.round(pm25);coarse=(int)Math.round(pm10);
+            this.history=history;
         }
         String label(){
             return sensor>0?String.format(Ui.locale(),Ui.t("Датчик №%d · %.1f км · Sensor.Community","Sensor #%d · %.1f km · Sensor.Community"),sensor,km):
@@ -78,10 +83,26 @@ final class Outdoor {
             if(sensor!=null)return sensor;
         }catch(Exception noStation){if(!allowModel)throw noStation;}
         if(!allowModel)return null;
-        String url=String.format(Locale.ROOT,"https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.2f&longitude=%.2f&current=pm2_5,pm10&timezone=UTC",lat,lon);
-        JSONObject current=new JSONObject(Web.read(url,16384)).getJSONObject("current");
+        String url=String.format(Locale.ROOT,"https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.2f&longitude=%.2f"
+                +"&current=pm2_5,pm10&hourly=pm2_5,pm10&past_hours=24&forecast_hours=1&timezone=UTC",lat,lon);
+        return model(new JSONObject(Web.read(url,16384)),now);
+    }
+    static Reading model(JSONObject data,long now)throws JSONException{
+        JSONObject current=data.getJSONObject("current");
         long tick=minute(current.getString("time"));
         double p=current.getDouble("pm2_5"),q=current.getDouble("pm10");
-        return tick<=now&&now-tick<=75&&good(p,q)?new Reading(0,tick,0,p,q):null;
+        if(tick>now||now-tick>75||!good(p,q))return null;
+        JSONObject hourly=data.optJSONObject("hourly");
+        if(hourly==null)return new Reading(0,tick,0,p,q);
+        JSONArray times=hourly.optJSONArray("time"),fine=hourly.optJSONArray("pm2_5"),coarse=hourly.optJSONArray("pm10");
+        if(times==null||fine==null||coarse==null)return new Reading(0,tick,0,p,q);
+        TreeMap<Long,Reading> past=new TreeMap<>();
+        for(int i=0;i<times.length();i++)try{
+            long t=minute(times.getString(i));
+            if(t<=now-Timeline.SLOTS||t>=tick||t%60!=0)continue;
+            double a=fine.optDouble(i),b=coarse.optDouble(i);
+            if(good(a,b))past.put(t,new Reading(0,t,0,a,b));
+        }catch(JSONException|DateTimeException ignored){}
+        return new Reading(0,tick,0,p,q,new ArrayList<>(past.values()));
     }
 }

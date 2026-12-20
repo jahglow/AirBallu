@@ -33,7 +33,15 @@ final class Timeline {
     synchronized void put(String id,long tick,int... values) {
         int index=(int)(tick%SLOTS);
         Sample[] slots=series(id);
-        if(slots[index]==null || slots[index].tick<=tick) slots[index]=new Sample(tick,values);
+        Sample previous=slots[index];
+        if(previous!=null&&previous.tick>tick)return;
+        if(previous!=null&&previous.tick==tick&&values.length==3&&previous.values.length==3){
+            values=values.clone();
+            if(values[0]<=0)values[0]=previous.values[0];
+            if(values[1]<0)values[1]=previous.values[1];
+            if(values[2]==EMPTY)values[2]=previous.values[2];
+        }
+        slots[index]=new Sample(tick,values);
     }
     synchronized JSONObject chart(String id,int metric,long now) throws JSONException {
         int[] counts=new int[24], sums=new int[24];

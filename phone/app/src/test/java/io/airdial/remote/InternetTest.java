@@ -8,6 +8,24 @@ import org.eclipse.paho.client.mqttv3.MqttException;
 import static org.junit.Assert.*;
 
 public class InternetTest {
+    @Test public void subscriptionsRetryOnlyUnacknowledgedTopicsWithBoundedBackoff(){
+        Internet.Subscriptions topics=new Internet.Subscriptions();
+        String[] all={"one","two","three"};
+        assertEquals(15,topics.acknowledge(all,new int[]{0,128,0}));
+        assertArrayEquals(new String[]{"two"},topics.missing());
+        assertEquals(30,topics.acknowledge(topics.missing(),new int[]{128}));
+        assertEquals(60,topics.acknowledge(topics.missing(),null));
+        assertEquals(120,topics.acknowledge(topics.missing(),new int[0]));
+        assertEquals(240,topics.acknowledge(topics.missing(),new int[]{128}));
+        assertEquals(300,topics.acknowledge(topics.missing(),new int[]{128}));
+        assertEquals(300,topics.acknowledge(topics.missing(),new int[]{128}));
+        assertEquals(0,topics.acknowledge(topics.missing(),new int[]{0}));
+        assertEquals(0,topics.missing().length);
+        assertEquals(15,topics.acknowledge(all,new int[]{128,128,128}));
+        assertArrayEquals(all,topics.missing());
+        assertEquals(30,topics.acknowledge(all,new int[]{0,0}));
+        assertArrayEquals(new String[]{"three"},topics.missing());
+    }
     @Test public void brokerDiagnosticsRetainOnlyNumericNetworkAndFailureDetails(){
         Trace.clear();
         MqttException refused=new MqttException(32103,new java.net.ConnectException("private-host"));

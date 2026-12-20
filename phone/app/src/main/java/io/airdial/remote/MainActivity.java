@@ -520,15 +520,21 @@ public final class MainActivity extends Activity {
         boolean exempt=getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
         String state=restricted?Ui.t("Android ограничивает фоновую работу.","Android restricts background activity."):
             exempt?Ui.t("AirBallu исключён из оптимизации батареи Android.","Android battery optimization is off for AirBallu."):Ui.t("Оптимизация батареи Android включена.","Android battery optimization is on.");
-        new AlertDialog.Builder(this).setTitle(Ui.overnight())
+        AlertDialog.Builder dialogBuilder=new AlertDialog.Builder(this).setTitle(Ui.overnight())
             .setMessage(state+Ui.t("\n\nНа realme откройте «Расход заряда батареи» и выберите «Разрешить работу в фоновом режиме». Проверьте этот пункт отдельно от настроек Android.","\n\nOn realme, open Battery usage and choose Allow background activity. Check this separately from Android settings.")+
-                Ui.t("\n\nОткройте «Мой дом» и сверните приложение.","\n\nOpen My home and put the app in the background.")+
+                Ui.t("\n\nДля сбора через мобильную сеть войдите в Hommyn и оставьте фоновый сбор включённым.","\n\nFor mobile data, sign in to Hommyn and keep collection on.")+
+                (exempt?"":Ui.t("\n\nВо время сна Android может ограничить сеть. В настройках оптимизации выберите «Все приложения» → AirBallu → «Не оптимизировать».","\n\nAndroid may restrict network access during sleep. Under battery optimization choose All apps → AirBallu → Don't optimize."))+
                 Ui.t("\n\nВо сне резервный опрос запрашивается раз в 15 минут. Android может его задержать. После принудительной остановки или перезагрузки запустите проверку снова.","\n\nDuring sleep a fallback check is requested every 15 minutes. Android may delay it. After a force stop or restart, open the app again."))
             .setPositiveButton(Ui.t("О приложении","About"),(dialog,which)->{
                 try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:"+getPackageName())));}
                 catch(ActivityNotFoundException e){toast(Ui.t("Откройте настройки AirBallu на телефоне","Open AirBallu settings on your phone"));}
-            }).setNegativeButton(Ui.close(),null).show();
+            }).setNegativeButton(Ui.close(),null);
+        if(!exempt)dialogBuilder.setNeutralButton(Ui.t("Оптимизация","Optimization"),(dialog,which)->{
+            try{startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));}
+            catch(ActivityNotFoundException|SecurityException e){toast(Ui.t("Откройте настройки батареи Android","Open Android battery settings"));}
+        });
+        dialogBuilder.show();
     }
     private Switch co2Switch(LinearLayout form,int mask,Co2Rule rule,String title,String description){
         Switch toggle=new Switch(this);
@@ -759,6 +765,7 @@ public final class MainActivity extends Activity {
                 :Ui.t("Повторить подключение","Reconnect"),SOFT,b::retry);
         }else if(!Bridge.problem.isEmpty())text(info,Bridge.problem,15,GOLD);
         text(info,Ui.t("Бризеры · ","Breezers · ")+background.latest(false),14,MUTED);
+        text(info,background.cloudReading(),14,MUTED);
         text(info,Ui.t("Сплиты · ","ACs · ")+background.latest(true),14,MUTED);
         button(info,Ui.loginReport(),SOFT,()->action("reportCloud"));
         button(info,Ui.t("Отчёт о работе устройств","Device report"),SOFT,transfer::report);
