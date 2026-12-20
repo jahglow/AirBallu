@@ -1,6 +1,7 @@
 .back { width:256px; height:54px; color:var(--white); font-size:28px; text-align:center; text-overflow:ellipsis; }
 .status { width:304px; height:32px; text-align:center; font-size:22px; }
 .menu { background-color:var(--black); width:__contentWidth__; height:__viewportHeight__; }
+.menuHeader { width:__contentWidth__; height:__headerHeight__; flex-direction:column; align-items:center; }
 .menuRow { width:__contentWidth__; height:__rowHeight__; flex-direction:row; justify-content:center; align-items:center; }
 .action { width:360px; height:104px; border-radius:52px; flex-direction:row; align-items:center; justify-content:flex-start; }
 .icon { width:48px; height:48px; margin-left:18px; }

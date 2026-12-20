@@ -69,7 +69,7 @@ for(const name of ['rooms','dial','climate']){
   assert.doesNotMatch(css,/height:408px|padding-top:36px/);
   for(const [list,item] of [['devices','deviceRow'],['menu','menuRow']]){
     const height=cls=>Number(css.match(new RegExp('[.]'+cls+' [{][^}]*?height:([0-9]+)px'))?.[1]);
-    if(height(list))assert.equal(height(list),3*height(item));
+    if(height(list))assert.equal(height(list),3*height(item)+(list==='menu'?height('menuHeader'):0));
   }
   if(name==='dial'){
     assert.match(css,/\.plot \{[^}]*height:184px/);
@@ -86,6 +86,11 @@ for(const shape of ['--round=390','--round=466','--fit']){
     const html=files[key+'hml'],js=files[key+'js'];
     assert.match(html,/<list class="menu" grab:swipe="menuSwipe">/);
     const menu=html.match(/<list [\s\S]*?<\/list>/)[0];
+    assert.match(menu,/^<list [^>]+>\s*<list-item class="menuHeader">\s*<text class="back"[^>]+on:click="back"[^>]*>[^<]+<\/text>\s*<text class="status"[^>]*>{{status}}<\/text>\s*<\/list-item>\s*<list-item class="menuRow"/);
+    const height=cls=>Number(files[key+'css'].match(new RegExp('[.]'+cls+' [{][^}]*?height:([0-9]+)px'))?.[1]);
+    assert.equal(height('menuHeader'),height('back')+height('status'));
+    assert.equal(height('menu'),height('menuHeader')+3*height('menuRow'));
+    if(name==='dial')assert.match(menu,/<progress class="remaining"/);
     assert.doesNotMatch(menu,/touch(move|start|end)|scroll(end|bar)|on:scroll/);
     assert.doesNotMatch(html+js+files[key+'css'],/listThumb|flatThumb|rail|centerRail|stopped:/i);
     assert.match(html,/class="position".*hints/);

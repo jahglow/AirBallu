@@ -30,7 +30,7 @@ function controller(source,menu,k) {
   const helpers=section('var ru;','function indicators(')
     +(list?section('function indicators(','function caption('):'')
     +section('function caption(','export default {');
-  const range=[[0,0],[0,3],[3,7],[7,11]][k];
+  const range=[[0,0],[0,3],[3,4],[4,8]][k];
   const labels=section('var labels = (ru?"','").split').split('"')[1];
   const english=section('var labels = (ru?"','").split').split('":"')[1];
   const keys=[],captions=[];

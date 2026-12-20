@@ -76,7 +76,7 @@ export default {
     turn:function(e){
         if(!active)return;
         if(this.screen===4){
-            this.screen=3;reset=null;
+            this.screen=3;reset=null;__resetrail__
             this.panel=e.index;this.panel=this.ac?1:2;
             return;
         }
@@ -89,7 +89,7 @@ export default {
         else refreshSettings(this);
         __reply__
     },
-    menuSwipe:function(e){
+    __railmethods__menuSwipe:function(e){
         if(this.screen===3&&e.direction==='right')this.back();
     },
     command:function(index){return commands[index];},
@@ -104,7 +104,7 @@ export default {
         if(e.index!==this.panel)this.turn(e);
     },
     back:function(){
-        if(this.screen===4){this.screen=3;reset=null;this.refresh();}
+        if(this.screen===4){this.screen=3;reset=null;__resetrail__this.refresh();}
         else if(this.panel)this.turn({index:this.panel-1});
     },
     ask:function(q){requestPair(this,q);},

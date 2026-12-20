@@ -44,3 +44,26 @@ assert.equal(page.hints,true);
 page.stop();
 assert.equal(timers.size,0);
 console.log('GT and FIT native device lists, scrollend bindings and page hint lifecycle passed');
+
+for(const shape of ['--round=466','--fit']){
+  const {files}=project(read,['--gt','--paired',shape,'--settings-rail']);
+  const prefix='entry/src/main/js/MainAbility/pages/';
+  assert.equal(JSON.parse(files['entry/src/main/config.json']).app.version.code,1000051);
+  assert.doesNotMatch(files[prefix+'rooms/rooms.hml'],/listThumb|listRail/);
+  for(const name of ['dial','climate']){
+    const html=files[prefix+name+'/'+name+'.hml'];
+    assert.match(html,shape==='--fit'?/<div class="listThumb"/:/<progress type="arc" class="listThumb"/);
+    assert.match(html,/on:scrollend="railStopped"/);
+    assert.match(html,/class="menuHeader"/);
+  }
+  const opts=require('../tools/gt/lists.cjs')(shape==='--fit'?408:466,shape==='--fit').settings;
+  const rail=require('../tools/watch-ui/settings-rail.cjs')(opts,shape==='--fit'?408:466,shape==='--fit');
+  const vmPage=vm.runInNewContext(rail.runtime+'({actionCount:11,'+rail.fields+rail.methods+'})',{showHints(){}});
+  vmPage.railStopped(0,0);
+  assert.ok(vmPage.railSize>0);
+  vmPage.railStart({globalY:325,globalX:210});
+  vmPage.railMove({globalY:127,globalX:219});
+  assert.ok(vmPage.rail>0);
+  vmPage.railStopped(0,11);
+  assert.equal(vmPage.rail+vmPage.railSize,shape==='--fit'?133:38);
+}

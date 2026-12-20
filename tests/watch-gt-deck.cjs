@@ -142,6 +142,7 @@ for(const lang of ['ru','en']){
     assert.deepEqual(JSON.parse(data.row),db()[id[0]][+id[1]-1]);
     enter(ac?'climate':'dial');
     assert.equal(view.ac,ac);
+    if(!ac)for(const id of [4,5,6,7])assert.ok(view.label(id)?.length,'Missing filter confirmation label '+id);
     assert.equal(view.room,item.name);
     assert.equal(view.screen,1);
     assert.equal(view.panel,0);

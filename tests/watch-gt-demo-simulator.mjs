@@ -417,7 +417,12 @@ async function checkIdle(){
     const settled=hash(latest);
     await wait(2140);
     await capture('scroll-idle',false);
-    assert.equal(hash(latest),settled,'Settings changed after scrolling stopped');
+    if(config.app.version.code===1000051){
+      assert.notEqual(hash(latest),settled,'Settings rail did not hide');
+      const hidden=hash(latest);
+      await wait(600);
+      assert.equal(hash(latest),hidden,'Settings changed after the rail hid');
+    }else assert.equal(hash(latest),settled,'Settings changed after scrolling stopped');
   }else await pause('scroll');
   verifyAssets();finished=true;
 }

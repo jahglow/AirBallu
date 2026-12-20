@@ -131,12 +131,16 @@ module.exports.project=function project(read,argv) {
   const demo=gt&&argv[1]==='--demo';
   const paired=gt&&argv[1]==='--paired';
   const args=argv.slice(demo||paired?2:gt?1:0);
+  const rail=paired&&args[args.length-1]==='--settings-rail';
+  if(rail)args.pop();
+  if(rail&&!args.length)throw Error('Expected fixed shape for settings rail');
   const fit=gt&&args[0]==='--fit';
   if(args.length>1 || (args.length && !fit && !/^--round=(390|408|454|466)$/.test(args[0])))
     throw Error('Expected --round=390, 408, 454 or 466, or --fit with --gt');
   const width=fit?408:args.length?Number(args[0].slice(8)):gt?466:undefined;
   const files=generate(read,width);
-  const lists=gt&&require('./gt/lists.cjs')(width,fit);
+  const lists=gt&&require('./gt/lists.cjs')(width,fit,demo||paired);
+  if(rail)lists.settings.rail=require('./watch-ui/settings-rail.cjs')(lists.settings,width,fit);
   if(gt)require('./gt/colors.cjs').tokenize(files);
   if(gt)require('./watch-gt.cjs')(files,read,lists);
   if(demo)require('./watch-gt-demo.cjs')(files,lists);
@@ -177,7 +181,7 @@ if(require.main===module){
   if(demo||paired){
     const obsolete=['art/refresh','nav/rail','bar-top','bar-bottom','bar-dots','bar-tip','nav/fv20','nav/fv21','nav/rv20','nav/rv21',
       'demo/flat','demo/intake',...[1,2,3,4].flatMap(i=>['t','c','p'].map(id=>'demo/b'+i+'-'+id))];
-    if(paired&&process.argv.length===5){
+    if(paired&&process.argv.length>=5){
       const shape=process.argv[4]==='--fit'?'r':'f';
       for(const id of ['h20','h21','h30','h31','h32','v30','v31','v32']){
         const name='nav/'+shape+id;

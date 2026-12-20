@@ -1,7 +1,7 @@
 module.exports=function motion(name,html,css,js,gt,scale,lists){
   const list=name==='rooms'?lists.devices:lists.settings;
   function rules(file) {
-    for(const rule of scale(gt(file)).replace(/__(contentWidth|rowHeight|viewportHeight)__/g,(_,key)=>list[key]+'px').trim().split('\n')){
+    for(const rule of scale(gt(file)).replace(/__(contentWidth|rowHeight|headerHeight|viewportHeight)__/g,(_,key)=>list[key]+'px').trim().split('\n')){
       const selector=rule.split(' ')[0];
       const prev=css.split('\n').find(line=>line.startsWith(selector+' '));
       css=prev?css.replace(prev,rule):css+rule+'\n';
