@@ -23,14 +23,6 @@ for(const demo of [false,true]){
   assert.equal(instance(project(read,args).files[prefix+'app.js']).data.flat,null);
   assert.equal(instance(page('rooms','js',round)).data.navShape,'r');
   assert.equal(instance(page('rooms','js')).data.navShape,'f');
-  {
-    const name='rooms';
-    assert.match(page(name,'css',round),/total-angle:38deg/);
-    assert.match(page(name,'hml'),/class="flatRail"/);
-    assert.doesNotMatch(page(name,'hml'),/class="listRail"/);
-    assert.match(page(name,'hml',round),/class="listRail"/);
-    assert.doesNotMatch(page(name,'hml',round),/class="flatRail"/);
-  }
   if(demo){
     for(const [build,radius] of [[fit,0],[round,204]]){
       const dial=page('dial','hml',build);
@@ -49,7 +41,7 @@ for(const demo of [false,true]){
     assert.equal(page(name,'hml'),page(name,'hml',round));
   }
   for(const name of demo?['rooms','dial','climate']:['rooms','dial','history','settings']){
-    const layout=html=>html.replace(/^.*class="(?:flat|list)(?:Rail|Thumb)".*\n/gm,'').replaceAll('border-radius: 204px','border-radius: 0px');
+    const layout=html=>html.replaceAll('border-radius: 204px','border-radius: 0px');
     assert.equal(layout(page(name,'hml')),layout(page(name,'hml',round)));
     assert.doesNotMatch(page(name,'css'),/\.fit \{|padding-top:36px/);
     assert.match(page(name,'css'),/\.viewport \{ width:408px; height:480px;/);
@@ -75,7 +67,6 @@ for(const name of ['rooms','dial','climate']){
   const css=paired[key+'css'],html=paired[key+'hml'];
   assert.match(css,/\.viewport \{ width:408px; height:480px;/);
   assert.doesNotMatch(css,/height:408px|padding-top:36px/);
-  if(name==='rooms')assert.match(html,/174\+rail\*3.5/);
   for(const [list,item] of [['devices','deviceRow'],['menu','menuRow']]){
     const height=cls=>Number(css.match(new RegExp('[.]'+cls+' [{][^}]*?height:([0-9]+)px'))?.[1]);
     if(height(list))assert.equal(height(list),3*height(item));

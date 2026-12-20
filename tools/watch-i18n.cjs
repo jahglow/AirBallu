@@ -121,13 +121,8 @@ export default home;
 }
 module.exports=generate;
 function fixedShape(files,flat) {
-  const hidden=flat?/^.*class="list(?:Rail|Thumb)".*\n/gm:/^.*class="flat(?:Rail|Thumb)".*\n/gm;
-  const styles=flat?/^\.list(?:Rail|Thumb) .*\n/gm:/^\.flat(?:Rail|Thumb) .*\n/gm;
   for(const key of Object.keys(files)){
-    if(!key.startsWith(ability+'pages/'))continue;
-    if(key.endsWith('.css'))files[key]=files[key].replace(styles,'');
-    if(key.endsWith('.hml'))files[key]=files[key].replace(hidden,'')
-      .replace(/(class="(?:flat|list)(?:Rail|Thumb)" if="{{)!?flat && /g,'$1')
+    if(key.startsWith(ability+'pages/')&&key.endsWith('.hml'))files[key]=files[key]
       .replace(/{{flat\?'0px':'(\d+px)'}}/g,flat?'0px':'$1');
   }
 }

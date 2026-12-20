@@ -104,17 +104,13 @@ for(const invalid of [{r:[b]},{r:[b,b],o:[s]},{r:[['bad',...b.slice(1)]],o:[s]},
   const rows=Array.from({length:4},(_,i)=>[String(10101010+i),...b.slice(1)]);
   const {page,fire,answer}=start(JSON.stringify([rows,[s]]));
   const before=page.bKeys;
+  const restored=[];
+  page.$refs={bKeysList:{scrollTo({index}){restored.push(index);}}};
+  page.bKeysStopped(0,1);
   fire(180);
-  page.railBegin({globalX:180,globalY:300});
-  page.railMove({globalX:180,globalY:230});
-  const mid=page.rail;
-  assert.ok(mid>0&&mid<9);
   answer({r:rows,o:[s],c:2});
   assert.equal(page.bKeys,before);
-  assert.equal(page.rail,mid);
-  page.railMove({globalX:180,globalY:150});
-  assert.equal(page.rail,9);
-  page.bKeysStopped(0,1);
+  assert.deepEqual(restored,[]);
   fire(5000);
   fire(9500);
   assert.equal(page.rooms[0].active,false);
@@ -122,7 +118,7 @@ for(const invalid of [{r:[b]},{r:[b,b],o:[s]},{r:[['bad',...b.slice(1)]],o:[s]},
   fire(180);
   answer({r:rows,o:[s],c:2});
   assert.equal(page.rooms[0].active,true);
-  assert.equal(page.rail,9);
+  assert.deepEqual(restored,[1,1]);
   page.onHide();
 }
 {

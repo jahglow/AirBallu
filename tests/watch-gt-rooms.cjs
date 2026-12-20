@@ -6,7 +6,7 @@ const root='entry/src/main/js/MainAbility/',page=root+'pages/rooms/rooms.';
 require('../tools/gt/stock-rooms.cjs').demo(files,root);
 const html=files[page+'hml'];
 assert.match(html,/class="groups"[^>]*index="{{both\?groupIndex:0}}"/);
-assert.match(html,/\(ac\?sKeys.length:bKeys.length\)>3/);
+assert.doesNotMatch(html,/rail|touchmove/i);
 for(const key of ['bKeys','sKeys']){
   assert.ok(html.includes('if="{{'+key+'.length>0}}"'));
   assert.ok(html.includes('on:scrollend="'+key+'Stopped"'));
@@ -62,7 +62,6 @@ for(const lang of ['ru','en']){
   assert.ok(!list.ac);
   const old=list.bKeys[1];
   list.bKeysStopped(0,1);
-  assert.equal(list.rail,9);
   populate(['a','x','c','d'],['x','y']);
   assert.deepEqual(restored,[['b',1]]);
   assert.equal(list.cell(old,'id'),undefined);
@@ -71,23 +70,34 @@ for(const lang of ['ru','en']){
   assert.equal(opened,'');
   list.groupChanged({index:1});
   assert.ok(list.ac);
-  assert.equal(list.rail,0);
+  populate(['a','b','c','d'],['x','y','z','w']);
+  list.bKeysStopped(0,3);
+  list.sKeysStopped(0,1);
+  for(const invalid of [-1,4,undefined,NaN,Infinity,'0',0.1]){
+    list.bKeysStopped(0,invalid);
+    list.sKeysStopped(0,invalid);
+  }
+  restored.length=0;
+  populate(['a','b','c','d'],['x','y','z','w']);
+  assert.deepEqual(restored,[['b',1],['s',1]]);
+  list.bKeysStopped(0,0);
+  restored.length=0;
+  populate(['a','b','c','d'],['x','y','z','w']);
+  assert.deepEqual(restored,[['s',1]]);
+  list.sKeysStopped(0,0);
   list.bKeysStopped(0,1);
-  assert.equal(list.rail,0);
   list.groupChanged({index:0});
-  assert.equal(list.rail,9);
+  restored.length=0;
   populate(['a'],['x','y','z','w']);
-  assert.equal(list.rail,0);
+  assert.deepEqual(restored,[]);
   list.groupChanged({index:1});
   list.sKeysStopped(0,1);
-  assert.equal(list.rail,9);
   list.fail('offline');
   assert.ok(list.rooms.every(row=>!row.active&&row.value==='–'));
   list.chooseRoom(list.sKeys[1]);
   assert.equal(opened,'');
   start();
   populate(['b','a'],['z','x','w']);
-  assert.equal(list.rail,0);
   list.chooseRoom(list.sKeys[2]);
   assert.equal(opened,'pages/dial/dial');
   assert.equal(JSON.parse(app.data.row)[0],'w');

@@ -14,7 +14,7 @@ module.exports=function paired(files,read,args,lists){
   require('./gt/connected-rooms.cjs')(files,prefix);
   const snapshot=gt('snapshot.js');
   const cfg=JSON.parse(files[config]);
-  cfg.app.version={name:'1.0.48',code:1000048};
+  cfg.app.version={name:'1.0.49',code:1000049};
   const routes=['index','rooms','dial','climate'];
   cfg.module.js[0].pages=routes.map(n=>'pages/'+n+'/'+n);
   files[config]=JSON.stringify(cfg,null,2)+'\n';
@@ -52,5 +52,5 @@ ${gt('chart-data.js').split('    plot:function')[0]}`);
     files[js]=files[js].replace('export default {',snapshot+'\nexport default {');
     if(!files[js].includes('function saveSnapshot('))throw Error('Missing storage hooks for '+name);
   }
-  for(const key of Object.keys(files))if(key.endsWith('.js'))files[key]=files[key].replace(/AB(?:25|38) /g,'AB48 ');
+  for(const key of Object.keys(files))if(key.endsWith('.js'))files[key]=files[key].replace(/AB(?:25|38) /g,'AB49 ');
 };

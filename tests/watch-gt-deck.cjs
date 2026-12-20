@@ -177,15 +177,12 @@ for(const lang of ['ru','en']){
   const choose=key=>view.choose(action(key).i);
   function interruptedScroll(list,index){
     const before=JSON.stringify(list);
-    view.stopped(0,1);
+    view.bKeysStopped(0,1);
     advance(30);
-    view.stopped(0,index);
+    view.bKeysStopped(0,index);
     if(view.panelChanged)view.panelChanged({index:view.panel});
-    assert.equal(view.rail,Math.round((38-view.railSize)*index/(list.length-3)));
+    assert.equal(view.railMove,undefined);
     advance(350);
-    const height=Math.round(38*3/list.length);
-    assert.equal(view.railSize,height);
-    assert.equal(view.rail,Math.round((38-height)*index/(list.length-3)));
     assert.equal(JSON.stringify(list),before,'Scrolling must not resize or rebuild the rows');
   }
   function dial(){
