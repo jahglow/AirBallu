@@ -20,7 +20,7 @@ public class WatchChartsTest {
         return hub;
     }
 
-    private static JSONObject request(){
+    private static JSONObject request()throws org.json.JSONException{
         return new JSONObject().put("v",2).put("id","123456789012345678").put("op","get")
             .put("u",ROOM).put("f",1).put("h",1).put("j",1);
     }
