@@ -33,7 +33,7 @@ function requestPair(view,q){
     }else if(q.op!=='get'||ticket)return;
     if(!selected||selected.length!==8)return;
     dropPairRead();
-    q.v=q.f=1;
+    q.v=2;q.f=1;
     q.u=selected;
     if(view.ac)q.a=q.b=1;
     else if(!set&&Date.now()>=until){q.h=q.j=1;delete q.c;}
@@ -67,7 +67,7 @@ function connectPair(view){
         var a;
         if(!active||run!==pairRun||!ticket)return;
         try{a=typeof raw==='string'?JSON.parse(raw):raw;}catch(ignore){return;}
-        if(!a||a.v!==1||a.id!==ticket)return;
+        if(!a||a.v!==2||a.id!==ticket)return;
         if(a.n){
             if(writing||a.n!==pairRevision)return;
             dropPairRead();
@@ -98,15 +98,15 @@ function connectPair(view){
             view.lastIntake=formatTemp(r[15]);
             trackTurbo(a);
             session.turbo=JSON.stringify(deadlines);
-            if(Array.isArray(a.h)&&a.h.length===6){
+            if(Array.isArray(a.g)&&a.g.length===8&&view.history(a.g)){
                 until=Date.now()+300000;
-                view.history(a.h);
             }else if(Date.now()>=until)until=Date.now()+120000;
         }
         view.updateView();
         if(starting&&r[2]<=0)view.note(ru?'Нет подтверждения':'Not confirmed',amber);
         else if(a.e)view.note(ru?'Команда не выполнена':'Command failed',amber);
-        schedulePair(view,a.c,2000);
+        if(!session.trial)schedulePair(view,a.c,2000);
+        else if(a.turbo>0)schedulePair(view,0,a.turbo*1000);
     },function(){
         if(!active||run!==pairRun||online)return;
         online=true;

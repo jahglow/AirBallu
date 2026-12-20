@@ -34,7 +34,7 @@ function start(snapshot,trial=false,lang='ru'){
     return connection;
   }
   function answer(body,id=sent.at(-1).id){
-    connection.receive(JSON.stringify({v:1,id,...body}));
+    connection.receive(JSON.stringify({v:2,id,...body}));
   }
   return {page,data,saved,sent,jobs,fire,routes,answer};
 }
@@ -147,7 +147,7 @@ for(const invalid of [{r:[b]},{r:[b,b],o:[s]},{r:[['bad',...b.slice(1)]],o:[s]},
   page.refresh();
   assert.equal(page.info,'');
   fire(180);
-  old.receive({id:sent.at(-1).id,v:1,r:[],o:[]});
+  old.receive({id:sent.at(-1).id,v:2,r:[],o:[]});
   assert.equal(saved.length,1);
   answer({r:[],o:[latest],c:5});
   assert.equal(page.both,false);

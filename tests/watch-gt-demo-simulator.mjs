@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 process.umask(0o077);
 const studio=process.env.DEVECO_STUDIO_HOME||'/Applications/DevEco-Studio.app/Contents';
 const sim=path.resolve(studio,'sdk/default/hms/previewer/liteWearable/bin/Simulator');
-assert(process.argv[2],'Usage: node tests/watch-gt-demo-simulator.mjs <signed.hap> [--en] [--fit] [--retry | --slides | --idle | --stress | --filters | --returns | --pair-test | --cached | --power-test]');
+assert(process.argv[2],'Usage: node tests/watch-gt-demo-simulator.mjs <signed.hap> [--en] [--fit] [--exit-root [--cached] | --exit-demo | --fast-scroll | --retry | --slides | --idle | --stress | --filters | --returns | --pair-test | --cached | --power-test]');
 const input=path.resolve(process.argv[2]);
 const flags=process.argv.slice(3);
 const powerTest=flags.includes('--power-test');
@@ -20,10 +20,12 @@ const language=flags.includes('--en')?'en':'ru';
 const fit=flags.includes('--fit');
 const size=fit?['408','480']:['466','466'];
 const retry=flags.includes('--retry'),idle=flags.includes('--idle');
-const slides=flags.includes('--slides');
+const slides=flags.includes('--slides'),fastScroll=flags.includes('--fast-scroll');
+const exitDemo=flags.includes('--exit-demo'),exitRoot=flags.includes('--exit-root');
 const stress=flags.includes('--stress'),filters=flags.includes('--filters'),returns=flags.includes('--returns');
-assert(flags.every(f=>['--en','--fit','--retry','--idle','--slides','--stress','--filters','--returns','--pair-test','--cached','--power-test'].includes(f)));
-assert([retry,idle,slides,stress,filters,returns,fixture&&!retry].filter(Boolean).length<=1);
+assert(flags.every(f=>['--en','--fit','--retry','--idle','--slides','--stress','--filters','--returns','--pair-test','--cached','--power-test','--exit-root','--exit-demo','--fast-scroll'].includes(f)));
+assert([fastScroll,retry,idle,slides,stress,filters,returns,exitRoot,exitDemo,fixture&&!retry&&!exitRoot].filter(Boolean).length<=1);
+assert(!exitRoot||!fixture||(flags.includes('--cached')&&!powerTest&&!flags.includes('--pair-test')));
 assert(!retry||!fixture||flags.includes('--pair-test'));
 fs.accessSync(sim,fs.constants.X_OK);
 assert(Number.isInteger(heap)&&heap>0&&heap<20*1024*1024);
@@ -186,7 +188,9 @@ async function run(){
     result.firstFrameMs??=elapsed();
   };
   if(!await Promise.race([once(ws,'open').then(()=>true),stopped]))return;
-  if(retry)await checkRetry();
+  if(exitRoot||exitDemo)await checkExit();
+  else if(fastScroll)await checkFastScroll();
+  else if(retry)await checkRetry();
   else if(fixture)await checkConnected();
   else if(slides)await checkSlides();
   else if(idle)await checkIdle();
@@ -218,14 +222,14 @@ async function press(x,y){
   result.gestures.push({ms:elapsed(),tap:[x,y]});
   send('MousePress',{x,y});await wait(95);send('MouseRelease',{x,y});
 }
-async function drag(x,y,endX,endY){
+async function drag(x,y,endX,endY,delay=28){
   const gesture={ms:elapsed(),drag:[x,y,endX,endY]};
   result.gestures.push(gesture);
   const start=transitions.length;
   probe='drag'+result.gestures.length;
   send('MousePress',{x,y});
   for(let i=1;i<=9;i++){
-    await wait(28);
+    await wait(delay);
     send('MouseMove',{x:Math.round(x+(endX-x)*i/9),y:Math.round(y+(endY-y)*i/9)});
   }
   await wait(25);
@@ -298,6 +302,60 @@ async function checkConnected(){
     await wait(550);await capture(group+'-return',false);
   }
   assert(!log.includes('Unexpected write in fixture'));
+  verifyAssets();finished=true;
+}
+async function checkExit(){
+  await until(()=>latest&&seen('start','ready'),'start ready');
+  if(fixture)await until(()=>seen('rooms','list 4 4'),'cached list');
+  else await until(()=>seen('start','offline'),'QR offline',15000);
+  await wait(200);
+  await capture(fixture?'cached':'qr');
+  if(exitDemo){
+    await page('breezers','rooms',()=>press(fit?250:278,fit?432:402));
+    const from=log.length;
+    await drag(12,233,310,233);
+    await until(()=>seen('start','offline',from),'QR after leaving demo',15000);
+    await wait(250);
+    await capture('qr');
+    assert(!seen('start','exit'));
+  }else if(!fixture){
+    await left();
+    await drag(230,320,230,110);
+    await wait(250);
+    assert(!seen('start','exit')&&!seen('rooms','show'));
+    await capture('still-qr',false);
+  }
+  const from=log.length,root=fixture?'rooms':'start';
+  await drag(exitDemo?155:12,233,360,233);
+  await until(()=>seen(root,'exit',from),root+' exit gesture');
+  await wait(850);
+  const after=log.slice(from);
+  result.rootExit={root,gesture:result.gestures.length,destroyBeforeHarnessExit:after.includes(prefix+'destroy')};
+  assert.equal(after.split(prefix+root+' exit').length-1,1);
+  assert(!seen('rooms','show',from)&&!seen('start','ready',from));
+  verifyAssets();finished=true;
+}
+async function checkFastScroll(){
+  await until(()=>latest&&seen('start','ready'),'start ready');
+  await wait(1200);
+  await capture('start');
+  await page('breezers','rooms',()=>press(fit?250:278,fit?432:402));
+  await page('office','dial',()=>press(230,125));
+  await page('air','history',left);
+  await page('settings','settings',left);
+  const from=log.length;
+  let attempt=0;
+  for(const [x,y,endX,endY] of [[205,343,230,126],[205,325,230,135],[220,125,195,332],[220,125,195,340]]){
+    const index=result.gestures.length;
+    await drag(x,y,endX,endY,10);
+    await wait(attempt++%2?550:105);
+    await capture('scroll-'+index);
+    assert(!seen('history','show',from)&&!seen('dial','show',from));
+  }
+  await page('edge-back','history',()=>drag(12,233,355,233));
+  if(result.gestures.at(-1).frames<2)result.issues.push('Missing interactive settings edge return');
+  await page('settings-again','settings',left);
+  await page('list-back','history',right);
   verifyAssets();finished=true;
 }
 async function checkRetry(){
@@ -576,7 +634,7 @@ finally{
   if(result.configured!==heap)result.issues.push('Unexpected heap limit');
   if(!finished)result.issues.push('Incomplete demo at '+stage);
   if(result.exited?.code!==0)result.issues.push('Simulator did not exit cleanly');
-  result.ok=finished&&result.controls.length===(retry||idle||slides||stress||filters||returns||fixture?0:config.app.version.code>=1000040?6:5)&&result.issues.length===0&&result.samples.length>0;
+  result.ok=finished&&result.controls.length===(fastScroll||exitRoot||exitDemo||retry||idle||slides||stress||filters||returns||fixture?0:config.app.version.code>=1000040?6:5)&&result.issues.length===0&&result.samples.length>0;
   if(!result.ok)process.exitCode=1;
   if(!result.ok)fs.writeFileSync(out+'/simulator.log',log);
   result.logHints=[...new Set(log.match(/(?:load|run|parse|file|read|execute|eval|use) (?:js|bc|snapshot|bytecode)\b|\b(?:app|home|index)\.(?:bc|js)\b/gi)||[])];

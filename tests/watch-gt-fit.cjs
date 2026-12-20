@@ -77,7 +77,7 @@ for(const name of ['rooms','dial','climate']){
   assert.match(html,/174\+rail\*3.5/);
   if(name!=='rooms'){
     assert.ok(html.indexOf('class="flatRail"')>html.lastIndexOf('</swiper>'));
-    assert.match(html,/class="flatThumb" if="{{screen===3 && actions.length>3}}"/);
+    assert.match(html,/class="flatThumb" if="{{screen===3 && actionCount>3}}"/);
     assert.match(paired[key+'js'],/railDistance=\(last\*117\)/);
   }
   for(const [list,item] of [['devices','deviceRow'],['menu','menuRow']]){

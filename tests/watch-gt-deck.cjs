@@ -168,9 +168,10 @@ for(const lang of ['ru','en']){
     assert.equal(uri,undefined);
   }
   function action(key){
-    const item=view.actions.find(i=>view.command(i).key===key);
+    const indexes=view.menuRows.concat(view.filterRows||[]);
+    const item=indexes.find(i=>view.command(i).key===key);
     assert.ok(Number.isInteger(item),'Missing action '+key);
-    assert.equal(view.actions[item],item);
+    assert.equal(indexes[item],item);
     return {i:item,...view.command(item)};
   }
   const choose=key=>view.choose(action(key).i);
@@ -258,7 +259,7 @@ for(const lang of ['ru','en']){
 
   open('b3');
   settings();
-  assert.deepEqual([...view.menuRows,...view.filterRows],Array.from(view.actions));
+  assert.deepEqual([...view.menuRows,...view.filterRows],Array.from({length:view.actionCount},(_,i)=>i));
   assert.deepEqual(Array.from(view.filterRows,i=>view.command(i).key),['F','P']);
   view.stopped(0,2);
   const position=view.rail;
@@ -281,7 +282,7 @@ for(const lang of ['ru','en']){
 
   open('s2');
   settings();
-  interruptedScroll(view.actions,2);
+  interruptedScroll(view.menuRows,2);
   dial();
   const target=+view.target;
   view.rightStart({globalX:330,globalY:250});

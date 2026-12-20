@@ -3,17 +3,9 @@ __helpers__
 var session,active,unit,commands,originX,originY;
 __rail__
 __source__
+__settings__
 function log(page,event){console.info('AB38 '+page+' '+event);}
-function latest(h){
-    return h&&h[23]!==-1000?h[23]:'–';
-}
-function bounds(h){
-    var low=Infinity,high=-Infinity;
-    for(var i=0;h&&i<h.length;i++)if(h[i]!==-1000){
-        low=Math.min(low,h[i]);high=Math.max(high,h[i]);
-    }
-    return low<=high?[low,high]:null;
-}
+__legacy__
 function hourLabel(h){return (h<10?'0':'')+h+':00';}
 function close(){
     active=false;stopHints();finishRail();disconnectPair();
@@ -70,20 +62,6 @@ export default {
         close();
         router.replace({uri:'pages/rooms/rooms'});
     },
-    legend:function(){
-        function summary(i){
-            var span=bounds(readSeries(i));
-            if(!span)return ru?'Нет данных':'No data';
-            return '▲ '+(i?formatTemp(span[1]):span[1])+'   ▼ '+(i?formatTemp(span[0]):span[0]);
-        }
-        this.co2Range=summary(0);
-        this.intakeRange=summary(1);
-        var indoor=readSeries(2),outdoor=readSeries(3),coarse=readSeries(4);
-        this.p1=(ru?'Дома':'Indoor')+'\n'+latest(indoor);
-        this.p2=(ru?'Улица':'Outdoor')+'\n'+latest(outdoor);
-        this.p3='PM10\n'+latest(coarse);
-        return indoor&&outdoor&&coarse&&indoor.indexOf(-1000)<0&&outdoor.indexOf(-1000)<0&&coarse.indexOf(-1000)<0;
-    },
     __plots__
     chart:function(index){
         if(!active||this.ac)return;
@@ -109,10 +87,13 @@ export default {
         var name=this.screen===1?'dial':this.screen===2?'history':'settings';
         log(name,'show');__trace__
         if(this.screen===1){this.updateView();}
-        else this.updateMenu();
+        else refreshSettings(this);
         __reply__
     },
-    __railmethods__stopped:function(state,index){centerRail(this,this.actions.length,index);},
+    __railmethods__stopped:function(state,index){centerRail(this,this.actionCount,index);},
+    menuSwipe:function(e){
+        if(this.screen===3&&e.direction==='right')this.back();
+    },
     command:function(index){return commands[index];},
     field:function(i,rev,key){return commands&&commands[i]?commands[i][key]:'';},
     choose:function(index){
@@ -135,23 +116,7 @@ export default {
     updateView:function(){
         countdown(this);
         __dial__
-        if(this.screen!==1||this.ac)this.updateMenu();
-    },
-    updateMenu:function(){
-        var c=current;
-        var sig=[writable,songPreview(),c[2],c.slice(8,15),extras].join('/');
-        if(sig!==menuKey){
-            menuKey=sig;
-            var items=menu(c,this.ac,ru,extras,item,writable,music,songPreview(),nextSong,green,gray,amber);
-            commands=items;
-            if(items.length!==this.actions.length){
-                var visible=[];
-                for(var k=0;k<items.length;k++)visible.push(k);
-                this.actions=visible;
-                this.stopped(0,0);
-            }else this.menuRevision++;
-
-        }
+        if(this.screen!==1||this.ac)refreshSettings(this);
     },
     airChart:function(){if(Date.now()-lastSwipe>180)this.chart(6);},
     particleChart:function(){if(Date.now()-lastSwipe>180)this.chart(7);},

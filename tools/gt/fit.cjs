@@ -5,15 +5,15 @@ module.exports=function fit(files,prefix) {
   files[app]=files[app].replace('flat:null','flat:true');
   const styles={
     viewport:{height:480},root:{height:480},panels:{height:480},landing:{height:480},
-    position:{top:456},flatRail:{top:174},exitEdge:{height:480},
+    position:{top:456},exitEdge:{height:480},
     rooms:{height:480,'padding-top':16},titleRow:{width:350,height:48},
     titles:{width:202,height:48},heading:{width:202,height:48,'font-size':23},
     qrKey:{width:96,height:46,'border-radius':23,'font-size':21},
     refreshKey:{width:124,height:46,'border-radius':23,'font-size':20},
-    groups:{height:384},devicePage:{height:384},devices:{height:384},notice:{height:384},
-    deviceRow:{height:128},room:{width:372,height:118,'border-radius':38},
+    notice:{height:384},
+    room:{width:372,height:118,'border-radius':38},
     roomInfo:{width:195},unit:{width:68,height:68},degrees:{width:68},
-    settings:{height:480},menu:{height:351},menuRow:{height:117},
+    settings:{height:480},
     action:{width:372,height:107,'border-radius':35},actionName:{width:197,'font-size':24},
     icon:{width:48,height:48},mark:{width:89,'font-size':21},
     filterRow:{width:372,height:107},life:{width:246,'margin-left':20},
@@ -55,9 +55,7 @@ module.exports=function fit(files,prefix) {
       throw Error('Expected FIT base layout for '+name);
     }
     files[key+'css']=adapt(css,name);
-    files[key+'hml']=files[key+'hml'].replace('137+rail*','174+rail*');
     files[key+'js']=files[key+'js'].replace('flat:false','flat:true').replace("navShape:'r'","navShape:'f'")
-      .replace('railDistance=(last*110)','railDistance=(last*128)').replace('railDistance=(last*99)','railDistance=(last*117)')
       .replace(/d\.y < (\d+)/,(_,y)=>'d.y < '+(Number(y)+36));
   }
   return files;

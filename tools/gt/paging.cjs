@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const gt=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 
-module.exports=function paging(files,prefix,width) {
+module.exports=function paging(files,prefix,width,lists) {
   function scale(s) { return s.replace(/(\d+)px/g,(_,n)=>Math.round(n*width/466)+'px'); }
   require('./indicator.cjs')(files,prefix,width);
   const start=prefix+'pages/index/index.css';
@@ -60,9 +60,9 @@ module.exports=function paging(files,prefix,width) {
     nextChart: function()`)
         .replace(/ else if \(2===2 && \(e.direction==='up'.*nextChart\(\);/,'');
     }
-    ({html,css,js}=require('./motion.cjs')(name,html,css,js,gt,scale));
+    ({html,css,js}=require('./motion.cjs')(name,html,css,js,gt,scale,lists));
     for(const apply of [require('./stock-lists.cjs'),require('./stock-charts.cjs'),require('./navigation.cjs')]){
-      ({html,css,js}=apply({html,css,js},name,scale,files,prefix));
+      ({html,css,js}=apply({html,css,js},name,scale,files,prefix,lists));
     }
     files[page+'hml']=html;
     files[page+'css']=css;

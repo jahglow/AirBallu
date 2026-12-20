@@ -13,7 +13,7 @@ for(const ac of [false,true]){
   const view={ac,screen:1,
     updateView(){events.push('update')},
     note(msg){events.push(msg)},
-    history(data){events.push(data)}
+    history(data){events.push(data);return true}
   };
   const ctx=vm.createContext({
     session,log(){},active:true,Date:{now:()=>time},
@@ -25,7 +25,7 @@ for(const ac of [false,true]){
       send(body,fail){
         assert.ok(Buffer.byteLength(body)<=256);
         const q=JSON.parse(body);
-        assert.equal(q.v,1);
+        assert.equal(q.v,2);
         assert.match(q.id,/^[0-9]{1,18}$/);
         assert.equal(q.u,selected);
         assert.equal(q.f,1);
@@ -42,11 +42,10 @@ for(const ac of [false,true]){
     assert.ok(timer,'No timer '+delay);
     timers.delete(timer[0]);time+=delay;timer[1].fn();
   };
-  const reply=(fields,id=calls.at(-1).q.id,link=connection)=>link.receive(JSON.stringify({v:1,id,...fields}));
+  const reply=(fields,id=calls.at(-1).q.id,link=connection)=>link.receive(JSON.stringify({v:2,id,...fields}));
   const row=ac?[selected,'Room',2,3,22,2,172,3]:[selected,'Room',4,9,20,670,3,1,1,1,1,0,1,1,1,172];
-  const csv='4,0,'+Array(24).fill('4').join(',');
   const base={a:ac?1:0,u:selected,r:[row],w:1,c:12,f:ac?[0,1,0]:[89,94,0],turbo:600};
-  const h=[csv,csv,csv,csv,csv,2];
+  const g=require('../tools/gt/chart-fixtures.json')[0];
   const command=()=>ctx.requestPair(view,{op:'set',d:selected,k:'t',old:row[4],x:23});
   ctx.connectPair(view);
   const old=connection;
@@ -65,14 +64,14 @@ for(const ac of [false,true]){
   connection.receive('{');
   reply(base,'wrong');
   reply(base,undefined,old);
-  for(const bad of [{a:ac?0:1},{r:[]},{r:[[other,...row.slice(1)]]},{u:other},{r:[[selected]]},{v:2},{r:[[selected,{}].concat(row.slice(2))]}])reply({...base,...bad});
+  for(const bad of [{a:ac?0:1},{r:[]},{r:[[other,...row.slice(1)]]},{u:other},{r:[[selected]]},{v:1},{r:[[selected,{}].concat(row.slice(2))]}])reply({...base,...bad});
   assert.equal(session.row,undefined);
-  reply({...base,h});
+  reply({...base,g});
   assert.equal(session.row,JSON.stringify(row));
   assert.equal(ctx.writable,true);
   assert.equal(ctx.extras[1],base.f[1]);
   if(!ac){
-    assert.equal(JSON.stringify(events.at(-2)),JSON.stringify(h));
+    assert.equal(JSON.stringify(events.at(-2)),JSON.stringify(g));
     assert.equal(JSON.parse(session.turbo)['#'+selected],time+600000);
   }
   fire(2000);
@@ -182,7 +181,7 @@ for(const shape of ['--round=466','--fit']){
   data.trial=true;
   const demo=instance('common/link');
   demo.start(raw=>replies.push(JSON.parse(raw)),()=>{},assert.fail,true,data);
-  demo.send(JSON.stringify({id:'123',op:'get',v:1,l:1,b:1}),assert.fail);
+  demo.send(JSON.stringify({id:'123',op:'get',v:2,l:1,b:1}),assert.fail);
   fire(60);
   assert.equal(replies[0].r.length,4);
   assert.equal(replies[0].o.length,4);
@@ -200,6 +199,10 @@ for(const shape of ['--round=466','--fit']){
     assert.equal(sent.at(-1).op,'get');
     assert.equal(sent.at(-1).u,row[0]);
     fire(60);
+    const count=sent.length;
+    fire(2000);
+    assert.equal(sent.length,count);
+    assert(![...jobs.values()].some(t=>t.delay===2000));
     if(ac)view.power();
     else {
       assert.equal(view.plot('particles').length,3);
@@ -208,7 +211,7 @@ for(const shape of ['--round=466','--fit']){
     }
     assert.equal(sent.at(-1).op,'set');
     assert.equal(sent.at(-1).d,row[0]);
-    assert.equal(sent.at(-1).v,1);
+    assert.equal(sent.at(-1).v,2);
     fire(60);
     assert.equal(JSON.parse(data.row)[2],0);
     view.exitDial({direction:'right'});
@@ -216,7 +219,7 @@ for(const shape of ['--round=466','--fit']){
     assert.equal(jobs.size,0);
   }
   demo.start(()=>assert.fail('Late demo reply'),()=>{},assert.fail,true,data);
-  demo.send(JSON.stringify({id:'124',op:'get',v:1,l:1,b:1}),assert.fail);
+  demo.send(JSON.stringify({id:'124',op:'get',v:2,l:1,b:1}),assert.fail);
   data.trial=false;
   fire(60);
   let rejected=false;

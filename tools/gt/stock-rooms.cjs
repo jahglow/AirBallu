@@ -1,5 +1,4 @@
-module.exports=function rooms({html,css,js},scale,files,prefix){
-  const rail=require('./list-rail.cjs')(files,prefix,scale,true);
+module.exports=function rooms({html,css,js},rail){
   html=html.replace('class="rooms" on:swipe="swipe"','class="rooms"')
     .replace('class="devicePage"','class="devicePage" on:swipe="swipe"')
     .replace('class="devices"',`class="devices" on:scrollend="stopped" ${rail.events}`);

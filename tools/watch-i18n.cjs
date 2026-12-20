@@ -139,11 +139,13 @@ module.exports.project=function project(read,argv) {
   const fit=gt&&args[0]==='--fit';
   if(args.length>1 || (args.length && !fit && !/^--round=(390|408|454|466)$/.test(args[0])))
     throw Error('Expected --round=390, 408, 454 or 466, or --fit with --gt');
-  const files=generate(read,fit?408:args.length?Number(args[0].slice(8)):gt?466:undefined);
+  const width=fit?408:args.length?Number(args[0].slice(8)):gt?466:undefined;
+  const files=generate(read,width);
+  const lists=gt&&require('./gt/lists.cjs')(width,fit);
   if(gt)require('./gt/colors.cjs').tokenize(files);
-  if(gt)require('./watch-gt.cjs')(files,read);
-  if(demo)require('./watch-gt-demo.cjs')(files);
-  if(paired)require('./watch-gt-paired.cjs')(files,read,args);
+  if(gt)require('./watch-gt.cjs')(files,read,lists);
+  if(demo)require('./watch-gt-demo.cjs')(files,lists);
+  if(paired)require('./watch-gt-paired.cjs')(files,read,args,lists);
   if(fit)require('./gt/fit.cjs')(files,ability);
   else if(gt&&args.length)files[ability+'app.js']=files[ability+'app.js'].replace('flat:null','flat:false');
   if(gt&&args.length)fixedShape(files,fit);

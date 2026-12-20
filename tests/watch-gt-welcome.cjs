@@ -13,6 +13,8 @@ assert.match(markup,/<text class="status">{{status}}<\/text>/);
 assert.doesNotMatch(markup,/<text [^>]*on:click="refresh"/);
 for(const size of ['--round=466','--fit']){
   const screen=require('../tools/watch-i18n.cjs').project(read,['--gt','--paired',size]).files;
+  assert.match(screen[root+'hml'],/^<div class="welcome" on:swipe="exitApp">/);
+  assert.match(screen[root+'js'],/import app from '@system\.app'/);
   const css=screen[root+'css'];
   const px=(cls,key)=>Number(css.split('.'+cls+' {')[1].split('}')[0].split(key+':')[1].split('px')[0]);
   assert.ok(css.split('.code {')[1].split('}')[0].includes(' color:'+palette.accent+'; background-color:'+palette.black+';'));
@@ -43,6 +45,7 @@ function launch(lang,cache='',disk={},errors={}){
     set({key,value,success}){disk[key]=value;success(true);}
   };
   const page=vm.runInNewContext('(function(){'+source+'})()',{
+    app:{terminate(){routes.push('exit');}},
     getApp:()=>({data}),Date:{now:()=>now},
     require(name){assert.equal(name,'@system.storage');return store;},
     router:{replace({uri}){routes.push(uri);}},
@@ -81,6 +84,25 @@ function launch(lang,cache='',disk={},errors={}){
   return {page,data,routes,starts,sends,advance,finish};
 }
 for(const lang of ['ru','en']){
+  for(const ms of [0,100,1000]){
+    const root=launch(lang);
+    root.advance(ms);
+    for(const direction of ['left','up','down'])root.page.exitApp({direction});
+    assert.deepEqual(root.routes,[]);
+    if(ms===1000)root.starts[0].connected();
+    root.page.exitApp({direction:'right'});
+    root.page.exitApp({direction:'right'});
+    root.page.demo();
+    root.page.refresh();
+    if(ms===1000){
+      root.starts[0].receive({id:root.sends[0].id,v:2,r:rows[0],o:rows[1]});
+      root.starts[0].fail();
+      root.sends[0].fail();
+    }
+    root.advance(30000);
+    assert.equal(root.data.snapshot,'');
+    root.finish('exit',ms===1000?1:0);
+  }
   const memory=launch(lang,snapshot);
   assert.deepEqual(memory.routes,[rooms]);
   assert.equal(memory.data.trial,false);
@@ -107,9 +129,9 @@ for(const lang of ['ru','en']){
   assert.equal(sends.length,1);
   const {id,fail,...request}=sends[0];
   assert.ok(id);
-  assert.deepEqual(request,{v:1,op:'get',l:1,b:1});
-  const answer={id,v:1,r:rows[0],o:rows[1]};
-  for(const bad of ['{',null,{...answer,v:2},{...answer,id:'stale'},{...answer,o:null},{...answer,r:[[]]}]){
+  assert.deepEqual(request,{v:2,op:'get',l:1,b:1});
+  const answer={id,v:2,r:rows[0],o:rows[1]};
+  for(const bad of ['{',null,{...answer,v:1},{...answer,id:'stale'},{...answer,o:null},{...answer,r:[[]]}]){
     starts[0].receive(bad);
     assert.equal(routes.length,0);
     assert.equal(data.snapshot,'');
@@ -161,6 +183,7 @@ for(const lang of ['ru','en']){
   trial.advance(1000);
   trial.starts[0].connected();
   trial.page.demo();
+  trial.page.exitApp({direction:'right'});
   trial.starts[0].receive({...answer,id:trial.sends[0].id});
   trial.starts[0].fail();
   trial.page.refresh();

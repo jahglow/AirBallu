@@ -1,4 +1,5 @@
 import router from '@system.router';
+import app from '@system.app';
 import link from '../../common/link.js';
 
 var session;
@@ -51,7 +52,7 @@ function request(view){
     function fail(){
         if(ticket===id)failed(view,false);
     }
-    try{link.send(JSON.stringify({op:'get',v:1,l:1,b:1,id:ticket}),fail);}
+    try{link.send(JSON.stringify({op:'get',v:2,l:1,b:1,id:ticket}),fail);}
     catch(ignore){fail();}
 }
 function search(view){
@@ -63,7 +64,7 @@ function search(view){
         if(token!==run||!id)return;
         var a;
         try{a=typeof raw==='string'?JSON.parse(raw):raw;}catch(ignore){return;}
-        if(!a||a.v!==1||a.id!==id||!Array.isArray(a.r)||!Array.isArray(a.o))return;
+        if(!a||a.v!==2||a.id!==id||!Array.isArray(a.r)||!Array.isArray(a.o))return;
         if(saveSnapshot(a.r,a.o)){
             console.info('AB25 start list received');
             id='';
@@ -116,6 +117,12 @@ export default {
     },
     onHide:close,
     onDestroy:close,
+    exitApp:function(e){
+        if(!active||!e||e.direction!=='right')return;
+        close();
+        console.info('AB25 start exit');
+        app.terminate();
+    },
     refresh:function(){
         if(!active||!this.visible||connecting)return;
         connecting=true;

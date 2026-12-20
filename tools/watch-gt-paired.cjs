@@ -4,30 +4,32 @@ const config='entry/src/main/config.json';
 const page=name=>prefix+'pages/'+name+'/'+name+'.';
 const gt=name=>fs.readFileSync(path.join(__dirname,'gt',name),'utf8');
 
-module.exports=function paired(files,read,args){
+module.exports=function paired(files,read,args,lists){
   const fit=args[0]==='--fit';
   const width=Number(files[page('rooms')+'css'].match(/\.root \{ width:(\d+)px/)[1]);
   const px=n=>Math.round(width*n/466)+'px';
   const scale=s=>s.replace(/(\d+)px/g,(_,n)=>px(+n));
   require('./gt/stock-rooms.cjs').demo(files,prefix);
-  require('./gt/deck.cjs')(files,prefix,true);
+  require('./gt/deck.cjs')(files,prefix,lists.settings,true);
   require('./gt/connected-rooms.cjs')(files,prefix);
   const snapshot=gt('snapshot.js');
   const cfg=JSON.parse(files[config]);
-  cfg.app.version={name:'1.0.46',code:1000046};
+  cfg.app.version={name:'1.0.47',code:1000047};
   const routes=['index','rooms','dial','climate'];
   cfg.module.js[0].pages=routes.map(n=>'pages/'+n+'/'+n);
   files[config]=JSON.stringify(cfg,null,2)+'\n';
   files[prefix+'app.js']=files[prefix+'app.js'].replace("turbo:''","turbo:'', trial:false, snapshotDirty:false, snapshot:'', demo:'', changed:'', trialSnapshot:''");
-  const demo=gt('demo.js').replaceAll('getApp().data','state').replace('export default','return')
+  const demoSource=gt('demo.js').replaceAll('getApp().data','state').replace('export default','return')
     .replace(/    if \(q\.op==='history'\) \{[\s\S]*?\n    \}/,'');
+  const demo=require('./gt/demo-charts.cjs')(demoSource);
   const adapter=files[prefix+'common/link.js'].replace("import peer from './peer.js';",'')
     .replace("require('@system.wearengine')","loadEngine()").replace('export default','return');
   if(!adapter.includes('engine=loadEngine()')||!adapter.includes('return {start:start'))throw Error('Missing Wear Engine adapter');
   files[prefix+'app.js']=files[prefix+'app.js'].replace('export default {',()=>`export default {
     makeLink:function(peer,loadEngine){${adapter}},
-    makeDemo:function(state){${demo}},
-${gt('chart-data.js')}`);
+    makeDemo:function(state){${demo.adapter}},
+    ${demo.load}
+${gt('chart-data.js').split('    plot:function')[0]}`);
   files[prefix+'common/link.js']=gt('transport.js');
   for(const ext of ['js','hml','css']){
     delete files[page('companion')+ext];
@@ -48,5 +50,5 @@ ${gt('chart-data.js')}`);
     files[js]=files[js].replace('export default {',snapshot+'\nexport default {');
     if(!files[js].includes('function saveSnapshot('))throw Error('Missing storage hooks for '+name);
   }
-  for(const key of Object.keys(files))if(key.endsWith('.js'))files[key]=files[key].replace(/AB(?:25|38) /g,'AB46 ');
+  for(const key of Object.keys(files))if(key.endsWith('.js'))files[key]=files[key].replace(/AB(?:25|38) /g,'AB47 ');
 };

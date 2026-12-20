@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path');
-module.exports=function deck(files,prefix,paired=false){
+module.exports=function deck(files,prefix,rail,paired=false){
   const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
   const key=(name,ext)=>prefix+'pages/'+name+'/'+name+'.'+ext;
   const page=(name,ext)=>files[key(name,ext)];
@@ -21,7 +21,6 @@ module.exports=function deck(files,prefix,paired=false){
     .replace('<div class="half"', '<div class="edgeControl" grab:swipe="leftSwipe" on:touchstart="leftStart" on:touchmove="move" on:touchend="finish"></div><div class="half"')
     .replace('<div class="half" on:click="particleChart"', '<div class="tempHalf" on:click="particleChart"')
     .replace(/on:click="(?:airChart|particleChart)" on:swipe="(left|right)Swipe"/g,'on:swipe="$1Swipe"');
-  const rail=require('./list-rail.cjs')(files,prefix,scale,false);
   const settings=main('settings').replace('class="root"','class="panels"').replace('screen === 3','screen !== 4 && (ac || screen !== 1)')
     .replace(/<text class="message".*<\/text>/,'')
     .replace('class="menu"','class="menu" ref="options" on:scrollend="stopped" '+rail.events)
@@ -66,11 +65,13 @@ function connectPair(view){connectDemo(view);}
 function requestPair(view,q){requestDemo(view,q);}
 `;
   const sections={
-    plots:paired?`axes:function(line){return getApp().axes(line);},
-    plot:function(id){return getApp().plot(id,this.revision,readSeries,bounds);},`:
+    legacy:paired?'':read('offline-history.js').split('    legend:function')[0],
+    plots:paired?read('history-update.js'):
+      read('offline-history.js').slice(read('offline-history.js').indexOf('    legend:function'))+
       read('chart-data.js').replace('id,revision,readSeries,bounds','id').replace('!revision','!this.revision'),
+    settings:read('settings-model.js'),
     rail:rail.runtime,railfields:rail.fields,railmethods:rail.methods,fields:vars.slice(6),
-    source:paired?"import link from '../../common/link.js';\n"+read('paired.js')+'\n'+read('paired-history.js'):offline,
+    source:paired?"import link from '../../common/link.js';\n"+read('paired.js'):offline,
     trace:paired?"if(session.trial)log(name,'demo');":"log(name,'demo');",
     reply:paired?"if(session.trial&&online&&writable)log(name,'ready');":"log(name,'reply');",
     helpers:between(s,'var ru;','var active = false').replace('function() { countdown(view); }','function() { turboTimer=null; countdown(view); }').replace('clearTimeout(turboTimer);','if(turboTimer)clearTimeout(turboTimer);'),
@@ -113,12 +114,12 @@ function requestPair(view,q){requestDemo(view,q);}
         .replace(/<div class="settings" if="{{screen === 4}}">[\s\S]*?<\/div>/,'')
         .replace(/ if="{{(?:ac|ac \|\| screen < 3|screen !== 4 && \(ac \|\| screen !== 1\)|tempPage === 1|\$item.normal)}}"/g,'')
         .replace('<text class="countdown">{{countdown}}</text>','');
-      js=js.replace(/    legend:function[\s\S]*?    chart:function/,'    chart:function').replace(/,resetName:'',[^}]+(?=\},\n    onInit)/,'').replace(/chartIndex:0,[\s\S]*?actions:\[\]/,'actions:[]')
+      js=js.replace(/    (?:history|legend):function[\s\S]*?    chart:function/,'    chart:function').replace(/,resetName:'',[^}]+(?=\},\n    onInit)/,'').replace(/chartIndex:0,[\s\S]*?actions:\[\]/,'actions:[]')
         .replace(/    chart:function\(index\)[\s\S]*?    turn:function/,'    chart:function(){},\n    turn:function')
         .replace(/\s*this.caption(?:[3-9]|10)=.*?;/g,'').replace(/resetAsk: function[\s\S]*?defer: function/,'defer: function');
     }else{
       html=html.replace(' opacity: {{$item.opacity}};','').replace('$item.normal','!$item.filter').replace(' if="{{!ac}}"','').replaceAll(' if="{{breezer}}"','')
-        .replace(' if="{{ac || screen < 3}}"','').replace('screen !== 4 && (ac || screen !== 1)','screen !== 4')
+        .replace(' if="{{ac || screen < 3}}"',' if="{{screen < 3}}"').replace('screen !== 4 && (ac || screen !== 1)','screen !== 4 && (screen !== 1 || actionCount > 0)')
         .replace(/<div class="powerKey"[\s\S]*?<\/div>/,'').replace(/<div class="powerSpace".*?<\/div>/,'');
       html=html.replace('class="flowGlyph"', 'class="flowGlyph" style="opacity: {{flowAlpha}};"');
       js=js.replace("powerText:'',powerFill:'',",'flowAlpha:1,').replace(/power: function\(\)[\s\S]*?cycle: function/,'cycle: function')
@@ -132,8 +133,7 @@ function requestPair(view,q){requestDemo(view,q);}
         var damper = current[7] >= 0;`);
     }
     if(!ac){
-      html=html.replace('for="{{actions}}"','for="{{menuRows}}"')
-        .replace(' if="{{!$item.filter}}"','')
+      html=html.replace(' if="{{!$item.filter}}"','')
         .replace('<div class="filterRow" if="{{$item.filter}}">','</list-item><list-item class="menuRow" for="{{filterRows}}"><div class="filterRow">')
         .replace('; font-size: {{speedFont}};',';')
         .replace(/<div class="tempSlide" if="{{tempPage === 1}}">[\s\S]*?<\/div>\s*<\/div>/,'')
@@ -141,13 +141,13 @@ function requestPair(view,q){requestDemo(view,q);}
         .replace('{{tempColor}}',"{{tempPage ? 'var(--heat)' : tempColor}}")
         .replace('{{temperature}}','{{tempPage ? target : temperature}}')
         .replace('{{caption1}}','{{tempPage ? label(2) : label(1)}}');
-      js=js.replace('actions:[]','menuRows:[],filterRows:[],actions:[]')
-        .replace('this.actions=visible;','this.actions=visible;this.menuRows=visible.slice(0,-2);this.filterRows=visible.slice(-2);')
-        .replace(/if \(r\.length < 9\) \{[^}]*acModes[^}]*\}/,'')
+      js=js.replace(/if \(r\.length < 9\) \{[^}]*acModes[^}]*\}/,'')
         .replace(/acModes=\(ru\?[^;]+;/,'')
         .replace("speedFont:'72px',",'')
         .replace(/this\.speedFont = false&&s===0 [^;]*;/,'');
     }
+    js=js.replace('actions:[]',ac?'menuRows:[],actionCount:0':'menuRows:[],filterRows:[],actionCount:0');
+    html=html.replace('for="{{actions}}"','for="{{menuRows}}"');
     html=html.replace(/style="width: {{ac \? '(\d+px)' : '(\d+px)'}}; left: {{ac \? '(\d+px)' : '(\d+px)'}};"/, ac?'style="width: $1; left: $3;"':'style="width: $2; left: $4;"')
       .replace("(ac ? 'h2' : 'h3')",ac?"'h2'":"'h3'");
     html=html.replace(/(<image class="position" style=")/,'$1opacity: {{hints ? 1 : 0}}; ');
@@ -155,7 +155,6 @@ function requestPair(view,q){requestDemo(view,q);}
       js=js.replaceAll('if(!active||this.panel||draft','if(writing||!active||this.panel||draft')
         .replace("refresh:function(){this.ask({op:'get'});}","refresh:function(){if(online)this.ask({op:'get',j:2});else connectPair(this);}")
         .replace('this.panel=e.index;this.panel=this.ac?1:2;', 'this.panel=e.index;this.panel=this.ac?1:2;this.refresh();');
-      if(!ac)js=js.replace('    legend:function()',read('history-update.js')+'    legend:function()');
     }
     const labels=[];
     js=js.replace(/this\.caption(\d+)=ru\?("[^"]+"):("[^"]+");/g,(_,n,russian,english)=>{

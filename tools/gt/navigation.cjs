@@ -1,4 +1,4 @@
-module.exports=function navigation({html,css,js},name,scale,files,prefix){
+module.exports=function navigation({html,css,js},name,scale,files,prefix,lists){
   const rooms=name==='rooms',history=name==='history',dial=name==='dial';
   const id=rooms?"(ac ? 'h21' : 'h20')":dial?"(ac ? 'h20' : 'h30')":history?"'h31'":"(ac ? 'h21' : 'h32')";
   const src=expr=>`{{'/common/nav/' + navShape + ${expr} + '.png'}}`;
@@ -15,7 +15,7 @@ module.exports=function navigation({html,css,js},name,scale,files,prefix){
 `+(history?'.side { left:449px; top:207px; width:14px; height:52px; }\n':''));
   if(!dial)css=css.replaceAll('var(--dial)','var(--black)');
   if(rooms){
-    ({html,css,js}=require('./stock-rooms.cjs')({html,css,js},scale,files,prefix));
+    ({html,css,js}=require('./stock-rooms.cjs')({html,css,js},lists.devices));
   } else {
     const landing=(field)=>`<div class="landing"><text class="near">{{${field}}}</text><text class="place">{{room}}</text></div>`;
     css+=scale(`

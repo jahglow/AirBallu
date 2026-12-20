@@ -1,4 +1,4 @@
-<div class="welcome">
+<div class="welcome" on:swipe="exitApp">
     <text class="loading" if="{{!visible}}">AirBallu</text>
     <div class="content" if="{{visible}}">
         <text class="title">{{title}}</text>

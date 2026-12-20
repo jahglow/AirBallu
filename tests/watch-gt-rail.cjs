@@ -1,16 +1,15 @@
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
-const rail=require('../tools/gt/list-rail.cjs');
+const createList=require('../tools/watch-ui/list.cjs');
 
 for(const width of [390,408,454,466]){
   const scale=s=>s.replace(/(\d+)px/g,(_,n)=>Math.round(n*width/466)+'px');
   for(const rooms of [true,false]){
-    const files={};
-    const {html,css,runtime,fields,events,methods}=rail(files,'',scale,rooms);
+    const {html,css,runtime,fields,events,methods}=require('../tools/gt/lists.cjs')(width,false)[rooms?'devices':'settings'];
     const countKey=rooms?'rooms':'actions';
     const row=parseInt(scale(rooms?'126px':'113px'),10);
     assert.ok(html.includes("!flat && ")&&html.includes("{{flat && "));
-    assert.ok(html.includes(rooms?"info==='' && rooms.length>3":"screen===3 && actions.length>3"));
+    assert.ok(html.includes(rooms?"info==='' && rooms.length>3":"screen===3 && actionCount>3"));
     assert.match(css,/total-angle:38deg/);
     assert.match(css,new RegExp('radius:'+scale('227px')));
     assert.match(events,/on:touchmove="railMove"/);
@@ -22,6 +21,7 @@ for(const width of [390,408,454,466]){
       stop:function(index){centerRail(this,this.${countKey}.length,index);},
       close:finishRail
     })`,{setTimeout(fn,ms){assert.equal(ms,2000);tick=fn;return ++serial;},clearTimeout(){tick=null;}});
+    Object.defineProperty(view,'actionCount',{get(){return view[countKey].length;},configurable:true});
     view[countKey]=[1,2,3,4];
     view.railBegin({globalX:200,globalY:200});
     tick();
@@ -92,3 +92,22 @@ for(const width of [390,408,454,466]){
   }
 }
 console.log('GT list arcs, proportions, drag, scrollend, invalid indexes, shutdown and FIT passed');
+
+{
+  const config={display:{width:360,height:440},rowHeight:80,visibleRows:4,contentWidth:320,count:'exercises.length',when:'shown',back:'goBack',idleMs:1400};
+  const list=createList(config);
+  assert.throws(()=>createList({...config,rowHeight:120}),/geometry/);
+  assert.match(list.events,/grab:swipe="goBack"/);
+  assert.match(list.html,/exercises.length>4/);
+  const page=vm.runInNewContext(list.runtime+`({flat:true,exercises:[1,2,3,4,5,6,7,8],${list.fields}${list.methods}
+    stop:function(i){centerRail(this,this.exercises.length,i);}
+  })`,{setTimeout(fn,ms){assert.equal(ms,1400);return 1},clearTimeout(){}});
+  page.stop(0);
+  assert.equal(page.railSize,19);
+  page.railBegin({globalX:140,globalY:300});
+  page.railMove({globalX:152,globalY:140});
+  assert.equal(page.rail,9.5);
+  page.railEnd();
+  page.stop(4);
+  assert.equal(page.rail,19);
+}

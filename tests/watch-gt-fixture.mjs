@@ -39,17 +39,10 @@ export function isolate(assets,restored,power=false,retry=false){
           {console.error('Unexpected write in fixture');o.fail();return;}
         }
         var a=${JSON.stringify(payload)};
-        a.id=q.id;a.c=a.v=1;a.w=${writable?1:0};
+        if(q.v!==2){console.error('Unexpected wire version');o.fail();return;}
+        a.id=q.id;a.c=1;a.v=2;a.w=${writable?1:0};
         ${list||ac?'':`if(started)a.r[0][2]=2;
-          if(q.h){
-            a.h=[];
-            for(var i=0;i<5;i++){
-              var x=[600,10,5,8,11][i],s=(x+23)+',0';
-              for(var j=0;j<24;j++)s+=','+(x+j);
-              a.h.push(s);
-            }
-            a.h.push(2);
-          }`}
+          if(q.h)a.g=${JSON.stringify(JSON.parse(fs.readFileSync(new URL('../tools/gt/chart-fixtures.json',import.meta.url)))[0])};`}
         var message=JSON.stringify(a);
         o.success();
         setTimeout(function(){if(cb)cb({message:message});},q.op==='set'?900:q.l?680:300);

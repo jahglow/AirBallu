@@ -19,6 +19,7 @@ module.exports=function connectedRooms(files,prefix){
     .replace(/^(\.heading .*font-size:)\d+px/m,'$1'+px(24))
     .replace(/^\.qrKey .*$/m,'.refreshKey { width:'+px(114)+'; height:'+px(44)+'; border-radius:'+px(22)+'; background-color:var(--surface); color:var(--accent); font-size:'+px(19)+'; }');
   const js=files[page+'js']
+    .replace('q.v=1','q.v=2').replace('a.v!==1','a.v!==2')
     .replace("qrOpen:false,qrLabel:'',","trial:true,refreshLabel:'',")
     .replace(/stopTemps: function\(\)\{\},[\s\S]*?\n\};/,'};')
     .replace(/            music=\(ru\?[\s\S]*?flowNames=.*?;/,'')

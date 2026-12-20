@@ -2,7 +2,7 @@ const fs=require('node:fs'),path=require('node:path');
 const prefix='entry/src/main/js/MainAbility/';
 const config='entry/src/main/config.json';
 
-module.exports=function demo(files) {
+module.exports=function demo(files,lists) {
   function edit(file,from,to) {
     const key=prefix+file,updated=files[key].replace(from,to);
     if(updated===files[key])throw Error('Missing demo hook in '+file);
@@ -34,6 +34,6 @@ module.exports=function demo(files) {
     if(/wearengine|io\.airdial\.remote\.personal/i.test(files[name]))throw Error('Live transport in '+name);
   }
   require('./gt/stock-rooms.cjs').demo(files,prefix);
-  require('./gt/deck.cjs')(files,prefix);
+  require('./gt/deck.cjs')(files,prefix,lists.settings);
   return files;
 };

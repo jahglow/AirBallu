@@ -154,7 +154,7 @@ ${viewData}
   const code=list?script:script.replace(/    open: function\(id\)[\s\S]*?    back: function/,'    back: function');
   return code.replace(/\bpageIndex\b/g,String(k));
 }
-module.exports=function build(files,read) {
+module.exports=function build(files,read,lists) {
   const js=files[prefix+'common/home.js'];
   const menu=part(files[page+'js'],'function menu(','home.install(');
   const hml=files[page+'hml'],css=files[page+'css'];
@@ -170,7 +170,7 @@ module.exports=function build(files,read) {
     layout(files,hml,css,name,k);
     files[prefix+'pages/'+name+'/'+name+'.js']=controller(js,menu,k);
   });
-  require('./gt/paging.cjs')(files,prefix,Number(css.match(/\.root { width:(\d+)px/)[1]));
+  require('./gt/paging.cjs')(files,prefix,Number(css.match(/\.root { width:(\d+)px/)[1]),lists);
   require('./gt/launcher.cjs')(files);
   return files;
 };
