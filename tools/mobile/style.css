@@ -31,6 +31,7 @@ h1{font-size:clamp(28px,8.35vw,36px)}h2{font-size:clamp(18px,5vw,23px)}h3{font-s
 .split .product{width:53%;margin-left:-3px}
 .value{text-align:right;font-size:clamp(21px,5.9vw,29px);font-weight:550;letter-spacing:-.03em}
 .value small{display:block;font-size:11px;letter-spacing:0;font-weight:400;color:var(--muted);margin-top:1px}
+.value .co2{font-size:clamp(12px,3.55vw,16px);font-weight:550;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
 .name{font-weight:560;font-size:clamp(14px,3.9vw,18px);overflow-wrap:anywhere}
 .state{margin-top:6px;gap:5px;font-size:13px;color:#bcc9d8;white-space:nowrap;overflow:hidden}
 .state img{width:16px;height:16px;opacity:.85;object-fit:contain;min-width:0}

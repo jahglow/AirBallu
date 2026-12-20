@@ -150,6 +150,15 @@ window.airResume=()=>{
 };
 const featureNames={ions:'Ионизация',sun:'УФ',music:'Мелодия',moon:'Ночной',turbo:'Турбо',
  leaf:'Экономия',shield:'Защита от грибка',quiet:'Тихий режим',swingBoth:'Обе оси',swingH:'Влево-вправо',swingV:'Вверх-вниз'};
+function cardValue(r,ac,live){
+ if(r[2]<=0)return '';
+ if(ac)return r[4]>0?r[4]+'°<small>Цель</small>':'–';
+ const temp=Number.isFinite(r[15])&&r[15]!==-1000?Math.round(r[15]/10)+'°':'–';
+ const ppm=Number.isInteger(r[5])&&r[5]>0&&r[5]<65535?r[5]:null;
+ const color=live&&ppm?ink(0,ppm):'var(--muted)';
+ const reading=ppm?ppm+' ppm':'–';
+ return temp+'<small class="co2" role="img" aria-label="CO₂ '+reading+'" style="color:'+color+'">'+reading+'</small>';
+}
 function card(r,ac){
  const live=r[2]>=0,known=lastShown.get(r[0]);
  if(live){
@@ -160,8 +169,7 @@ function card(r,ac){
    if(!ac&&r[15]===-1000)r[15]=known[15];
   }else lastShown.set(r[0],r);
  }else if(known)r=known;
- const on=r[2]>0,mode=r[2],state=indicators(r,ac),temp=ac?r[4]:Math.round(r[15]/10);
- const show=on&&(ac?temp>0:r[15]!==-1000);
+ const on=r[2]>0,mode=r[2],state=indicators(r,ac);
  const desc=!live?(known?'Ранее':'Нет связи'):ac?acModes[mode]:modes[mode];
  const marks=state.extra,active=live&&on,compact=active&&marks.length+(state.direction?1:0)>3;
  const path=!ac&&r[7]>=0?(mode<=2?' · ':' ')+(r[7]?'рециркуляция':'с улицы'):'';
@@ -171,7 +179,7 @@ function card(r,ac){
   :'<span class="flow">'+esc(desc)+'</span>';
  return '<button class="room '+(on&&live?'':'off ')+(ac?'split':'')+'" data-id="'+esc(r[0])+'" data-ac="'+Number(ac)+'">'+
  '<div class="devices"><svg class="product"><use href="#'+(ac?'split':'asp')+'"/></svg><div class="value">'+
- (show?temp+'°<small>'+(ac?'Цель':'Приток')+'</small>':on?'–':'')+'</div></div><div class="name">'+esc(grouped?(ac?'Сплит':'Бризер'):r[1])+'</div>'+
+ cardValue(r,ac,live)+'</div></div><div class="name">'+esc(grouped?(ac?'Сплит':'Бризер'):r[1])+'</div>'+
  '<div class="state'+(compact?' compact':'')+'" role="img" aria-label="'+esc(spoken)+'">'+speed+status+'</div></button>';
 }
 function group(data,ac){
