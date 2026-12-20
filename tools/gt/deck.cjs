@@ -24,10 +24,9 @@ module.exports=function deck(files,prefix,list,paired=false){
     .replace(/on:click="(?:airChart|particleChart)" on:swipe="(left|right)Swipe"/g,'on:swipe="$1Swipe"');
   const settings=main('settings').replace('class="root"','class="panels"').replace('screen === 3','screen !== 4 && (ac || screen !== 1)')
     .replace(/<text class="message".*<\/text>/,'')
-    .replace(/(<text class="back".*?<\/text>\s*<text class="status".*?<\/text>)\s*<list class="menu">/,
-      '<list class="menu" '+list.events+(rail?rail.events:'')+'>\n            <list-item class="menuHeader">$1</list-item>')
-    .replace('<text class="mark" style="color: {{$item.ink}};">','<text class="mark">')
-    .replace('act($item)','choose($item)').replace('resetAsk($item)','choose($item)');
+    .replace(/<list class="menu">[\s\S]*?<\/list>/,'__rows__')
+    .replace(/(<text class="back".*?<\/text>\s*<text class="status".*?<\/text>)\s*__rows__/,
+      '<list class="menu" '+list.events+(rail?rail.events:'')+'>\n            <list-item class="menuHeader">$1</list-item>\n            __rows__\n        </list>');
   const plots=require('./demo-plots.cjs')(files,prefix,read('demo.js'));
   const charts=require('./plot-pages.cjs')(scale);
   const history=charts.html;
@@ -115,7 +114,6 @@ function requestPair(view,q){requestDemo(view,q);}
     if(ac){
       html=html.replace(history,'').replace(/<text [^>]+if="{{breezer}}".*?<\/text>/g,'')
         .replace(/<div class="tempSlide" if="{{tempPage === 0}}">[\s\S]*?<\/div>\s*<\/div>/,'')
-        .replace(/<div class="filterRow"[\s\S]*?(?=<\/list-item>)/,'')
         .replace(/<div class="settings" if="{{screen === 4}}">[\s\S]*?<\/div>/,'')
         .replace(/ if="{{(?:ac|ac \|\| screen < 3|screen !== 4 && \(ac \|\| screen !== 1\)|tempPage === 1|\$item.normal)}}"/g,'')
         .replace('<text class="countdown">{{countdown}}</text>','');
@@ -126,7 +124,7 @@ function requestPair(view,q){requestDemo(view,q);}
         .replace(/    chart:function\(index\)[\s\S]*?    turn:function/,'    chart:function(){},\n    turn:function')
         .replace(/\s*this.caption(?:[3-9]|10)=.*?;/g,'').replace(/resetAsk: function[\s\S]*?defer: function/,'defer: function');
     }else{
-      html=html.replace(' opacity: {{$item.opacity}};','').replace('$item.normal','!$item.filter').replace(' if="{{!ac}}"','').replaceAll(' if="{{breezer}}"','')
+      html=html.replace(' if="{{!ac}}"','').replaceAll(' if="{{breezer}}"','')
         .replace(' if="{{ac || screen < 3}}"',' if="{{screen < 3}}"').replace('screen !== 4 && (ac || screen !== 1)','screen !== 4 && (screen !== 1 || actionCount > 0)')
         .replace(/<div class="powerKey"[\s\S]*?<\/div>/,'').replace(/<div class="powerSpace".*?<\/div>/,'');
       html=html.replace('class="flowGlyph"', 'class="flowGlyph" style="opacity: {{flowAlpha}};"');
@@ -141,9 +139,7 @@ function requestPair(view,q){requestDemo(view,q);}
         var damper = current[7] >= 0;`);
     }
     if(!ac){
-      html=html.replace(' if="{{!$item.filter}}"','')
-        .replace('<div class="filterRow" if="{{$item.filter}}">','</list-item><list-item class="menuRow" for="{{filterRows}}"><div class="filterRow">')
-        .replace('; font-size: {{speedFont}};',';')
+      html=html.replace('; font-size: {{speedFont}};',';')
         .replace(/<div class="tempSlide" if="{{tempPage === 1}}">[\s\S]*?<\/div>\s*<\/div>/,'')
         .replace(' if="{{tempPage === 0}}"','')
         .replace('{{tempColor}}',"{{tempPage ? 'var(--heat)' : tempColor}}")
@@ -155,7 +151,7 @@ function requestPair(view,q){requestDemo(view,q);}
         .replace(/this\.speedFont = false&&s===0 [^;]*;/,'');
     }
     js=js.replace('actions:[]',ac?'menuRows:[],actionCount:0':'menuRows:[],filterRows:[],actionCount:0');
-    html=html.replace('for="{{actions}}"','for="{{menuRows}}"');
+    html=html.replace('__rows__',require('../watch-ui/settings-rows.cjs')(ac));
     html=html.replace(/style="width: {{ac \? '(\d+px)' : '(\d+px)'}}; left: {{ac \? '(\d+px)' : '(\d+px)'}};"/, ac?'style="width: $1; left: $3;"':'style="width: $2; left: $4;"')
       .replace("(ac ? 'h2' : 'h3')",ac?"'h2'":"'h3'");
     html=html.replace(/(<image class="position" style=")/,'$1opacity: {{hints ? 1 : 0}}; ');
@@ -171,13 +167,12 @@ function requestPair(view,q){requestDemo(view,q);}
     }).replace(/,caption\d+:''/g,'').replace("onInit:function(){log('dial','init');}",`onInit:function(){ru=this.$t('strings.lang')!=='en';log('dial','init');},
     label:function(n){switch(n){${labels.join('')}}}`);
     html=html.replace(/{{caption(\d+)}}/g,'{{label($1)}}');
-    if(!ac)js=js.replace(/^var (?:acIcons|acMarks|acOrder) = .*?;$/gm,'')
-      .replace('normal:true,filter:false,opacity:1,','')
+    js=js.replace('normal:true,filter:false,opacity:1,',ac?'opacity:1,':'')
       .replace(/,ink: active \? green : '[^']+'/, '')
       .replace('normal:false,filter:true','filter:true');
+    if(!ac)js=js.replace(/^var (?:acIcons|acMarks|acOrder) = .*?;$/gm,'');
     files[key(name,'js')]=js.replace("flowIcon: '',flowBorder: ''","flowIcon: '/common/art/auto.png',flowBorder: 'var(--outline)'").replaceAll('Auto display off','Auto display\\noff').replaceAll('Intake volume','Intake\\nvolume').replaceAll('Объём притока','Объём\\nпритока').replaceAll('Ночная скорость','Ночная\\nскорость').replaceAll('Автооткл. дисплея','Автооткл.\\nдисплея').replaceAll('Защита от грибка','Защита от\\nгрибка').replaceAll('Подсветка дисплея','Подсветка\\nдисплея');
-    files[key(name,'hml')]=html
-      .replace(/\$item\.(name|icon|color|mark|opacity|level|ink|filter)\b/g,(_,key)=>`field($item,menuRevision,'${key}')`);
+    files[key(name,'hml')]=html;
     files[key(name,'css')]=styles(html)
       .replace(/^\.touch .*$/m,scale('.touch { width:466px; height:206px; top:260px; flex-direction:row; }'))
       .replace(/^\.half .*$/m,scale('.edgeControl { width:116px; height:206px; }\n.half { width:117px; height:206px; }\n.tempHalf { width:233px; height:206px; }'))+

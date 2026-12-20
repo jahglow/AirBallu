@@ -67,7 +67,7 @@ for(const name of ['rooms','dial','climate']){
   const css=paired[key+'css'],html=paired[key+'hml'];
   assert.match(css,/\.viewport \{ width:408px; height:480px;/);
   assert.doesNotMatch(css,/height:408px|padding-top:36px/);
-  for(const [list,item] of [['devices','deviceRow'],['menu','menuRow']]){
+  for(const [list,item] of [['devices','deviceRow'],['menu','action']]){
     const height=cls=>Number(css.match(new RegExp('[.]'+cls+' [{][^}]*?height:([0-9]+)px'))?.[1]);
     if(height(list))assert.equal(height(list),3*height(item)+(list==='menu'?height('menuHeader'):0));
   }
@@ -86,11 +86,21 @@ for(const shape of ['--round=390','--round=466','--fit']){
     const html=files[key+'hml'],js=files[key+'js'];
     assert.match(html,/<list class="menu" grab:swipe="menuSwipe">/);
     const menu=html.match(/<list [\s\S]*?<\/list>/)[0];
-    assert.match(menu,/^<list [^>]+>\s*<list-item class="menuHeader">\s*<text class="back"[^>]+on:click="back"[^>]*>[^<]+<\/text>\s*<text class="status"[^>]*>{{status}}<\/text>\s*<\/list-item>\s*<list-item class="menuRow"/);
+    assert.match(menu,/^<list [^>]+>\s*<list-item class="menuHeader">\s*<text class="back"[^>]+on:click="back"[^>]*>[^<]+<\/text>\s*<text class="status"[^>]*>{{status}}<\/text>\s*<\/list-item>\s*<list-item class="action"/);
     const height=cls=>Number(files[key+'css'].match(new RegExp('[.]'+cls+' [{][^}]*?height:([0-9]+)px'))?.[1]);
     assert.equal(height('menuHeader'),height('back')+height('status'));
-    assert.equal(height('menu'),height('menuHeader')+3*height('menuRow'));
-    if(name==='dial')assert.match(menu,/<progress class="remaining"/);
+    assert.equal(height('menu'),height('menuHeader')+3*height('action'));
+    if(name==='dial'){
+      assert.match(menu,/<list-item class="menuRow" for="{{filterRows}}">\s*<div class="filterRow">/);
+      assert.match(menu,/<progress class="remaining"/);
+      assert.match(menu,/<div class="reset" [^>]+on:click="choose\(\$item\)"/);
+    }
+    assert.doesNotMatch(menu,/<div class="action"/);
+    const action=menu.match(/<list-item class="action"[\s\S]*?<\/list-item>/)[0];
+    assert.equal((action.match(/<(?:image|text|div) /g)||[]).length,3);
+    assert.match(action,/on:click="choose\(\$item\)"/);
+    assert.match(action,/command\(\$item\).icon/);
+    if(shape!=='--round=390')assert.equal(height('icon'),40);
     assert.doesNotMatch(menu,/touch(move|start|end)|scroll(end|bar)|on:scroll/);
     assert.doesNotMatch(html+js+files[key+'css'],/listThumb|flatThumb|rail|centerRail|stopped:/i);
     assert.match(html,/class="position".*hints/);

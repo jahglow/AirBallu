@@ -92,7 +92,7 @@ export default {
     __railmethods__menuSwipe:function(e){
         if(this.screen===3&&e.direction==='right')this.back();
     },
-    command:function(index){return commands[index];},
+    command:function(index){return commands&&commands[index]||{};},
     field:function(i,rev,key){return commands&&commands[i]?commands[i][key]:'';},
     choose:function(index){
         if(this.screen!==3)return;
