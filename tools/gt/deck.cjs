@@ -69,6 +69,7 @@ function requestPair(view,q){requestDemo(view,q);}
     plots:paired?read('history-update.js'):
       read('offline-history.js').slice(read('offline-history.js').indexOf('    legend:function'))+
       read('chart-data.js').replace('id,revision,readSeries,bounds','id').replace('!revision','!this.revision'),
+    connect:paired?'var view=this;limit=setTimeout(function(){if(active)connectPair(view);},40);':'connectPair(this);',
     settings:read('settings-model.js'),
     rail:rail.runtime,railfields:rail.fields,railmethods:rail.methods,fields:vars.slice(6),
     source:paired?"import link from '../../common/link.js';\n"+read('paired.js'):offline,

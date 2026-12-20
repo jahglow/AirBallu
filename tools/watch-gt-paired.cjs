@@ -27,7 +27,10 @@ module.exports=function paired(files,read,args,lists){
   if(!adapter.includes('engine=loadEngine()')||!adapter.includes('return {start:start'))throw Error('Missing Wear Engine adapter');
   files[prefix+'app.js']=files[prefix+'app.js'].replace('export default {',()=>`export default {
     makeLink:function(peer,loadEngine){${adapter}},
-    makeDemo:function(state){${demo.adapter}},
+    demoReply:function(state,q,russian){
+        ${demo.adapter.slice(demo.adapter.indexOf('function initial('),demo.adapter.indexOf('function send('))}
+        return answer(q);
+    },
     ${demo.load}
 ${gt('chart-data.js').split('    plot:function')[0]}`);
   files[prefix+'common/link.js']=gt('transport.js');

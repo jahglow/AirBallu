@@ -195,7 +195,10 @@ for(const shape of ['--round=466','--fit']){
     const link={...channel,send(body,fail){sent.push(JSON.parse(body));channel.send(body,fail);}};
     const view=instance('pages/'+name+'/'+name,{link});
     Object.assign(view,view.data,{$t:()=> 'ru',$refs:{}});
+    const sentAtStart=sent.length;
     view.onShow();
+    assert.equal(sent.length,sentAtStart);
+    fire(40);
     assert.equal(sent.at(-1).op,'get');
     assert.equal(sent.at(-1).u,row[0]);
     fire(60);
@@ -205,6 +208,16 @@ for(const shape of ['--round=466','--fit']){
     assert(![...jobs.values()].some(t=>t.delay===2000));
     if(ac)view.power();
     else {
+      const series=JSON.parse(JSON.stringify(require('../tools/gt/chart-fixtures.json')[0]));
+      assert.equal(view.history(series),true);
+      assert.equal(view.plot('particles')[0].data,series[4]);
+      assert.equal(view.plot('intake')[1].data,series[3]);
+      const revision=view.revision;
+      for(const invalid of [[],[...series.slice(0,7),[]],[[0],...series.slice(1)],[Array(12).fill(101),...series.slice(1)]]){
+        assert.equal(view.history(invalid),false);
+        assert.equal(view.revision,revision);
+        assert.equal(view.plot('co2')[0].data,series[0]);
+      }
       assert.equal(view.plot('particles').length,3);
       assert.equal(view.plot('co2').length,2);
       view.ask({op:'set',d:row[0],k:'p',old:1,x:0});

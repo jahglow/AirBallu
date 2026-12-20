@@ -60,6 +60,6 @@ for(const size of ['--round=466','--fit']){
   }
   const confirm=page('dial','css').split('.confirmReset {')[1].split('}')[0];
   assert.ok(confirm.includes('color:'+palette['danger-text']+'; background-color:'+palette['danger-surface']+';'));
-  for(const key of ['accent','outdoor','coarse','intake-bars','air-bars'])assert(files[root+'app.js'].includes(palette[key]));
+  for(const key of ['accent','outdoor','coarse','intake-bars','air-bars'])assert(page('dial','js').includes(palette[key]));
 }
 console.log('GT and FIT controls, page indicators, warning, sensor and chart palettes passed');

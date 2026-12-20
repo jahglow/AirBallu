@@ -98,7 +98,7 @@ function connectPair(view){
             view.lastIntake=formatTemp(r[15]);
             trackTurbo(a);
             session.turbo=JSON.stringify(deadlines);
-            if(Array.isArray(a.g)&&a.g.length===8&&view.history(a.g)){
+            if(a.g&&view.history(a.g)){
                 until=Date.now()+300000;
             }else if(Date.now()>=until)until=Date.now()+120000;
         }

@@ -41,8 +41,8 @@ export default {
             if(!this.revision){this.co2Range=this.intakeRange=ru?'Нет данных':'No data';}
             else this.legend();
         }
-        connectPair(this);
         this.turn({index:this.panel});
+        __connect__
     },
     onHide:close,onDestroy:close,
     inspectStart:function(e){

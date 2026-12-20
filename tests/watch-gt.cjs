@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=f=>fs.readFileSync(path.join(__dirname,'../watch',f),'utf8');
-const files=require('../tools/watch-gt.cjs')(require('../tools/watch-i18n.cjs')(read,466),read);
+const files=require('../tools/watch-gt.cjs')(require('../tools/watch-i18n.cjs')(read,466),read,require('../tools/gt/lists.cjs')(466,false));
 const root='entry/src/main/js/MainAbility/';
 const cfg=JSON.parse(files['entry/src/main/config.json']);
 const pages=cfg.module.js[0].pages;
@@ -160,7 +160,7 @@ for(const lang of ['ru','en']){
 }
 console.log('GT automatic device lists, retries, empty/offline states and cancellation passed');
 for(const width of [390,408,454,466]){
-  const build=require('../tools/watch-gt.cjs')(require('../tools/watch-i18n.cjs')(read,width),read);
+  const build=require('../tools/watch-gt.cjs')(require('../tools/watch-i18n.cjs')(read,width),read,require('../tools/gt/lists.cjs')(width,false));
   const page=(name,ext='hml')=>build[root+'pages/'+name+'/'+name+'.'+ext];
   const rooms=page('rooms'),settings=page('settings'),history=page('history');
   assert.match(rooms,/<list class="devices"/);

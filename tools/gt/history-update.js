@@ -1,4 +1,5 @@
     history:function(g){
+        if(!Array.isArray(g)||g.length!==8)return false;
         for(var i=0;i<8;i++){
             var h=g[i];
             if(!Array.isArray(h)||(i===7?h.length!==7:h.length&&h.length!==(i<4?12:24)))return false;

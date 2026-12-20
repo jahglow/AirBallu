@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=f=>fs.readFileSync(path.join(__dirname,'../watch',f),'utf8');
-const build=()=>require('../tools/watch-gt.cjs')(require('../tools/watch-i18n.cjs')(read,466),read);
+const build=()=>require('../tools/watch-gt.cjs')(require('../tools/watch-i18n.cjs')(read,466),read,require('../tools/gt/lists.cjs')(466,false));
 const root='entry/src/main/js/MainAbility/';
-const files=require('../tools/watch-gt-demo.cjs')(build());
+const files=require('../tools/watch-gt-demo.cjs')(build(),require('../tools/gt/lists.cjs')(466,false));
 const config=JSON.parse(files['entry/src/main/config.json']);
 assert.equal(config.app.bundleName,'io.airballu.watch');
 assert.equal(config.app.version.name,'1.0.38');
