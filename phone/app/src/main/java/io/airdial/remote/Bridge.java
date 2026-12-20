@@ -40,7 +40,9 @@ public final class Bridge extends Service {
     private ConnectivityManager.NetworkCallback callback;
     private Internet internet;
     private int cloudNetwork(){
-        NetworkCapabilities cap=cm.getNetworkCapabilities(cm.getActiveNetwork());
+        return transport(cm.getNetworkCapabilities(cm.getActiveNetwork()));
+    }
+    private static int transport(NetworkCapabilities cap){
         if(cap==null)return 0;
         return (cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)?1:0)
             |(cap.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)?2:0)
@@ -367,6 +369,19 @@ public final class Bridge extends Service {
             catch(Exception unavailable){Trace.add(Trace.Event.CLOUD_CONFIG);}
             primary=new ConnectivityManager.NetworkCallback(){
                 private Network last=cm.getActiveNetwork();
+                private int previous=cloudNetwork();
+                private boolean validated;
+                @Override public void onCapabilitiesChanged(Network n,NetworkCapabilities cap){
+                    if(!n.equals(last)||running!=Bridge.this)return;
+                    int current=transport(cap);
+                    boolean online=cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                    boolean changed=previous!=0&&current!=previous;
+                    if(internet!=null&&(changed||online&&!validated)){
+                        if(changed)Trace.add(Trace.Event.CLOUD_ROUTE,previous,current);
+                        internet.routeChanged(changed);
+                    }
+                    previous=current;validated=online;
+                }
                 @Override public void onAvailable(Network n){
                     if(n.equals(last))return;
                     last=n;primaryChanged();
@@ -375,6 +390,7 @@ public final class Bridge extends Service {
                     if(n.equals(last)){last=null;primaryChanged();}
                 }
                 private void primaryChanged(){
+                    previous=0;validated=false;
                     if(running!=Bridge.this||internet==null)return;
                     internet.pause();
                     if(!hasWifi())sample(false);

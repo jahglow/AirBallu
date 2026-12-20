@@ -16,6 +16,8 @@ final class Internet implements AutoCloseable {
     private final Handler timer;
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private final Runnable retry=this::ensure;
+    private final Runnable recheck=this::settled;
+    private boolean routePending;
     private volatile Session active;
     private boolean wanted,closed,wasWifi;
     private int backoff=4;
@@ -95,6 +97,25 @@ final class Internet implements AutoCloseable {
         hub=h;timer=handler;this.network=network;
     }
     String problem(){return problem;}
+    void routeChanged(boolean changed){
+        if(closed||!wanted||!changed&&problem.isEmpty())return;
+        routePending|=changed;
+        timer.removeCallbacks(recheck);
+        timer.postDelayed(recheck,800);
+    }
+    private void settled(){
+        if(closed||!wanted)return;
+        boolean changed=routePending;
+        routePending=false;
+        if(active!=null){
+            if(!changed||active.route==network.getAsInt())return;
+            for(Channel c:hub.units)if(c.inUse()){routeChanged(true);return;}
+            drop();
+        }
+        backoff=4;nextManual=0;
+        timer.removeCallbacks(retry);
+        ensure();
+    }
     void refresh(boolean wifi){
         if(closed||active!=null)return;
         long now=android.os.SystemClock.elapsedRealtime();
@@ -148,6 +169,7 @@ final class Internet implements AutoCloseable {
         io.execute(s::release);
     }
     void pause(){
+        timer.removeCallbacks(recheck);routePending=false;
         wanted=false;backoff=4;nextManual=0;timer.removeCallbacks(retry);drop();problem="";hub.cloudStatus="";
     }
     public void close(){closed=true;pause();io.shutdown();}

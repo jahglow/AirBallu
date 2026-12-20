@@ -37,10 +37,13 @@ public class BackgroundTest {
     @Implements(value=Internet.class,isInAndroidSdk=false)
     public static class NoBroker{
         private Hub hub;
-        static int retries;
+        static int retries,handovers,validations;
         static String error;
         @Implementation protected void __constructor__(Hub h,Handler handler,java.util.function.IntSupplier network){
-            hub=h;retries=0;error="";
+            hub=h;retries=handovers=validations=0;error="";
+        }
+        @Implementation protected void routeChanged(boolean changed){
+            if(changed)handovers++;else validations++;
         }
         @Implementation protected String problem(){return error;}
         @Implementation protected void refresh(boolean wifi){retries++;}
@@ -52,6 +55,34 @@ public class BackgroundTest {
         @Implementation protected void pause(){for(Channel c:hub.units)c.detach();}
         @Implementation protected void close(){pause();}
         @Implementation protected void tick(){}
+    }
+    @Test public void sameVpnCanSwitchFromWifiToMobileWithoutNetworkLoss(){
+        start(false);bridge.visible(true);bridge.account(true);
+        ConnectivityManager.NetworkCallback primary=ReflectionHelpers.getField(bridge,"primary");
+        Network vpn=ShadowNetwork.newInstance(205);
+        primary.onAvailable(vpn);
+        NetworkCapabilities home=ShadowNetworkCapabilities.newInstance();
+        shadowOf(home).addTransportType(NetworkCapabilities.TRANSPORT_VPN);
+        shadowOf(home).addTransportType(NetworkCapabilities.TRANSPORT_WIFI);
+        primary.onCapabilitiesChanged(vpn,home);
+        NetworkCapabilities away=ShadowNetworkCapabilities.newInstance();
+        shadowOf(away).addTransportType(NetworkCapabilities.TRANSPORT_VPN);
+        shadowOf(away).addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR);
+        primary.onCapabilitiesChanged(vpn,away);
+        primary.onCapabilitiesChanged(vpn,away);
+        primary.onCapabilitiesChanged(wifi,home);
+        assertEquals(1,NoBroker.handovers);
+        assertTrue(Trace.report(36,30,1).contains("CLOUD_ROUTE 5 6"));
+        int before=NoBroker.validations;
+        shadowOf(away).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        primary.onCapabilitiesChanged(vpn,away);
+        primary.onCapabilitiesChanged(vpn,away);
+        assertEquals(before+1,NoBroker.validations);
+        primary.onCapabilitiesChanged(vpn,home);
+        assertEquals(2,NoBroker.handovers);
+        bridge.account(false);
+        primary.onCapabilitiesChanged(vpn,away);
+        assertEquals(2,NoBroker.handovers);
     }
     @Test public void mobileStartupAndLogoutDoNotDependOnWifi(){
         cm.clearAllNetworks();

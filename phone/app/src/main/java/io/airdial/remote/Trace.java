@@ -17,7 +17,7 @@ final class Trace {
         CRYPTO_ERROR, UDP_ERROR, ACCESS_TRY, HELLO_SEND_ERROR, HELLO_SENT, INVALID_FRAME, ACCESS_DENIED, BEFORE_HELLO,
         HELLO_FW, STATE_RECEIVED, STATE_TIMEOUT, NO_REPLY, CONNECTION_LOST, DIAG_QUERY, COMMAND_RESULT,
         LINK_INVALID, SAVED, RESTORED, DIAL_OPEN, DIAL_ERROR, FILTER_REPORT, AC_BLOCK, AC_VOLUME, READ_AGAIN, ROOM_MOVED, KEY_CHANGED,
-        CLOUD_CONNECT, CLOUD_READY, CLOUD_LOST, CLOUD_STATE, CLOUD_OFFLINE, CLOUD_DENIED, CLOUD_CONFIG,
+        CLOUD_ROUTE, CLOUD_CONNECT, CLOUD_READY, CLOUD_LOST, CLOUD_STATE, CLOUD_OFFLINE, CLOUD_DENIED, CLOUD_CONFIG,
         MELODY_REQUEST, MELODY_REPORT
     }
     private static long base=System.nanoTime();
@@ -49,7 +49,7 @@ final class Trace {
             .append("SCAN_END = NSD services, resolved, mDNS services, matches.\n")
             .append("ROUTE_SYSTEM = VPN flag. Socket/mDNS errors = room (0 for discovery), kind, errno (0 if unknown).\n")
             .append("CLOUD_LOST = stage 1 client, 2 connect, 3 subscribe, 4 link, then MQTT code, cause, errno, network. CLOUD_STATE = room.\n")
-            .append("Cause 0 other, 1 TCP:8883, 2 DNS, 3 timeout, 4 TLS, 5 login, 6 route. Network mask 1 Wi-Fi, 2 cellular, 4 VPN. Kinds 1 security, 2 socket, 3 crypto, 4 other.\n");
+            .append("Cause 0 other, 1 TCP:8883, 2 DNS, 3 timeout, 4 TLS, 5 login, 6 route. Network mask 1 Wi-Fi, 2 cellular, 4 VPN. CLOUD_ROUTE = previous, current. Kinds 1 security, 2 socket, 3 crypto, 4 other.\n");
         for(String e:records) s.append(e).append('\n');
         return s.toString();
     }
