@@ -115,7 +115,10 @@ function requestPair(view,q){requestDemo(view,q);}
         .replace(/<div class="settings" if="{{screen === 4}}">[\s\S]*?<\/div>/,'')
         .replace(/ if="{{(?:ac|ac \|\| screen < 3|screen !== 4 && \(ac \|\| screen !== 1\)|tempPage === 1|\$item.normal)}}"/g,'')
         .replace('<text class="countdown">{{countdown}}</text>','');
-      js=js.replace(/    (?:history|legend):function[\s\S]*?    chart:function/,'    chart:function').replace(/,resetName:'',[^}]+(?=\},\n    onInit)/,'').replace(/chartIndex:0,[\s\S]*?actions:\[\]/,'actions:[]')
+      js=js.replace('countdown(this);','').replace('clearTimeout(turboTimer);','').replace("countdown:'',",'')
+        .replace(/melody: function\(\)[\s\S]*?act: function\(action\)/,'act: function(action)')
+        .replace("if (action.key==='l') { this.melody(); return; }",'')
+        .replace(/    (?:history|legend):function[\s\S]*?    chart:function/,'    chart:function').replace(/,resetName:'',[^}]+(?=\},\n    onInit)/,'').replace(/chartIndex:0,[\s\S]*?actions:\[\]/,'actions:[]')
         .replace(/    chart:function\(index\)[\s\S]*?    turn:function/,'    chart:function(){},\n    turn:function')
         .replace(/\s*this.caption(?:[3-9]|10)=.*?;/g,'').replace(/resetAsk: function[\s\S]*?defer: function/,'defer: function');
     }else{

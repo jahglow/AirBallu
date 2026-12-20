@@ -14,7 +14,7 @@ module.exports=function history(scale){
         ${id==='particles'?particles:`<text class="range">{{${id}Range}}</text>`}
       </stack>`;
   const html=`<stack class="panels">
-    <swiper class="panels" vertical="true" index="{{chartIndex}}" loop="false" duration="210" on:change="chartChanged">
+    <swiper class="panels" if="{{revision !== 0 || screen === 2}}" vertical="true" index="{{chartIndex}}" loop="false" duration="210" on:change="chartChanged">
       ${panel('co2','var(--air-tint)','{{ppm}} ppm','CO2 · {{room}}')}
       ${panel('intake','var(--intake-tint)','{{lastIntake}} °C','{{caption3}}')}
       ${panel('particles','var(--particles-tint)','PM2.5 / PM10','{{chartSource}}')}

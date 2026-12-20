@@ -51,7 +51,7 @@ async function main(){
   for(const name of routes){
     if(!/^pages\/\w+\/\w+$/.test(name))throw Error('Invalid route');
     const source=fs.readFileSync(path.join(dir,name+'.js'),'utf8');
-    let {code}=await minify(source,{ecma:5,mangle:{reserved:['getApp','requireModule','_vm']},compress:false,format:{comments:false,max_line_len:1024}});
+    let {code}=await minify(source,{ecma:5,mangle:{reserved:['getApp','requireModule','_vm']},compress:{defaults:false,dead_code:true,unused:true,conditionals:true,booleans:true,evaluate:true,join_vars:true,sequences:true},format:{comments:false,max_line_len:1024}});
     if(name==='pages/dial/dial'){
       const shared=extractLayout(code);
       common=shared.layout;
@@ -64,7 +64,7 @@ async function main(){
   const assembled=app.replace('var _default = {',()=>`var _default = {
     breezerStyles:function(){return ${common.styles}},
     breezerView:function(_vm,_c,_i,_l){${common.render}},`);
-  output.set('app',(await minify(assembled,{ecma:5,mangle:{reserved:['getApp','requireModule','_vm']},compress:false,format:{comments:false,max_line_len:1024}})).code);
+  output.set('app',(await minify(assembled,{ecma:5,mangle:{reserved:['getApp','requireModule','_vm']},compress:{defaults:false,dead_code:true,unused:true,conditionals:true,booleans:true,evaluate:true,join_vars:true,sequences:true},format:{comments:false,max_line_len:1024}})).code);
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'airballu-bytecode-'));
   try{
     for(const [name,code] of output){

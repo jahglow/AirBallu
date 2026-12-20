@@ -26,14 +26,13 @@ module.exports=function paired(files,read,args,lists){
     .replace("require('@system.wearengine')","loadEngine()").replace('export default','return');
   if(!adapter.includes('engine=loadEngine()')||!adapter.includes('return {start:start'))throw Error('Missing Wear Engine adapter');
   files[prefix+'app.js']=files[prefix+'app.js'].replace('export default {',()=>`export default {
-    makeLink:function(peer,loadEngine){${adapter}},
     demoReply:function(state,q,russian){
         ${demo.adapter.slice(demo.adapter.indexOf('function initial('),demo.adapter.indexOf('function send('))}
         return answer(q);
     },
     ${demo.load}
 ${gt('chart-data.js').split('    plot:function')[0]}`);
-  files[prefix+'common/link.js']=gt('transport.js');
+  files[prefix+'common/link.js']=gt('transport.js').replace('__live__',()=>adapter);
   for(const ext of ['js','hml','css']){
     delete files[page('companion')+ext];
     files[page('index')+ext]=gt('welcome.'+ext);

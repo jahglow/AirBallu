@@ -41,9 +41,9 @@ export function isolate(assets,restored,power=false,retry=false){
         var a=${JSON.stringify(payload)};
         if(q.v!==2){console.error('Unexpected wire version');o.fail();return;}
         a.id=q.id;a.c=1;a.v=2;a.w=${writable?1:0};
-        ${list||ac?'':`if(started)a.r[0][2]=2;
-          if(q.h)a.g=${JSON.stringify(JSON.parse(fs.readFileSync(new URL('../tools/gt/chart-fixtures.json',import.meta.url)))[0])};`}
+        ${list||ac?'':'if(started)a.r[0][2]=2;'}
         var message=JSON.stringify(a);
+        ${list||ac?'':`if(q.h)message=message.slice(0,-1)+',"g":${JSON.stringify(JSON.parse(fs.readFileSync(new URL('../tools/gt/chart-fixtures.json',import.meta.url)))[0])}}';`}
         o.success();
         setTimeout(function(){if(cb)cb({message:message});},q.op==='set'?900:q.l?680:300);
       }

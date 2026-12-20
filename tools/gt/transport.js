@@ -16,7 +16,6 @@ function stop(){
 }
 function start(receive,connected,fail,ru,session){
     stop();
-    var app=getApp();
     state=session;
     local=state.trial===true;
     if(local){
@@ -25,7 +24,7 @@ function start(receive,connected,fail,ru,session){
         connected();
         return;
     }
-    if(!live)live=app.makeLink(peer,loadEngine);
+    if(!live)live=(function(){__live__})();
     var current=channel=live;
     function valid(){return channel===current&&local===(state.trial===true);}
     current.start(function(raw){if(valid())receive(raw);},function(){if(valid())connected();},function(msg){if(valid())fail(msg);},ru);
