@@ -42,7 +42,9 @@ for(const [locale,tag,ru] of [
   link.start(null,null,msg=>{error=msg},ru);
   assert.equal(error,ru?'Настройте подпись':'Check signing');
   assert.equal(view.caption0,ru?'Скорость':'Speed');
-  assert.equal(view.caption10,ru?'Сбросить':'Reset');
+  const reset=hml.match(/on:click="resetYes">{{(caption\d+)}}/);
+  assert.ok(reset);
+  assert.equal(view[reset[1]],ru?'Сбросить':'Reset');
   for(const [,name] of hml.matchAll(/{{(caption\d+)}}/g))assert.ok(view[name]);
   const row=['u1','Спальня',2,2,16,752,3,0,1,1,0,0,2,2,1,164];
   function reply(){view.receive({v:1,id:request.id,w:1,c:1,u:request.u,r:[row]})}

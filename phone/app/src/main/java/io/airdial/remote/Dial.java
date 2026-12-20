@@ -173,6 +173,35 @@ final class Dial {
                 }
             });
         }
+        // Native device schedules stay on the phone side of the watch bridge.
+        private Channel device(Bridge active,String id){
+            if(closed||paused||active==null||active!=Bridge.running||service!=active)return null;
+            for(Channel c:active.hub.units)if(c.unit.id.equals(id))return c;
+            return null;
+        }
+        @JavascriptInterface public String timers(String id){
+            Channel c=device(service,id);
+            try{return c==null?"offline":c.route().timerList();}
+            catch(JSONException invalid){return "unsupported";}
+        }
+        @JavascriptInterface public boolean editTimer(String id,String body,int serial){
+            Bridge active=service;
+            if(device(active,id)==null||body==null||body.length()>2048)return false;
+            try{
+                worker.execute(()->{
+                    Channel c=device(active,id);
+                    String result;
+                    try{
+                        result=c==null?"offline":c.inUse()?"busy":c.route().editTimer(new JSONObject(body));
+                    }catch(JSONException invalid){result="unsupported";}
+                    String response=JSONObject.quote(result);
+                    owner.runOnUiThread(()->{
+                        if(!closed&&web!=null)web.evaluateJavascript("window.timerResult("+serial+","+response+")",null);
+                    });
+                });
+                return true;
+            }catch(RejectedExecutionException busy){return false;}
+        }
         private String stoppedList(String body){
             try{
                 JSONObject q=new JSONObject(body);

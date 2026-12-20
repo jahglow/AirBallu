@@ -33,6 +33,7 @@ async function make() {
   display:'<rect x="3" y="5" width="26" height="19" rx="4"/><path d="M11 28H21M9 10H16M9 15H13"/>',
   recirc:'<path d="M4.6 14A11.6 11.6 0 0 1 25.8 9.8L26.8 11 M27 4.8V11H20.8 M27.4 18A11.6 11.6 0 0 1 6.2 22.2L5.2 21 M5 27.2V21H11.2"/>',
   turbo:'<path d="M9 17Q15 4 28 4Q28 17 15 23Z M10 15L4 14L9 9L14 10 M17 22L18 28L23 23L22 18 M5 23L2 26M10 26L7 29"/><circle cx="20" cy="12" r="2.5"/>',
+  ions:'<path transform="scale(1.333333)" stroke-width="1.65" d="M14 2v6m-3-3h6M4 17h6M20 14l-2 2 2 2 2-2z M5 7a2 2 0 1 0 0 4 2 2 0 1 0 0-4z M14 19v3m-1.5-1.5h3"/>',
   wind:'<path d="M3 11H17a4 4 0 1 0-4-4M2 16H25a4 4 0 1 0-4-4M4 21H17a4 4 0 1 1-4 4"/>',
   music:'<path d="M11 22V7L26 4V19M11 12L26 9"/><ellipse cx="7" cy="23" rx="4" ry="3"/><ellipse cx="22" cy="20" rx="4" ry="3"/>',
   sun:'<circle cx="16" cy="16" r="6"/>'+Array.from({length:8},(_,n)=>'<path transform="rotate('+n*45+' 16 16)" d="M16 2V6"/>').join('')
@@ -41,7 +42,7 @@ async function make() {
    const size=['auto','autoWind','autoOnly','recirc','wind'].includes(k)?46:40;
    await png(dir+'/'+k,size,size,'<g fill="none" stroke="'+(k==='heat'?golden:mint)+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">'+d+'</g>','0 0 32 32');
  }
- for(const icon of ['fan','manual','wind','recirc','auto','autoWind','autoOnly','moon','turbo','music',
+ for(const icon of ['fan','manual','wind','ions','recirc','auto','autoWind','autoOnly','moon','turbo','music',
    'snow','sun','dry','swingBoth','swingH','swingV','leaf','shield','quiet']){
    fs.copyFileSync(dir+'/'+icon+'.png',path.resolve(__dirname,'../phone/app/src/main/res/drawable-nodpi/'+icon.toLowerCase()+'.png'));
  }

@@ -4,11 +4,15 @@ import app from '@system.app';
 var modes = ['Выключен','Ручной','Авто','Ночь','Турбо'];
 var acModes = ['Выключен','Авто','Холод','Осушение','Тепло','Вентиляция'];
 var acIcons = ['','autoOnly','snow','dry','sun','fan'];
-var acMarks = ['leaf','shield','quiet','wind','turbo','moon'];
+var acMarks = ['leaf','shield','quiet','ions','turbo','moon'];
 var acOrder = [0,3,4,5,1,2];
 // Preserve actual Hommyn IDs. Value 1 is silent on ASP-200S.
 var sendingSong = -1;
 var music = ['Выкл','','Море','Лес','Птицы','Костёр'];
+function chartHour(now,ago) {
+	var h = new Date(now - ago*3600000).getHours();
+	return (h < 10 ? '0' : '') + h;
+}
 function songPreview() {
 	return pendingChoice&&pendingChoice.k==='l'&&pendingChoice.d===selected ? pendingChoice.x : writing ? sendingSong : -1;
 }
@@ -73,7 +77,7 @@ function item(name,icon,key,value,old,active,detail) {
 function acOptions(m) {
 	var names = ['Влево-вправо','Вверх-вниз','Экономия','Защита от грибка','Самоочистка',
 		'Тихий режим','Ионизация','Турбо','Ночной','Подсветка дисплея','Звук кнопок'];
-	var icons = ['swingH','swingV','leaf','snow','clean','moon','wind','turbo','moon','display','sound'];
+	var icons = ['swingH','swingV','leaf','shield','clean','quiet','ions','turbo','moon','display','sound'];
 	var list = [];
 	for (var i = 0; i < names.length; i++) {
 		var x = extras[i],key = 'hvegcqiundb'.charAt(i);
@@ -101,7 +105,7 @@ function options(r) {
 	};
 	if (m > 0) {
 		list.push(item('Турбо','turbo','m',m===4 ? 1 : 4,m,m===4,m===4 ? 'Вкл' : 'Выкл'));
-		add(8,'i','Ионизация','wind');
+		add(8,'i','Ионизация','ions');
 		add(9,'u','УФ','sun');
 		list.push(item('Ночной','moon','m',m===3 ? 1 : 3,m,m===3));
 		add(12,'n','Ночная скорость','moon',['','1','2','3']);
@@ -127,7 +131,7 @@ function indicators(r,ac) {
 	var mode=r[2],speed=r[3],b=r[7],symbols=[],direction='',icon='',j;
 	if (mode<=0) return {fan:'',icon:'',direction:'',extra:symbols};
 	if (ac) {
-		icon=acIcons[mode];
+		icon=mode===5 ? 'wind' : acIcons[mode];
 		if (b&3) symbols.push(['','swingH','swingV','swingBoth'][b&3]);
 		for (j=0;j<acMarks.length;j++) if (b&(4<<j)) symbols.push(acMarks[j]);
 	} else {
@@ -136,8 +140,8 @@ function indicators(r,ac) {
 		icon=mode===1 ? (b<0 ? 'manual' : air) :
 			mode===2 ? (b<0 ? 'autoOnly' : b ? 'auto' : 'autoWind') : mode===3 ? 'moon' : 'turbo';
 		if (mode>2&&b>=0) direction=air;
+		if (r[8]===1) symbols.push('ions');
 		if (r[9]===1) symbols.push('sun');
-		if (r[8]===1) symbols.push('wind');
 		if (r[11]>1) symbols.push('music');
 	}
 	return {fan:ac&&speed===0 ? 'А' : speed>0&&speed<=(ac ? 3 : mode===4 ? 9 : 8) ? speed : '–',
@@ -166,7 +170,7 @@ export default {
 		ppm: '–',pm: '–',ppmColor: gray,pmColor: gray,overview: false,detail: false,ready: false,
 		chartOps: { xAxis:{ min:0,max:12,axisTick:12,display:false },yAxis:{ min:0,max:100,display:false } },
 		series: [],intakeBars: [],lastCO2: '–',lastInk: gray,lastIntake: '–',
-		pmRows: [],lines: [],points: [],pmMax: '',chartTime: '',chartSource: '',
+		pmRows: [],lines: [],points: [],pmMax: '',chartTime: '',chartSource: '',hourLeft:'',hourMiddle:'',hourRight:'',
 		showFlow: false,flowIcon: '',flowBorder: '',left: 0,right: 0,empty: '',resetName:''
 	},
 	onShow: function() { this.connect(); },
@@ -300,6 +304,7 @@ export default {
 			for (var i = 0; i < rows.length; i++) {
 				var r = rows[i],mode = r[2],run = mode > 0;
 				var state=indicators(r,this.ac),extra=state.extra,j;
+				// 176px row minus the fan badge (32), mode (27) and divider (8).
 				var size = Math.min(22,Math.floor(109 / (extra.length||1)) - 3) + 'px';
 				for (j = 0; j < extra.length; j++) extra[j] = { src:art + extra[j] + '.png',size:size };
 				var value = this.ac ? (r[4] > 0 ? r[4] + '°' : '–') : (r[15]!==-1000 ? Math.round(r[15] / 10) + '°' : '–');
@@ -361,7 +366,7 @@ export default {
 		this.left = s > 0 ? Math.round(Math.min(9,s) * 100 / 9) : 0;
 		// Amber always tracks the target.
 		this.right = t > 0 ? Math.max(0,Math.min(100,(t - 5) * 5)) : 0;
-		this.speedColor = writable&&(current[2]===1||current[2]===4||(current[2]===2&&current[7] >= 0))&&s > 0 ? green : gray;
+		this.speedColor = writable&&current[2] > 0&&s > 0 ? green : gray;
 		this.tempColor = measured!==-1000 ? amber : gray;
 		if (measured===-1000||t <= 0) {
 			this.stopTemps(); this.tempPage = t > 0 ? 1 : 0;
@@ -513,6 +518,10 @@ export default {
 		this.dropRead();
 		metric = index;
 		this.overview = index===6; this.detail = !this.overview;
+		var stamp = Date.now();
+		this.hourLeft = chartHour(stamp,24);
+		this.hourMiddle = chartHour(stamp,12);
+		this.hourRight = chartHour(stamp,0);
 		this.chartSource = this.overview ? 'Воздух за 24 часа   ›' : 'Частицы · мкг/м³   ›';
 		if (!refresh) {
 			this.clearCharts(); this.chartTime = 'Обновление…';
@@ -638,7 +647,7 @@ export default {
 		if (drag.key==='s') {
 			this.numbers(draft.x);
 			if (!this.ac&&draft.x===9) this.note('Турбо',green,true);
-			else if (!this.ac&&current[2]===2) {
+			else if (!this.ac&&(current[2]===2||current[2]===3)&&current[7]>=0) {
 				var manual = draft.x!==draft.old;
 				this.flowIcon = art + (manual ? (current[7] ? 'recirc' : 'wind') : (current[7] ? 'auto' : 'autoWind')) + '.png';
 				this.note(manual ? flowNames[2-current[7]] : caption(current),green,true);
@@ -671,7 +680,6 @@ export default {
 		if (e.direction==='right'||e.direction==='left') { this.swipe(e); return; }
 		if (e.direction!=='up'&&e.direction!=='down') return;
 		if (!writable) this.note('Только чтение',amber);
-		else if (!this.ac&&key==='s'&&current&&current[2] > 2) this.note('Нужен ручной режим',amber);
 		else this.note('Нужен жест перетаскивания',amber);
 	},
 	adjust: function(key,delta) {
@@ -680,10 +688,9 @@ export default {
 		if (!writable) { this.note('Только чтение',amber); return; }
 		if (c[2] < 0||(!this.ac&&!c[2])) { this.note(c[2] < 0 ? 'Нет связи' : 'Включите бризер',amber); return; }
 		if (!this.ac&&!fan&&c[2]===4) { this.note('Нагрев отключён',amber); return; }
-		if (!this.ac&&fan&&c[2]===2) {
-			if (c[7] < 0) { this.note('Нет данных о заслонке',amber); return; }
-			key = 'S' + c[7];
-		} else if (!this.ac&&fan&&c[2]!==1&&c[2]!==4&&c[2]!==3) { this.note('Нужен ручной режим',amber); return; }
+		if (!this.ac&&fan&&(c[2]===2||c[2]===3)) {
+			key = (c[2]===2 ? 'S' : 'N') + (c[7]<0 ? '?' : c[7]);
+		}
 		var old = !this.ac&&fan&&c[2]===4 ? 9 : c[fan ? 3 : 4];
 		if (old < 0) { this.note('Нет данных',amber); return; }
 		if (this.ac&&!c[2]) {
@@ -700,7 +707,6 @@ export default {
 		draft = null;
 		if (!this.ac&&q.k!=='t'&&q.x!==q.old) {
 			if (q.x===9) q={op:'set',d:q.d,k:'m',x:4,old:current[2]};
-			else if (current[2]===3) { this.render(); this.note('Нужен ручной режим',amber); this.schedule(0,2000); return; }
 		}
 		if (q.x===q.old) this.render();
 		this.ask(q.x===q.old ? { op:'get' } : q);

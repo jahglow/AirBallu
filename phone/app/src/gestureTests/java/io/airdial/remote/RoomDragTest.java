@@ -202,7 +202,7 @@ public class RoomDragTest {
         activity.draw();idle();
         ViewGroup details=(ViewGroup)((ViewGroup)card("A")).getChildAt(1);
         CharSequence value=((TextView)details.getChildAt(2)).getText();
-        assertEquals("8 Авто · с улицы УФ Ионизация",value.toString().replace('\u00a0',' '));
+        assertEquals("8 Авто · с улицы Ионизация УФ",value.toString().replace('\u00a0',' '));
         Spanned line=(Spanned)value;
         android.text.style.ImageSpan[] icons=line.getSpans(0,line.length(),android.text.style.ImageSpan.class);
         assertEquals(4,icons.length);

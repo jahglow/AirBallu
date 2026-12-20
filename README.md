@@ -37,13 +37,19 @@ For a second phone, use **Backup** or share a password-protected device link. Th
 
 ### Using the dial
 
-- Drag the left arc to change fan speed and the right arc to set temperature. In Auto, changing speed keeps the current air path and switches to manual. Changing temperature keeps Auto enabled.
+- Drag the left arc to change fan speed and the right arc to set temperature. In Auto or Night, selecting speed 1–8 switches to Manual and preserves the reported air path. Changing temperature keeps Auto enabled.
 - Speed 9 selects Turbo. It is a mode command, with the heater target left unchanged. The phone shows the countdown when available.
 - Tap the center to cycle **Auto → Outdoor air → Recirculation**. AirBallu waits two seconds after the last tap before sending the final choice. The melody button works the same way. **Off → Ocean → Forest → Birds → Fire → Off** skips the silent slot.
 - On the AC dial, tap power or select a mode. Changing an off AC’s mode, speed or target can turn it on.
-- CO₂ readings turn amber at 800 ppm and red at 1,200 ppm. These are ventilation cues. The chart uses hourly averages and a live endpoint when available. Missing readings leave gaps.
+- CO₂ readings turn amber at 800 ppm and red at 1,200 ppm. These are ventilation cues. Chart labels show two-digit local hours on a 24-hour clock. The chart uses hourly averages and a live endpoint when available. Missing readings leave gaps.
 
 <p align="center"><img src="media/particles.png" width="410" alt="24-hour PM2.5 and PM10 trends with indoor and outdoor series"></p>
+
+### Device schedules on Android
+
+Open a breezer or split AC and tap **Schedule** above the chart. Choose **Add schedule**, set the device’s local time and select individual days, weekdays, weekends or daily. With no days selected the timer runs once. Select a mode or **Turn off** and save. Use two entries for a start and a stop time. Tap a row to edit or delete it. Its switch pauses or enables the entry without removing it.
+
+These are native device timers. AirBallu reads and writes them over the existing local or cloud connection. They do not require a separate Android alarm or a running watch. Other controllers can change the same entries. AirBallu waits for a matching device report after a write. If confirmation is missing, check the device or Hommyn before adding another entry. Unsupported entries are left untouched. Firmware compatibility still needs physical testing.
 
 ### History, battery and privacy
 
@@ -112,7 +118,7 @@ For offline previews and UI checks, run these commands from the repository root.
 node tools/phone.cjs
 node tests/watch.cjs
 npm install --no-save --package-lock=false playwright
-node tests/phone.cjs && node tests/mobile-gauge.cjs
+node tests/phone.cjs && node tests/mobile-gauge.cjs && node tests/mobile-schedules.cjs
 node tests/mobile-view.cjs && node tests/view.cjs && node tests/english.cjs
 node tools/screenshots.cjs
 ```
@@ -150,7 +156,7 @@ apk=$(python3 tools/fetch-build.py RUN_ID) || exit 1
 
 ```sh
 tools/sign-apk.sh "$apk"
-tools/publish.sh ../AirBallu-0.13.2.apk ../release-notes.md
+tools/publish.sh ../AirBallu-0.14.0.apk ../release-notes.md
 ```
 
 **Optional GitHub signing** requires both Actions secrets described below. An authorized agent can submit the verified APK from a clean checkout without receiving the private key.

@@ -79,6 +79,7 @@ const wait=n=>new Promise(resolve=>setTimeout(resolve,n));
    const packet={v:1,id:lastId,z:6,a:{now:752,age:0,h:hours},b:{now:164,age:0,h:temps}};
    receiver({message:JSON.stringify({...packet,b:null})});assert.equal(view.ready,false);
    receiver({message:JSON.stringify(packet)});
+   for(const label of [view.hourLeft,view.hourMiddle,view.hourRight])assert.match(label,/^([01][0-9]|2[0-3])$/);
    assert.equal(view.lastCO2,'752');assert.equal(view.lastIntake,'16');assert.equal(view.ready,true);
    assert.ok(view.intakeBars[0].data[10]>0);assert.equal(view.intakeBars[0].data[11],0);
    assert.ok(view.intakeBars[1].data[10]>view.intakeBars[0].data[10]);
@@ -154,7 +155,12 @@ const wait=n=>new Promise(resolve=>setTimeout(resolve,n));
       assert.equal(last,phone.length);view.finish({globalX:30,globalY:160});
       assert.equal(phone.at(-1).k,'S'+direction);assert.equal(phone.at(-1).x,4);reply();
    }
-   row[7]=0;view.refresh();reply();
+   for(const [mode,dir,key] of [[3,0,'N0'],[3,1,'N1'],[2,-1,'S?']]){
+      row[2]=mode;row[7]=dir;view.refresh();reply();
+      view.leftStart({globalX:30,globalY:230});view.finish({globalX:30,globalY:160});
+      assert.equal(phone.at(-1).k,key);assert.equal(phone.at(-1).x,4);reply();
+   }
+   row[2]=2;row[7]=0;view.refresh();reply();
    const left=()=>view.swipe({direction:'left'});
    left();assert.equal(view.screen,2);assert.equal(phone.at(-1).z,6);
    const stale=lastId;

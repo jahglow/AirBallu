@@ -78,7 +78,7 @@ final class Internet implements AutoCloseable {
         @Override public void connectionLost(Throwable reason){failed(4,reason);}
         @Override public void deliveryComplete(IMqttDeliveryToken ignored){}
         @Override public void messageArrived(String topic,MqttMessage msg){
-            if(active!=this||msg.getPayload().length>256)return;
+            if(active!=this||msg.getPayload().length>(topic.contains("/state/sched/")?1024:256))return;
             int at=topic.indexOf("/state/");
             if(at<0)return;
             Channel c=devices.get(topic.substring(0,at));

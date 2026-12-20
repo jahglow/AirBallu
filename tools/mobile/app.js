@@ -2,6 +2,8 @@
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const paths={
+ calendar:'M6 4h12q3 0 3 3v11q0 3-3 3H6q-3 0-3-3V7q0-3 3-3 M7 2v4 M17 2v4 M3 9h18 M8 14l3 3 5-5',
+ plus:'M4 12h16 M12 4v16',
  house:'M3 10L12 3 21 10V20Q21 21 20 21H15V14H9V21H4Q3 21 3 20Z', 
  sync:'M20 5v5h-5 M4 19v-5h5 M19.7 10a8 8 0 0 0-15-2 M4.3 14a8 8 0 0 0 15 2',
  back:'M20 12H4m7-7-7 7 7 7',right:'M9 5l7 7-7 7',
@@ -9,8 +11,7 @@ const paths={
  grid:'M4 3h6v7H3V4z M14 3h6l1 1v6h-7z M3 14h7v7H4l-1-1z M14 14h7v6l-1 1h-6z',
  update:'M5 10v10h15V4H10 M14 2h8v8 M22 2 11 13',
  intensity:'M4 20v-4m5 4v-8m6 8V8m5 12V4',
- nightSpeed:'M15 5a7 7 0 1 1-10 9A7 7 0 0 0 15 5z M3 5h6M3 9h4',
- ions:'M14 2v6m-3-3h6M4 17h6M20 14l-2 2 2 2 2-2z M5 7a2 2 0 1 0 0 4 2 2 0 1 0 0-4z M14 19v3m-1.5-1.5h3'
+ nightSpeed:'M15 5a7 7 0 1 1-10 9A7 7 0 0 0 15 5z M3 5h6M3 9h4'
 };
 const icon=k=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
 all('[data-icon]').forEach(n=>n.innerHTML=icon(n.dataset.icon));
@@ -22,6 +23,7 @@ const lastShown=new Map();
 let stopped=!simulated&&AirBallu.stopped?.();
 let startIndex=simulated?-1:AirBallu.roomIndex(),roomDrag=null,ignoreTap=0;
 const vm=Object.assign({},controller,controller.data);
+const timerPage=createSchedulePage();
 const turboClock=$('#turboClock');
 let turboUntil=0,turboTimer;
 // Update just this label locally. Never wake the bridge to tick the clock.
@@ -69,6 +71,7 @@ vm.receive=function(raw){
  let a;try{a=JSON.parse(raw)}catch(e){return}
  if(!a||a.id!==ticket||a.v!==1)return;
  if(a.link)routeLabel=a.link;
+ if(timerPage.active())timerPage.update();
  if(a.u&&a.u===selected&&Number.isFinite(a.roomTemp))roomTemp=a.roomTemp;
  // A sleeping LAN needs a short time to send its first complete reports.
  // Keep the frame visible and block edits until an authoritative sample arrives.
@@ -108,6 +111,7 @@ vm.swipe=function(e){if(e.direction==='right')goBack()};
 function goBack(){
  if(selected||!$('.shade').hidden||!$('#models').hidden)native('stepBack');
  if(!$('.shade').hidden){dismiss();return}
+ if(timerPage.active()){timerPage.back();return}
  if(!$('#models').hidden){$('#models').hidden=true;$('#home').hidden=false;window.scrollTo(0,0);repaint();return}
  if(!selected){native('close');return}
  if(writing){toast('Ждём подтверждения');return}
@@ -128,6 +132,7 @@ all('.refresh').forEach(n=>n.onclick=()=>{
 window.airConnected=live=>{
  stopped=!live;
  if(!live)writable=false;
+ if(timerPage.active())timerPage.update();
  window.airRefresh();repaint();
 };
 window.airRefresh=()=>{if(!writing&&!draft&&!pendingChoice){vm.dropRead();vm.ask({op:'get'})}};
@@ -140,8 +145,11 @@ window.airPause=()=>{
 window.airResume=()=>{
  if(!paused)return;
  paused=false;resuming=Date.now()+6500;
+ if(timerPage.active())timerPage.update();
  if(!writing){vm.render();window.airRefresh()}
 };
+const featureNames={ions:'Ионизация',sun:'УФ',music:'Мелодия',moon:'Ночной',turbo:'Турбо',
+ leaf:'Экономия',shield:'Защита от грибка',quiet:'Тихий режим',swingBoth:'Обе оси',swingH:'Влево-вправо',swingV:'Вверх-вниз'};
 function card(r,ac){
  const live=r[2]>=0,known=lastShown.get(r[0]);
  if(live){
@@ -154,15 +162,17 @@ function card(r,ac){
  }else if(known)r=known;
  const on=r[2]>0,mode=r[2],state=indicators(r,ac),temp=ac?r[4]:Math.round(r[15]/10);
  const show=on&&(ac?temp>0:r[15]!==-1000);
- const desc=!live?(known?'Ранее':'Нет связи'):ac?acModes[mode]:mode===1&&r[7]>=0?flowNames[flow(r)]:modes[mode];
- const marks=state.extra,compact=marks.length>2||state.direction;
- const status=on?'<span class="fan">'+state.fan+img('fan')+'</span><i></i>':'';
- const modeIcon=live&&state.icon?img(state.icon)+(state.direction?img(state.direction):''):'';
- const label=live&&compact?'':'<span class="flow">'+esc(desc)+'</span>';
+ const desc=!live?(known?'Ранее':'Нет связи'):ac?acModes[mode]:modes[mode];
+ const marks=state.extra,active=live&&on,compact=active&&marks.length+(state.direction?1:0)>3;
+ const path=!ac&&r[7]>=0?(mode<=2?' · ':' ')+(r[7]?'рециркуляция':'с улицы'):'';
+ const spoken=active?[state.fan,desc+path,...marks.map(k=>featureNames[k])].join(' '):desc;
+ const speed=on?'<span class="fan">'+state.fan+img('fan')+'</span><i></i>':'';
+ const status=active?img(state.icon)+(state.direction?img(state.direction):'')+marks.map(img).join('')
+  :'<span class="flow">'+esc(desc)+'</span>';
  return '<button class="room '+(on&&live?'':'off ')+(ac?'split':'')+'" data-id="'+esc(r[0])+'" data-ac="'+Number(ac)+'">'+
  '<div class="devices"><svg class="product"><use href="#'+(ac?'split':'asp')+'"/></svg><div class="value">'+
  (show?temp+'°<small>'+(ac?'Цель':'Приток')+'</small>':on?'–':'')+'</div></div><div class="name">'+esc(grouped?(ac?'Сплит':'Бризер'):r[1])+'</div>'+
- '<div class="state'+(compact?' compact':'')+'" title="'+esc(desc)+'">'+status+modeIcon+label+(live?marks.map(img).join(''):'')+'</div></button>';
+ '<div class="state'+(compact?' compact':'')+'" role="img" aria-label="'+esc(spoken)+'">'+speed+status+'</div></button>';
 }
 function group(data,ac){
  if(!data.length)return '';
@@ -400,12 +410,7 @@ function actionIcon(a){
  // Keep the snowflake, wind and automatic mode symbols reserved for the dial.
  if(!vm.ac&&(a.key==='n'||a.key==='a'))
   return icon(a.key==='n'?'nightSpeed':'intensity')+'<b>'+esc(a.mark)+'</b>';
- switch(a.name){
-  case 'Защита от грибка':return img('shield');
-  case 'Тихий режим':return img('quiet');
-  case 'Ионизация':return icon('ions');
-  default:return '<img alt="" src="'+assets[a.icon]+'">';
- }
+ return '<img alt="" src="'+assets[a.icon]+'">';
 }
 function action(a){
  const i=actions.indexOf(a),on=a.key==='p'?!!current[2]:a.color==='#103b3b';
@@ -460,6 +465,7 @@ $('#detail').addEventListener('click',e=>{
 });
 const chartColors=['#45dcb6','#ffaf63','#75afff'];
 function plot(history,labels,units,colors,live){
+ const now=Date.now();
  // Copy the bins. Only the rightmost point is a live observation.
  const series=history.map((line,i)=>{
   const data=line.slice();if(live[i]!=null)data[23]=live[i];return data;
@@ -501,7 +507,7 @@ function plot(history,labels,units,colors,live){
    legend+='<span><i class="dot" style="background:'+colors[j]+'"></i>'+labels[j]+(live[j]==null?' · сред.':'')+' <b style="color:'+color+'">'+String(latest).replace('.',',')+'</b> <small>'+units+'</small></span>';
   }
  });
- return '<div class="legend">'+legend+'</div>'+graph+'</svg><div class="axis"><span>−24 ч</span><span>−18 ч</span><span>−12 ч</span><span>−6 ч</span><span>Сейчас</span></div>';
+ return '<div class="legend">'+legend+'</div>'+graph+'</svg><div class="axis">'+[24,18,12,6,0].map(h=>'<span>'+chartHour(now,h)+'</span>').join('')+'</div>';
 }
 let shownHistory;
 const emptyHours=()=>Array(24).fill(-1000);
@@ -516,7 +522,7 @@ function renderPlot(){
   tab===0?[valid&&c[5]>0?c[5]:null]:tab===1?[valid&&c[15]!==-1000?c[15]/10:null]:
   [valid&&c[6]>=0?c[6]:null,outdoor(3),outdoor(4)];
  $('#graph').hidden=false;
- const id=[selected,tab,ac,live.join(','),$('#plot').clientWidth].join('|');
+ const id=[selected,tab,ac,chartHour(Date.now(),0),live.join(','),$('#plot').clientWidth].join('|');
  const history=ac?acChart:cached;
  if(id===chartKey&&history===shownHistory)return;
  chartKey=id;shownHistory=history;
@@ -570,7 +576,7 @@ function catalogScreen(){
 $('#query').oninput=lookup;
 $('#catalogOpen').onclick=catalogScreen;
 function paint(){
- frame=0;if(!$('#models').hidden)return;
+ frame=0;if(!$('#models').hidden||timerPage.active())return;
  const show=!!(current&&selected);
  const key=show?selected:'home';
  if(screenKey!==key){screenKey=key;dataKey=chartKey='';window.scrollTo(0,0)}

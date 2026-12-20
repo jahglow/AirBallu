@@ -130,6 +130,45 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   assert.equal(await clock.textContent(),'00:02');
   await p.evaluate(()=>{window.turbo=-1;window.airRefresh()});
   await clock.waitFor({state:'hidden'});
+  // Use the live WebView bridge, including the round trip of before/after values.
+  await p.evaluate(()=>{
+   let items=[];
+   AirBallu.timers=id=>id==='b'?JSON.stringify({items,used:items.map(x=>x.id)}):'offline';
+   AirBallu.editTimer=(room,body,serial)=>{
+    const edit=JSON.parse(body);
+    window.lastEdit={room,...edit};
+    window.confirmEdit=error=>{
+     if(!error)items=edit.after?[{...edit.after,id:edit.id}]:[];
+     window.timerResult(serial,error);
+    };
+    return true;
+   };
+  });
+  await p.locator('#openTimers').click();await p.locator('#timerAdd').click();
+  await p.locator('#timerName').fill('Weekdays');
+  await p.locator('[data-mask="31"]').click();await p.locator('#timerSave').click();
+  assert.equal(await p.getAttribute('#timers','aria-busy'),'true');
+  const edit=await p.evaluate(()=>lastEdit);
+  assert.equal(edit.room,'b');assert.equal(edit.before,null);
+  assert.deepEqual(edit.after.repeat,[true,true,true,true,true,false,false]);
+  assert.equal(edit.after.state.speed,0);assert.equal(edit.after.state.mode,2);
+  await p.evaluate(()=>confirmEdit(''));
+  await p.locator('[data-toggle]').click();
+  assert.equal(await p.getAttribute('[data-toggle]','aria-checked'),'true');
+  const disabled=await p.evaluate(()=>lastEdit);
+  assert.deepEqual(disabled.before,edit.after);
+  assert.deepEqual(disabled.after,{...edit.after,enable:false});
+  await p.evaluate(()=>confirmEdit('stale'));
+  assert.equal(await p.getAttribute('[data-toggle]','aria-checked'),'true');
+  await p.locator('[data-toggle]').click();await p.evaluate(()=>confirmEdit(''));
+  assert.equal(await p.getAttribute('[data-toggle]','aria-checked'),'false');
+  await p.evaluate(()=>airBack());
+  for(const [mode,dir,key] of [[2,0,'S0'],[2,1,'S1'],[3,1,'N1']]){
+   await p.evaluate(([mode,dir])=>{testRow[2]=mode;testRow[3]=3;testRow[7]=dir;window.scrollTo(0,0);airRefresh()},[mode,dir]);
+   await p.waitForFunction(([m,d])=>current[2]===m&&current[7]===d&&current[3]===3,[mode,dir]);
+   await up();
+   assert.deepEqual(await p.evaluate(()=>{const q=sent.filter(r=>r.op==='set').at(-1);return [q.k,q.old,q.x]}),[key,3,5]);
+  }
   await p.locator('#detail .back').click();
   await p.waitForFunction(()=>vm.rooms.length===2&&document.querySelectorAll('.room').length===3);
   assert.equal(await p.locator('.room').count(),3);
@@ -143,9 +182,11 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
       const container=document.createElement('div');
       container.innerHTML=card(row,ac);
       const src=el=>Object.keys(assets).find(k=>assets[k]===el.getAttribute('src')).split('/').pop().split('.')[0];
-      return [container.querySelector('.fan')?.textContent||'',Array.from(container.querySelectorAll('.state>img'),src)];
+      const status=container.querySelector('.state');
+      return [status.textContent,Array.from(status.querySelectorAll(':scope>img'),src),status.getAttribute('aria-label')];
     },sample);
-    assert.deepEqual(result,[sample.fan,sample.icons]);
+    assert.deepEqual(result,[sample.fan||sample.spoken,sample.icons,sample.spoken]);
+    assert.equal(new Set(result[1]).size,result[1].length);
   }
   const acPage=await browser.newPage({viewport:{width:360,height:670}});
   acPage.on('pageerror',err=>errors.push(err.message));

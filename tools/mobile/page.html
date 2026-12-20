@@ -61,6 +61,7 @@
  <div class="status"></div>
  <div id="quick" class="buttons"></div>
  <div id="functions" class="buttons"></div>
+ <button id="openTimers" class="setting"><span data-icon="calendar"></span>Расписание<span class="grow"></span><span data-icon="right"></span></button>
  <section class="panel" id="graph">
   <div class="sect"><h3 id="graphTitle">Воздух</h3><span>За 24 часа</span></div>
   <div id="tabs"></div><div id="plot"></div>
@@ -68,6 +69,40 @@
  <div id="filters" class="panel"></div>
  <div class="deviceMeta"></div>
  <button id="vendor" class="setting"><span data-icon="update"></span><span id="vendorLabel">Открыть Hommyn</span><span class="grow"></span><span data-icon="right"></span></button>
+</section>
+<section id="timers" hidden>
+ <header><button class="tool back" aria-label="Назад" data-icon="back"></button><div class="grow center"><h2 id="timerTitle"></h2><div class="model subtitle" id="timerRoom"></div></div><div class="toolSpacer"></div></header>
+ <div id="timerOverview">
+  <div id="timerRows"></div>
+  <button class="timerPrimary" id="timerAdd"><span data-icon="plus"></span>Добавить расписание</button>
+  <p class="timerHint" id="timerHint" role="status"></p>
+ </div>
+ <div id="timerForm" hidden>
+  <div class="panel">
+   <div class="timerClock"><select id="timerHour" aria-label="Часы"></select><span>:</span><select id="timerMinute" aria-label="Минуты"></select></div>
+   <div id="timerDays" aria-label="Дни недели" role="group"></div>
+   <div id="timerPresets"><button data-mask="0">Один раз</button><button data-mask="31">Будни</button><button data-mask="96">Выходные</button><button data-mask="127">Ежедневно</button></div>
+  </div>
+  <div class="panel timerOptions">
+   <label>Название<input id="timerName" autocomplete="off" maxlength="64" placeholder="Необязательно"></label>
+   <label>Включено<input type="checkbox" class="toggle" id="timerEnabled"></label>
+  </div>
+  <div class="panel timerOptions">
+   <label>Режим<select id="timerMode"></select></label>
+   <label>Направление<select id="timerAir"></select></label>
+   <label>Температура<select id="timerTemp"></select></label>
+   <label>Скорость<select id="timerSpeed"></select></label>
+   <label>Ночной режим<input type="checkbox" class="toggle" id="timerNight"></label>
+   <label>Ионизация<input type="checkbox" class="toggle" id="timerIon"></label>
+   <label>УФ<input type="checkbox" class="toggle" id="timerUV"></label>
+   <label>Мелодия<select id="timerMusic"></select></label>
+  </div>
+  <button class="timerPrimary" id="timerSave">Сохранить</button>
+  <button id="timerDelete">Удалить расписание</button>
+  <div id="timerConfirm" class="panel" hidden><h3>Удалить расписание?</h3>
+   <div class="choices"><button id="timerKeep">Отмена</button><button id="timerRemove">Удалить</button></div>
+  </div>
+ </div>
 </section>
 <section id="models" hidden>
  <header><button class="tool back" aria-label="Назад" data-icon="back"></button><h2 class="grow">Каталог</h2><span id="total"></span></header>
