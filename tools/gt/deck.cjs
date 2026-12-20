@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path');
-module.exports=function deck(files,prefix,rail,paired=false){
+module.exports=function deck(files,prefix,list,paired=false){
   const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
   const key=(name,ext)=>prefix+'pages/'+name+'/'+name+'.'+ext;
   const page=(name,ext)=>files[key(name,ext)];
@@ -23,7 +23,7 @@ module.exports=function deck(files,prefix,rail,paired=false){
     .replace(/on:click="(?:airChart|particleChart)" on:swipe="(left|right)Swipe"/g,'on:swipe="$1Swipe"');
   const settings=main('settings').replace('class="root"','class="panels"').replace('screen === 3','screen !== 4 && (ac || screen !== 1)')
     .replace(/<text class="message".*<\/text>/,'')
-    .replace('class="menu"','class="menu" ref="options" on:scrollend="stopped" '+rail.events)
+    .replace('class="menu"','class="menu" '+list.events)
     .replace('<text class="mark" style="color: {{$item.ink}};">','<text class="mark">')
     .replace('act($item)','choose($item)').replace('resetAsk($item)','choose($item)');
   const plots=require('./demo-plots.cjs')(files,prefix,read('demo.js'));
@@ -36,7 +36,6 @@ module.exports=function deck(files,prefix,rail,paired=false){
     ${history}
     ${settings}
   </swiper>
-  ${rail.html}
   ${dot}
 </stack>\n`;
   const allStyles=['dial','settings'].map(name=>page(name,'css')).join('\n');
@@ -71,7 +70,7 @@ function requestPair(view,q){requestDemo(view,q);}
       read('chart-data.js').replace('id,revision,readSeries,bounds','id').replace('!revision','!this.revision'),
     connect:paired?'var view=this;limit=setTimeout(function(){if(active)connectPair(view);},40);':'connectPair(this);',
     settings:read('settings-model.js'),
-    rail:rail.runtime,railfields:rail.fields,railmethods:rail.methods,fields:vars.slice(6),
+    hints:list.runtime,hintfields:list.fields,fields:vars.slice(6),
     source:paired?"import link from '../../common/link.js';\n"+read('paired.js'):offline,
     trace:paired?"if(session.trial)log(name,'demo');":"log(name,'demo');",
     reply:paired?"if(session.trial&&online&&writable)log(name,'ready');":"log(name,'reply');",
@@ -107,7 +106,7 @@ function requestPair(view,q){requestDemo(view,q);}
       .replace('flat:false,ac:false','flat:false,ac:'+ac)
       .replace(/\b(?:this|view)\.ac\b/g,String(ac))
       .replace('return ac ? acOptions(r[2]) : options(r);',ac?'return acOptions(r[2]);':'return options(r);');
-    if(!ac)js=(paired?'':plots+'\n')+js.replace("this.screen = 3; this.ask(q);","this.screen = 3; this.stopped(0,0); this.ask(q);");
+    if(!ac&&!paired)js=plots+'\n'+js;
     if(ac){
       html=html.replace(history,'').replace(/<text [^>]+if="{{breezer}}".*?<\/text>/g,'')
         .replace(/<div class="tempSlide" if="{{tempPage === 0}}">[\s\S]*?<\/div>\s*<\/div>/,'')
@@ -177,7 +176,7 @@ function requestPair(view,q){requestDemo(view,q);}
     files[key(name,'css')]=styles(html)
       .replace(/^\.touch .*$/m,scale('.touch { width:466px; height:206px; top:260px; flex-direction:row; }'))
       .replace(/^\.half .*$/m,scale('.edgeControl { width:116px; height:206px; }\n.half { width:117px; height:206px; }\n.tempHalf { width:233px; height:206px; }'))+
-      scale('.inspect { width:466px; height:260px; flex-direction:row; }\n.readHalf { width:94px; height:260px; }\n.readMiddle { width:139px; height:260px; }\n.readForward { flex:1; height:260px; }\n')+rail.css+(ac?'':charts.css);
+      scale('.inspect { width:466px; height:260px; flex-direction:row; }\n.readHalf { width:94px; height:260px; }\n.readMiddle { width:139px; height:260px; }\n.readForward { flex:1; height:260px; }\n')+(ac?'':charts.css);
   }
   for(const name of ['history','settings'])for(const ext of ['js','hml','css'])delete files[key(name,ext)];
   for(const file of Object.keys(files)){

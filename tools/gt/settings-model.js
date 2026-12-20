@@ -22,5 +22,4 @@ function refreshSettings(view){
     view.actionCount=commands.length;
     view.menuRows=rows;
     if(!view.ac)view.filterRows=filters;
-    view.stopped(0,0);
 }

@@ -261,15 +261,14 @@ for(const lang of ['ru','en']){
   settings();
   assert.deepEqual([...view.menuRows,...view.filterRows],Array.from({length:view.actionCount},(_,i)=>i));
   assert.deepEqual(Array.from(view.filterRows,i=>view.command(i).key),['F','P']);
-  view.stopped(0,2);
-  const position=view.rail;
+  const menuRows=view.menuRows;
+  assert.equal(view.railMove,undefined);
   view.turn({index:1});
   view.turn({index:2});
-  assert.equal(view.rail,position);
+  assert.equal(view.menuRows,menuRows);
   const song=action('l').value;
   choose('l');
   assert.ok(action('l').mark.endsWith('…'));
-  view.stopped(0,2);
   advance(30);
   dial();
   view.exitDial({direction:'right'});
@@ -282,7 +281,9 @@ for(const lang of ['ru','en']){
 
   open('s2');
   settings();
-  interruptedScroll(view.menuRows,2);
+  assert.equal(view.railMove,undefined);
+  assert.equal(view.stopped,undefined);
+  assert.ok(view.menuRows.length>3);
   dial();
   const target=+view.target;
   view.rightStart({globalX:330,globalY:250});

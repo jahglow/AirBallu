@@ -23,7 +23,8 @@ for(const demo of [false,true]){
   assert.equal(instance(project(read,args).files[prefix+'app.js']).data.flat,null);
   assert.equal(instance(page('rooms','js',round)).data.navShape,'r');
   assert.equal(instance(page('rooms','js')).data.navShape,'f');
-  for(const name of demo?['rooms','dial','climate']:['rooms']){
+  {
+    const name='rooms';
     assert.match(page(name,'css',round),/total-angle:38deg/);
     assert.match(page(name,'hml'),/class="flatRail"/);
     assert.doesNotMatch(page(name,'hml'),/class="listRail"/);
@@ -74,12 +75,7 @@ for(const name of ['rooms','dial','climate']){
   const css=paired[key+'css'],html=paired[key+'hml'];
   assert.match(css,/\.viewport \{ width:408px; height:480px;/);
   assert.doesNotMatch(css,/height:408px|padding-top:36px/);
-  assert.match(html,/174\+rail\*3.5/);
-  if(name!=='rooms'){
-    assert.ok(html.indexOf('class="flatRail"')>html.lastIndexOf('</swiper>'));
-    assert.match(html,/class="flatThumb" if="{{screen===3 && actionCount>3}}"/);
-    assert.match(paired[key+'js'],/railDistance=\(last\*117\)/);
-  }
+  if(name==='rooms')assert.match(html,/174\+rail\*3.5/);
   for(const [list,item] of [['devices','deviceRow'],['menu','menuRow']]){
     const height=cls=>Number(css.match(new RegExp('[.]'+cls+' [{][^}]*?height:([0-9]+)px'))?.[1]);
     if(height(list))assert.equal(height(list),3*height(item));
@@ -91,3 +87,17 @@ for(const name of ['rooms','dial','climate']){
   }
 }
 console.log('Full-height FIT 408x480, native charts, flat indicators, rows and dial coordinates passed');
+
+for(const shape of ['--round=390','--round=466','--fit']){
+  const files=project(read,['--gt','--paired',shape]).files;
+  for(const name of ['dial','climate']){
+    const key=prefix+'pages/'+name+'/'+name+'.';
+    const html=files[key+'hml'],js=files[key+'js'];
+    assert.match(html,/<list class="menu" grab:swipe="menuSwipe">/);
+    const menu=html.match(/<list [\s\S]*?<\/list>/)[0];
+    assert.doesNotMatch(menu,/touch(move|start|end)|scroll(end|bar)|on:scroll/);
+    assert.doesNotMatch(html+js+files[key+'css'],/listThumb|flatThumb|rail|centerRail|stopped:/i);
+    assert.match(html,/class="position".*hints/);
+    assert.match(js,/function showHints/);
+  }
+}

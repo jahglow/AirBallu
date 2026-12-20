@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 process.umask(0o077);
 const studio=process.env.DEVECO_STUDIO_HOME||'/Applications/DevEco-Studio.app/Contents';
 const sim=path.resolve(studio,'sdk/default/hms/previewer/liteWearable/bin/Simulator');
-assert(process.argv[2],'Usage: node tests/watch-gt-demo-simulator.mjs <signed.hap> [--en] [--fit] [--exit-root [--cached] | --exit-demo | --fast-scroll | --retry | --slides | --idle | --stress | --filters | --returns | --pair-test | --cached | --power-test]');
+assert(process.argv[2],'Usage: node tests/watch-gt-demo-simulator.mjs <signed.hap> [--en] [--fit] [--exit-root [--cached] | --exit-demo | --fast-scroll | --fast-scroll-ac | --retry | --slides | --idle | --stress | --filters | --returns | --pair-test | --cached | --power-test]');
 const input=path.resolve(process.argv[2]);
 const flags=process.argv.slice(3);
 const powerTest=flags.includes('--power-test');
@@ -20,10 +20,12 @@ const language=flags.includes('--en')?'en':'ru';
 const fit=flags.includes('--fit');
 const size=fit?['408','480']:['466','466'];
 const retry=flags.includes('--retry'),idle=flags.includes('--idle');
-const slides=flags.includes('--slides'),fastScroll=flags.includes('--fast-scroll');
+const slides=flags.includes('--slides'),fastAC=flags.includes('--fast-scroll-ac');
+const fastScroll=fastAC||flags.includes('--fast-scroll');
+assert(!(fastAC&&flags.includes('--fast-scroll')));
 const exitDemo=flags.includes('--exit-demo'),exitRoot=flags.includes('--exit-root');
 const stress=flags.includes('--stress'),filters=flags.includes('--filters'),returns=flags.includes('--returns');
-assert(flags.every(f=>['--en','--fit','--retry','--idle','--slides','--stress','--filters','--returns','--pair-test','--cached','--power-test','--exit-root','--exit-demo','--fast-scroll'].includes(f)));
+assert(flags.every(f=>['--en','--fit','--retry','--idle','--slides','--stress','--filters','--returns','--pair-test','--cached','--power-test','--exit-root','--exit-demo','--fast-scroll','--fast-scroll-ac'].includes(f)));
 assert([fastScroll,retry,idle,slides,stress,filters,returns,exitRoot,exitDemo,fixture&&!retry&&!exitRoot].filter(Boolean).length<=1);
 assert(!exitRoot||!fixture||(flags.includes('--cached')&&!powerTest&&!flags.includes('--pair-test')));
 assert(!retry||!fixture||flags.includes('--pair-test'));
@@ -340,22 +342,30 @@ async function checkFastScroll(){
   await wait(1200);
   await capture('start');
   await page('breezers','rooms',()=>press(fit?250:278,fit?432:402));
-  await page('office','dial',()=>press(230,125));
-  await page('air','history',left);
+  if(fastAC){await left();await wait(650);await capture('splits');}
+  await page(fastAC?'ac-office':'office','dial',()=>press(230,125));
+  if(!fastAC)await page('air','history',left);
+  const previous=fastAC?'dial':'history';
   await page('settings','settings',left);
   const from=log.length;
   let attempt=0;
+  result.scroll=[];
   for(const [x,y,endX,endY] of [[205,343,230,126],[205,325,230,135],[220,125,195,332],[220,125,195,340]]){
     const index=result.gestures.length;
+    const start=transitions.length;
     await drag(x,y,endX,endY,10);
+    const gesture=result.gestures.at(-1);
+    const changed=new Set(transitions.slice(start).map(t=>hash(t.jpg))).size;
+    result.scroll.push({changed,first:gesture.first,held:gesture.held});
     await wait(attempt++%2?550:105);
     await capture('scroll-'+index);
     assert(!seen('history','show',from)&&!seen('dial','show',from));
   }
-  await page('edge-back','history',()=>drag(12,233,355,233));
+  assert(result.scroll.some(s=>s.changed>1),'No vertical motion in settings');
+  await page('edge-back',previous,()=>drag(12,233,355,233));
   if(result.gestures.at(-1).frames<2)result.issues.push('Missing interactive settings edge return');
   await page('settings-again','settings',left);
-  await page('list-back','history',right);
+  await page('list-back',previous,right);
   verifyAssets();finished=true;
 }
 async function checkRetry(){
@@ -403,7 +413,12 @@ async function checkIdle(){
   await page('options','settings',left);
   await pause('options');
   await drag(200,340,220,118);await wait(580);await capture('scroll');
-  await pause('scroll');
+  if(config.app.version.code>=1000048){
+    const settled=hash(latest);
+    await wait(2140);
+    await capture('scroll-idle',false);
+    assert.equal(hash(latest),settled,'Settings changed after scrolling stopped');
+  }else await pause('scroll');
   verifyAssets();finished=true;
 }
 async function checkSlides(){

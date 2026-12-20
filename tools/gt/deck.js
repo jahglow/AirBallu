@@ -1,14 +1,14 @@
 import router from '@system.router';
 __helpers__
 var session,active,unit,commands,originX,originY;
-__rail__
+__hints__
 __source__
 __settings__
 function log(page,event){console.info('AB38 '+page+' '+event);}
 __legacy__
 function hourLabel(h){return (h<10?'0':'')+h+':00';}
 function close(){
-    active=false;stopHints();finishRail();disconnectPair();
+    active=false;stopHints();disconnectPair();
     online=false;
     clearTimeout(choiceTimer);
     clearTimeout(tempTimer);
@@ -18,7 +18,7 @@ function close(){
     draft=drag=pendingChoice=tempTimer=null;
 }
 export default {
-    data:{__railfields__menuRevision:0,__fields__},
+    data:{__hintfields__menuRevision:0,__fields__},
     onInit:function(){log('dial','init');},
     onReady:function(){log('dial','ready');},
     onShow:function(){
@@ -81,7 +81,6 @@ export default {
             return;
         }
         showHints(this);
-        finishRail();
         this.panel=e.index;
         this.screen=!e.index?1:this.ac||e.index===2?3:2;
         var name=this.screen===1?'dial':this.screen===2?'history':'settings';
@@ -90,7 +89,6 @@ export default {
         else refreshSettings(this);
         __reply__
     },
-    __railmethods__stopped:function(state,index){centerRail(this,this.actionCount,index);},
     menuSwipe:function(e){
         if(this.screen===3&&e.direction==='right')this.back();
     },
@@ -106,7 +104,7 @@ export default {
         if(e.index!==this.panel)this.turn(e);
     },
     back:function(){
-        if(this.screen===4){this.screen=3;reset=null;this.stopped(0,0);this.refresh();}
+        if(this.screen===4){this.screen=3;reset=null;this.refresh();}
         else if(this.panel)this.turn({index:this.panel-1});
     },
     ask:function(q){requestPair(this,q);},

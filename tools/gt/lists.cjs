@@ -5,11 +5,11 @@ module.exports=function lists(width,fit){
   const display={width,height:fit?480:width};
   const devices=createList({
     display,rowHeight:fit?128:px(126),visibleRows:3,
-    count:'rooms.length',when:"info===''"
+    indicator:{count:'rooms.length',when:"info===''"}
   });
   const settings=createList({
     display,rowHeight:fit?117:px(113),visibleRows:3,contentWidth:fit?372:px(388),
-    count:'actionCount',when:'screen===3',back:'menuSwipe'
+    back:'menuSwipe'
   });
   return {devices,settings};
 };

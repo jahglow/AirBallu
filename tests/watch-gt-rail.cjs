@@ -4,12 +4,17 @@ const createList=require('../tools/watch-ui/list.cjs');
 
 for(const width of [390,408,454,466]){
   const scale=s=>s.replace(/(\d+)px/g,(_,n)=>Math.round(n*width/466)+'px');
-  for(const rooms of [true,false]){
-    const {html,css,runtime,fields,events,methods}=require('../tools/gt/lists.cjs')(width,false)[rooms?'devices':'settings'];
-    const countKey=rooms?'rooms':'actions';
-    const row=parseInt(scale(rooms?'126px':'113px'),10);
+  const {devices,settings}=require('../tools/gt/lists.cjs')(width,false);
+  assert.equal(settings.events,'grab:swipe="menuSwipe"');
+  assert.doesNotMatch(settings.fields+settings.runtime,/rail/i);
+  assert.equal(settings.html,undefined);
+  assert.equal(settings.css,undefined);
+  {
+    const {html,css,runtime,fields,events,methods}=devices;
+    const countKey='rooms';
+    const row=parseInt(scale('126px'),10);
     assert.ok(html.includes("!flat && ")&&html.includes("{{flat && "));
-    assert.ok(html.includes(rooms?"info==='' && rooms.length>3":"screen===3 && actionCount>3"));
+    assert.ok(html.includes("info==='' && rooms.length>3"));
     assert.match(css,/total-angle:38deg/);
     assert.match(css,new RegExp('radius:'+scale('227px')));
     assert.match(events,/on:touchmove="railMove"/);
@@ -21,7 +26,6 @@ for(const width of [390,408,454,466]){
       stop:function(index){centerRail(this,this.${countKey}.length,index);},
       close:finishRail
     })`,{setTimeout(fn,ms){assert.equal(ms,2000);tick=fn;return ++serial;},clearTimeout(){tick=null;}});
-    Object.defineProperty(view,'actionCount',{get(){return view[countKey].length;},configurable:true});
     view[countKey]=[1,2,3,4];
     view.railBegin({globalX:200,globalY:200});
     tick();
@@ -94,7 +98,7 @@ for(const width of [390,408,454,466]){
 console.log('GT list arcs, proportions, drag, scrollend, invalid indexes, shutdown and FIT passed');
 
 {
-  const config={display:{width:360,height:440},rowHeight:80,visibleRows:4,contentWidth:320,count:'exercises.length',when:'shown',back:'goBack',idleMs:1400};
+  const config={display:{width:360,height:440},rowHeight:80,visibleRows:4,contentWidth:320,indicator:{count:'exercises.length',when:'shown'},back:'goBack',idleMs:1400};
   const list=createList(config);
   assert.throws(()=>createList({...config,rowHeight:120}),/geometry/);
   assert.match(list.events,/grab:swipe="goBack"/);
