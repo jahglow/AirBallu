@@ -1,4 +1,4 @@
-.start { width:466px; height:466px; flex-direction:column; align-items:center; justify-content:center; background-color:#000000; }
-.title { width:360px; height:78px; text-align:center; font-size:56px; color:#ffffff; }
-.hint { width:368px; height:56px; text-align:center; font-size:27px; color:#89c2ff; }
-.version { width:216px; height:40px; margin-top:12px; font-size:21px; color:#a0a0a6; text-align:center; }
+.start { width:466px; height:466px; flex-direction:column; align-items:center; justify-content:center; background-color:var(--black); }
+.title { width:360px; height:78px; text-align:center; font-size:56px; color:var(--white); }
+.hint { width:368px; height:56px; text-align:center; font-size:27px; color:var(--legacy-link); }
+.version { width:216px; height:40px; margin-top:12px; font-size:21px; color:var(--tertiary); text-align:center; }

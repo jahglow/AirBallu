@@ -1,6 +1,6 @@
-.companion { width:466px; height:466px; flex-direction:column; align-items:center; background-color:#000000; padding-top:31px; }
-.qrTitle { width:232px; height:52px; color:#ffffff; font-size:29px; text-align:center; }
-.paper { width:264px; height:264px; background-color:#ffffff; justify-content:center; align-items:center; }
-.code { width:224px; height:224px; color:#000000; background-color:#ffffff; }
-.source { width:316px; height:38px; color:#dadce0; font-size:23px; text-align:center; }
-.companionName { width:218px; height:34px; color:#dadce0; font-size:23px; text-align:center; }
+.companion { width:466px; height:466px; flex-direction:column; align-items:center; background-color:var(--black); padding-top:31px; }
+.qrTitle { width:232px; height:52px; color:var(--white); font-size:29px; text-align:center; }
+.paper { width:264px; height:264px; background-color:var(--white); justify-content:center; align-items:center; }
+.code { width:224px; height:224px; color:var(--black); background-color:var(--white); }
+.source { width:316px; height:38px; color:var(--legacy-text); font-size:23px; text-align:center; }
+.companionName { width:218px; height:34px; color:var(--legacy-text); font-size:23px; text-align:center; }

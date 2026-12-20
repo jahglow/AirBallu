@@ -2,7 +2,11 @@
 
 Исходный шаблон находится в `watch/entry/src/main/js/MainAbility/pages/home/`. Для HAP GT итоговую структуру задают `tools/watch-gt.cjs`, `tools/gt/paging.cjs` и `tools/gt/navigation.cjs`. Смотрите сгенерированные `pages/*/*.hml` вместе с разметкой исходного шаблона. Макет на 466 × 466 рассчитан на круглый дисплей.
 
-## Единое приложение 1.0.45
+## Единое приложение 1.0.46
+
+Для GT и FIT меняйте цвета в [палитре](../../../../tools/gt/colors.json). В шаблонах CSS, HML и JS используйте имена по назначению, например `var(--surface)` для подложки и `var(--accent)` для активного элемента. [Генератор](../../../../tools/gt/colors.cjs) переводит старые значения общих шаблонов в имена и подставляет цвета до компиляции. Словарь `sharedTemplate` описывает входные значения из `watch/`. Часы получают обычные CSS-цвета. Индикаторы берут RGB из той же палитры. При изменении цветов готовых иконок пересоберите их через `node tools/art.cjs` с установленным sharp и проверьте изменения PNG.
+
+На стартовой странице штатный qrcode использует `accent` на чёрном фоне. Круглая кнопка повторного поиска берёт стили `reset`, `resetIcon` и значок `recirc.png` у сброса фильтра. Внешняя область касания на GT 466 составляет 72 × 72 px. Запускайте `node tests/watch-gt-palette.cjs` и `node tests/watch-gt-welcome.cjs`, затем проверяйте распознавание QR с кадров DevEco и повторный поиск.
 
 В 1.0.43 GT 6 Pro повторили ошибку 34. [Открытый установщик GT](https://github.com/openharmony/bundlemanager_bundle_framework_lite/blob/master/services/bundlemgr_lite/src/gt_bundle_installer.cpp#L490-L517) связывает её с преобразованием JS в байткод. [JerryScript](https://github.com/openharmony/third_party_jerryscript/blob/master/jerry-core/api/generate-bytecode.c#L328-L343) обрабатывает каждый JS отдельно. Проверка перестановок в одной куче не воспроизводит эту операцию. Для закрытой прошивки причина не подтверждена.
 

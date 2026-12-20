@@ -50,8 +50,8 @@ module.exports=function paging(files,prefix,width) {
       html=gt('history.hml').replace('__DETAIL__',detail).replace('__FOOTER__',footer);
       css+=scale(gt('charts.css'));
       css=css.replace(/\.combined \{ width:\d+px;/,scale('.combined { width:390px;'));
-      css=css.replace(/\.(combined|detail) \{/g,'$& background-color:#080e16;');
-      const track=Array(2).fill({fillColor:'#253344',data:Array(12).fill(100)});
+      css=css.replace(/\.(combined|detail) \{/g,'$& background-color:var(--dial);');
+      const track=Array(2).fill({fillColor:'var(--legacy-track)',data:Array(12).fill(100)});
       js=js.replace('data:{screen:2,','data:{screen:2,chartIndex:0,track:'+JSON.stringify(track)+',')
         .replace('metric = index;', 'metric = index; this.chartIndex=index-6; session.metric=index;')
         .replace('nextChart: function()',`chartChanged: function(e) {

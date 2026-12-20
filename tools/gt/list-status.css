@@ -1,4 +1,4 @@
 .notice { width:374px; height:330px; flex-direction:column; align-items:center; justify-content:center; }
-.message { width:374px; height:70px; color:#ffffff; font-size:28px; text-align:center; }
-.advice { width:364px; height:84px; color:#bcbcc2; font-size:23px; text-align:center; }
-.retry { width:278px; height:76px; margin-top:16px; border-radius:38px; background-color:#1c1c1e; color:#58edd1; font-size:27px; }
+.message { width:374px; height:70px; color:var(--white); font-size:28px; text-align:center; }
+.advice { width:364px; height:84px; color:var(--secondary); font-size:23px; text-align:center; }
+.retry { width:278px; height:76px; margin-top:16px; border-radius:38px; background-color:var(--surface); color:var(--accent); font-size:27px; }

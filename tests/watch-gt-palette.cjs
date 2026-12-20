@@ -3,6 +3,18 @@ const fs=require('node:fs'),path=require('node:path');
 const {inflateSync}=require('node:zlib');
 const read=f=>fs.readFileSync(path.join(__dirname,'../watch',f),'utf8');
 const {project}=require('../tools/watch-i18n.cjs');
+const palette=require('../tools/gt/colors.json');
+const {resolve,tokenize}=require('../tools/gt/colors.cjs');
+const templates=path.join(__dirname,'../tools/gt');
+for(const name of fs.readdirSync(templates)){
+  if(name==='colors.cjs'||!/[.](?:c?js|hml|css)$/.test(name))continue;
+  assert.doesNotMatch(fs.readFileSync(path.join(templates,name),'utf8'),/#[a-f\d]{3,8}\b|rgba?\(\s*\d/gi,name+' must use color tokens');
+}
+const example={'sample.css':'color:var(--accent); background-color:#58edd1;'};
+tokenize(example);
+resolve(example,{...palette,accent:'#123456'});
+assert.equal(example['sample.css'],'color:#123456; background-color:#123456;');
+assert.throws(()=>resolve({'bad.css':'color:var(--missing);'}),/Unknown color token/);
 const root='entry/src/main/js/MainAbility/';
 function colors(png){
   const w=png.readUInt32BE(16),h=png.readUInt32BE(20);
@@ -18,26 +30,36 @@ function colors(png){
 for(const size of ['--round=466','--fit']){
   const {files}=project(read,['--gt','--paired',size]);
   const page=(name,ext)=>files[root+'pages/'+name+'/'+name+'.'+ext];
-  for(const [name,buttons] of Object.entries({index:['retryPhone','trial'],rooms:['refreshKey','retry'],dial:['reset','cancelReset']})){
+  for(const [name,buttons] of Object.entries({index:['reset','trial'],rooms:['refreshKey','retry'],dial:['reset','cancelReset']})){
     const css=page(name,'css');
     for(const cls of buttons){
       const rule=css.split('.'+cls+' {')[1].split('}')[0];
-      assert.match(rule,/background-color:#1c1c1e;/);
-      if(name!=='dial'&&cls!=='retryPhone')assert.match(rule,/ color:#58edd1;/);
+      assert.ok(rule.includes('background-color:'+palette.surface+';'));
+      if(name!=='dial'&&cls!=='reset')assert.ok(rule.includes(' color:'+palette.accent+';'));
     }
   }
-  assert.deepEqual(colors(files[root+'common/art/refresh.png']),new Set(['58edd1']));
+  for(const [name,source] of Object.entries(files)){
+    if(!/\.(?:js|hml|css)$/.test(name))continue;
+    assert.doesNotMatch(source,/var\(--/);
+    for(const value of source.match(/#[a-f\d]{3,8}\b|rgba?\([^)]+\)/gi)||[])
+      assert.ok(Object.values(palette).includes(value),name+' contains an unlisted color '+value);
+  }
+  assert.ok(page('index','css').split('.code {')[1].split('}')[0].includes('color:'+palette.accent+';'));
+  for(const name of ['index','dial'])assert.ok(page(name,'hml').includes('class="resetIcon" src="/common/art/recirc.png"'));
+  assert.ok(!files[root+'common/art/refresh.png']);
   const shape=size==='--fit'?'f':'r';
   for(const key of ['h20','h21','h30','h31','h32','v30','v31','v32']){
-    assert.deepEqual(colors(files[root+'common/nav/'+shape+key+'.png']),new Set(['58edd1','626267']));
+    assert.deepEqual(colors(files[root+'common/nav/'+shape+key+'.png']),new Set([palette.accent.slice(1),palette.inactive.slice(1)]));
   }
   for(const name of ['dial','climate']){
     const js=page(name,'js');
-    assert.match(js,/color: active \? '#103b3b' : '#1c1c1e'/);
-    assert.match(js,/powerFill = .*'#103b3b' : '#1c1c1e'/);
-    for(const color of ['#00b377','#eb933d','#e64548','#ffb66c'])assert(js.includes(color));
+    const fills="'"+palette.selected+"' : '"+palette.surface+"'";
+    assert.ok(js.includes('color: active ? '+fills));
+    assert.ok(js.split('\n').some(line=>line.includes('powerFill = ')&&line.includes(fills)));
+    for(const key of ['good','warning','danger','heat'])assert(js.includes(palette[key]));
   }
-  assert.match(page('dial','css'),/\.confirmReset .*color:#ff9a92; background-color:#441b1b;/);
-  for(const color of ['#58edd1','#79baff','#c398ff','#ff9835','#3aedc5'])assert(files[root+'app.js'].includes(color));
+  const confirm=page('dial','css').split('.confirmReset {')[1].split('}')[0];
+  assert.ok(confirm.includes('color:'+palette['danger-text']+'; background-color:'+palette['danger-surface']+';'));
+  for(const key of ['accent','outdoor','coarse','intake-bars','air-bars'])assert(files[root+'app.js'].includes(palette[key]));
 }
 console.log('GT and FIT controls, page indicators, warning, sensor and chart palettes passed');

@@ -35,7 +35,7 @@ module.exports=function fit(files,prefix) {
     qrLayer:{height:480},companion:{height:480,'padding-top':50},
     content:{height:480,'padding-top':20},title:{height:60,'font-size':27},
     paper:{width:264,height:264},code:{width:224,height:224},trial:{width:180,height:72,'border-radius':36,'font-size':28},
-    options:{width:272,height:72,'margin-top':4},retryPhone:{width:72,height:72,'border-radius':36},arrows:{width:40,height:40}
+    options:{width:272,height:72,'margin-top':4},retryPhone:{width:72,height:72}
   };
   function adapt(css,name){
     return css.replace(/^\.(\w+) \{[^}]+\}/gm,(rule,cls)=>{

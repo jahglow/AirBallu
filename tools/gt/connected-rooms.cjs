@@ -17,7 +17,7 @@ module.exports=function connectedRooms(files,prefix){
   files[page+'css']=css.replace(/^\.qrLayer [\s\S]*?(?=^\.groups )/m,'')
     .replace(/^(\.(?:titles|heading) \{ width:)\d+px/gm,'$1'+px(138))
     .replace(/^(\.heading .*font-size:)\d+px/m,'$1'+px(24))
-    .replace(/^\.qrKey .*$/m,'.refreshKey { width:'+px(114)+'; height:'+px(44)+'; border-radius:'+px(22)+'; background-color:#1c1c1e; color:#58edd1; font-size:'+px(19)+'; }');
+    .replace(/^\.qrKey .*$/m,'.refreshKey { width:'+px(114)+'; height:'+px(44)+'; border-radius:'+px(22)+'; background-color:var(--surface); color:var(--accent); font-size:'+px(19)+'; }');
   const js=files[page+'js']
     .replace("qrOpen:false,qrLabel:'',","trial:true,refreshLabel:'',")
     .replace(/stopTemps: function\(\)\{\},[\s\S]*?\n\};/,'};')

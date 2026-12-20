@@ -3,7 +3,7 @@ const sharp = require('sharp'), path = require('path'), fs = require('fs');
 const res = path.resolve(__dirname,'../watch/entry/src/main');
 const dir = res+'/js/MainAbility/common/art';
 fs.mkdirSync(dir,{recursive:true});
-const mint='#58edd1', golden='#ffb66c';
+const {accent:mint,heat:golden}=require('./gt/colors.json');
 async function png(file,w,h,body,view='0 0 '+w+' '+h) {
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w*3+'" height="'+h*3+'" viewBox="'+view+'">'+body+'</svg>';
   await sharp(Buffer.from(svg)).resize(w,h).png().toFile(file+'.png');

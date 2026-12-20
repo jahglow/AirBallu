@@ -1,7 +1,7 @@
     axes:function(line){
         var x=line?24:12;
         var opts={xAxis:{min:0,max:x,axisTick:line?1:12,display:false},yAxis:{min:0,max:100,display:false}};
-        if(line)opts.series={lineStyle:{width:'4px',smooth:false},headPoint:{display:true,size:4,shape:'circle',strokeColor:'#ffffff',strokeWidth:1,fillColor:'#ffffff'},topPoint:{display:false},bottomPoint:{display:false}};
+        if(line)opts.series={lineStyle:{width:'4px',smooth:false},headPoint:{display:true,size:4,shape:'circle',strokeColor:'var(--white)',strokeWidth:1,fillColor:'var(--white)'},topPoint:{display:false},bottomPoint:{display:false}};
         return opts;
     },
     plot:function(id,revision,readSeries,bounds){
@@ -12,7 +12,7 @@
                 h=readSeries(j);
                 if(!h||h.indexOf(-1000)>=0)continue;
                 for(i=0;i<24;i++)max=Math.max(max,h[i]);
-                sets.push({strokeColor:['#58edd1','#79baff','#c398ff'][j-2],data:h,gradient:false});
+                sets.push({strokeColor:['var(--accent)','var(--outdoor)','var(--coarse)'][j-2],data:h,gradient:false});
             }
             max=5*Math.ceil(max/5);
             for(j=0;j<sets.length;j++){
@@ -20,7 +20,7 @@
                 for(i=0;i<24;i++)h[i]=Math.round(100*h[i]/max);
             }
         }else{
-            var temp=id==='intake',ink=temp?'#ff9835':'#3aedc5',low=0;
+            var temp=id==='intake',ink=temp?'var(--intake-bars)':'var(--air-bars)',low=0;
             h=readSeries(temp?1:0);
             if(!h)return [];
             var span=bounds(h);

@@ -1,4 +1,6 @@
 const png=require('./png.cjs');
+const {rgb}=require('./colors.cjs');
+const selectedColor=rgb('accent'),inactiveColor=rgb('inactive');
 function render(width,flat,vertical,angles,selected){
   const size=n=>Math.round(width*n/466);
   const span=angles.length===2?52:68;
@@ -24,7 +26,7 @@ function render(width,flat,vertical,angles,selected){
         }
       }
       const alpha=Math.min(1,Math.max(0,(5-Math.hypot(dx,dy))*scale+0.5));
-      if(alpha)return [...(p.active?[88,237,209]:[98,98,103]),Math.round(alpha*255)];
+      if(alpha)return [...(p.active?selectedColor:inactiveColor),Math.round(alpha*255)];
     }
     return [0,0,0,0];
   });

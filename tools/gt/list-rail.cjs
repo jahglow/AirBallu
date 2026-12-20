@@ -3,10 +3,10 @@ module.exports=function rail(files,prefix,scale,rooms){
   const items=rooms?'rooms':'actions';
   const visible=rooms?"info==='' && rooms.length>3":"screen===3 && actions.length>3";
   const geometry='width:28px; height:160px; left:438px; top:153px; center-x:-205px; center-y:80px; radius:227px; stroke-width:6px;';
-  const css=scale(`.listRail { ${geometry} start-angle:71deg; total-angle:38deg; background-color:#626267; color:#626267; }
-.listThumb { ${geometry} background-color:#58edd1; color:#58edd1; }
-.flatRail { width:6px; height:152px; top:157px; left:457px; background-color:#626267; border-radius:3px; }
-.flatThumb { width:6px; left:457px; background-color:#58edd1; border-radius:3px; }
+  const css=scale(`.listRail { ${geometry} start-angle:71deg; total-angle:38deg; background-color:var(--inactive); color:var(--inactive); }
+.listThumb { ${geometry} background-color:var(--accent); color:var(--accent); }
+.flatRail { width:6px; height:152px; top:157px; left:457px; background-color:var(--inactive); border-radius:3px; }
+.flatThumb { width:6px; left:457px; background-color:var(--accent); border-radius:3px; }
 `);
   const unit=parseInt(scale('152px'),10)/38;
   const start=parseInt(scale('157px'),10);

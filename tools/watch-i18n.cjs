@@ -140,12 +140,14 @@ module.exports.project=function project(read,argv) {
   if(args.length>1 || (args.length && !fit && !/^--round=(390|408|454|466)$/.test(args[0])))
     throw Error('Expected --round=390, 408, 454 or 466, or --fit with --gt');
   const files=generate(read,fit?408:args.length?Number(args[0].slice(8)):gt?466:undefined);
+  if(gt)require('./gt/colors.cjs').tokenize(files);
   if(gt)require('./watch-gt.cjs')(files,read);
   if(demo)require('./watch-gt-demo.cjs')(files);
   if(paired)require('./watch-gt-paired.cjs')(files,read,args);
   if(fit)require('./gt/fit.cjs')(files,ability);
   else if(gt&&args.length)files[ability+'app.js']=files[ability+'app.js'].replace('flat:null','flat:false');
   if(gt&&args.length)fixedShape(files,fit);
+  if(gt)require('./gt/colors.cjs').resolve(files);
   return {files,gt,demo,paired};
 };
 if(require.main===module){
@@ -176,7 +178,7 @@ if(require.main===module){
     }
   }
   if(demo||paired){
-    const obsolete=['nav/rail','bar-top','bar-bottom','bar-dots','bar-tip','nav/fv20','nav/fv21','nav/rv20','nav/rv21',
+    const obsolete=['art/refresh','nav/rail','bar-top','bar-bottom','bar-dots','bar-tip','nav/fv20','nav/fv21','nav/rv20','nav/rv21',
       'demo/flat','demo/intake',...[1,2,3,4].flatMap(i=>['t','c','p'].map(id=>'demo/b'+i+'-'+id))];
     if(paired&&process.argv.length===5){
       const shape=process.argv[4]==='--fit'?'r':'f';

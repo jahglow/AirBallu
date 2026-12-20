@@ -2,25 +2,29 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'../watch',name),'utf8');
 const {files}=require('../tools/watch-i18n.cjs').project(read,['--gt','--paired','--round=466']);
+const palette=require('../tools/gt/colors.json');
 const root='entry/src/main/js/MainAbility/pages/index/index.';
 const markup=files[root+'hml'];
 assert.match(markup,/<qrcode [^>]*value="https:\/\/github.com\/jahglow\/AirBallu\/releases\/latest"/);
 assert.match(markup,/<input [^>]*type="button"[^>]*on:click="demo"/);
 assert.match(markup,/<div class="retryPhone" on:click="refresh">/);
-assert.match(markup,/<image class="arrows" src="\/common\/art\/refresh.png"/);
+assert.match(markup,/<image class="resetIcon" src="\/common\/art\/recirc.png"/);
 assert.match(markup,/<text class="status">{{status}}<\/text>/);
 assert.doesNotMatch(markup,/<text [^>]*on:click="refresh"/);
 for(const size of ['--round=466','--fit']){
   const screen=require('../tools/watch-i18n.cjs').project(read,['--gt','--paired',size]).files;
   const css=screen[root+'css'];
   const px=(cls,key)=>Number(css.split('.'+cls+' {')[1].split('}')[0].split(key+':')[1].split('px')[0]);
-  assert.match(css,/\.code \{ .*color:#ffffff; background-color:#000000;/);
-  assert.match(css,/\.paper \{ .*background-color:#000000;/);
-  const icon=screen['entry/src/main/js/MainAbility/common/art/refresh.png'];
-  assert.equal(icon.readUInt32BE(16),px('arrows','width'));
-  assert.equal(icon.readUInt32BE(20),px('arrows','height'));
+  assert.ok(css.split('.code {')[1].split('}')[0].includes(' color:'+palette.accent+'; background-color:'+palette.black+';'));
+  assert.ok(css.split('.paper {')[1].split('}')[0].includes('background-color:'+palette.black+';'));
+  const dial=screen['entry/src/main/js/MainAbility/pages/dial/dial.css'];
+  for(const name of ['reset','resetIcon']){
+    const rule=dial.split('.'+name+' {')[1].split('}')[0].replace(/ margin-(?:left|top):\d+px;/g,'');
+    assert.equal(css.split('.'+name+' {')[1].split('}')[0],rule);
+  }
+  assert.ok(px('retryPhone','height')>px('reset','height'));
   assert.equal(px('retryPhone','height'),px('retryPhone','width'));
-  assert.equal(px('retryPhone','height'),2*px('retryPhone','border-radius'));
+  assert.equal(px('reset','height'),2*px('reset','border-radius'));
   assert.ok(px('retryPhone','height')>=64&&px('trial','height')>=64);
   assert.ok(px('options','width')-px('retryPhone','width')-px('trial','width')>=16);
   const height=px('content','padding-top')+['title','paper','status','options'].reduce((sum,cls)=>sum+px(cls,'height'),0)+px('options','margin-top');

@@ -22,16 +22,16 @@ module.exports=function({html,css,js},name,scale,files,prefix){
     return [255,255,255,alpha(1.05-Math.abs(d-pad*0.68))];
   });
   const styles={
-    combined:'width:390px; height:250px; background-color:#000000; flex-direction:column; align-items:center; justify-content:space-between;',
+    combined:'width:390px; height:250px; background-color:var(--black); flex-direction:column; align-items:center; justify-content:space-between;',
     legend:'width:332px; height:43px; align-items:center; justify-content:space-between;',
-    gas:'width:198px; height:38px; font-size:23px; color:#65aaff;',
-    intakeLabel:'width:198px; height:38px; font-size:23px; color:#ffb66c;',
-    amount:'width:128px; height:43px; text-align:right; font-size:32px; color:#ffffff;',
-    detail:'width:390px; height:250px; border-radius:32px; background-color:#1c1c1e; flex-direction:column; align-items:center;',
+    gas:'width:198px; height:38px; font-size:23px; color:var(--legacy-blue);',
+    intakeLabel:'width:198px; height:38px; font-size:23px; color:var(--heat);',
+    amount:'width:128px; height:43px; text-align:right; font-size:32px; color:var(--white);',
+    detail:'width:390px; height:250px; border-radius:32px; background-color:var(--surface); flex-direction:column; align-items:center;',
     sample:'width:12px; height:12px; border-radius:6px; margin-right:6px;',
-    place:'color:#bcbcc2; font-size:19px; height:26px;',
-    level:'width:39px; font-size:16px; text-align:right; color:#bcbcc2;',
-    grid:'width:322px; height:1px; left:4px; background-color:#48484a;'
+    place:'color:var(--secondary); font-size:19px; height:26px;',
+    level:'width:39px; font-size:16px; text-align:right; color:var(--secondary);',
+    grid:'width:322px; height:1px; left:4px; background-color:var(--legacy-grid);'
   };
   html=html.replace('class="place"','class="pmPlace"');
   css=css.replace(/^\.(\w+) \{ .* \}$/gm,(line,key)=>Object.hasOwn(styles,key)?'.'+key+' { '+scale(styles[key])+' }':line)
@@ -43,7 +43,7 @@ module.exports=function({html,css,js},name,scale,files,prefix){
     +'.barBottom { width:'+width+'px; height:'+radius+'px; top:'+(pad+height-radius)+'px; }\n'
     +'.barDots { width:'+width+'px; height:'+(2*dot)+'px; top:'+(pad+height-2*dot)+'px; }\n'
     +'.barTip { width:'+(pad*2)+'px; height:'+(pad*2)+'px; }\n';
-  js=js.replaceAll('"fillColor":"#253344"','"fillColor":"#38383a"')
+  js=js.replaceAll('"fillColor":"var(--legacy-track)"','"fillColor":"var(--legacy-bars)"')
     .replace('series: [],intakeBars: []','gasMarker:[],intakeMarker:[],series: [],intakeBars: []')
     .replace('this.series = []; this.intakeBars = [];','this.series = []; this.intakeBars = []; this.gasMarker=[]; this.intakeMarker=[];')
     .replace('this.series = bars(a.a.h,green,false); this.intakeBars = bars(a.b.h,amber,true);',`function marker(sets) {
@@ -53,7 +53,7 @@ module.exports=function({html,css,js},name,scale,files,prefix){
             }
             return [];
         }
-        this.series = bars(a.a.h,'#65aaff',false); this.intakeBars = bars(a.b.h,amber,true);
+        this.series = bars(a.a.h,'var(--legacy-blue)',false); this.intakeBars = bars(a.b.h,amber,true);
         this.gasMarker=marker(this.series); this.intakeMarker=marker(this.intakeBars);`);
   if(!js.includes('gasMarker:[]')||!js.includes('this.gasMarker=marker('))throw Error('Check GT history marker bindings');
   return {html,css,js};

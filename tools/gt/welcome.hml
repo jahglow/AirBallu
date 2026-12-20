@@ -8,7 +8,7 @@
         <text class="status">{{status}}</text>
         <div class="options">
             <div class="retryPhone" on:click="refresh">
-                <image class="arrows" src="/common/art/refresh.png"></image>
+                <div class="reset"><image class="resetIcon" src="/common/art/recirc.png"></image></div>
             </div>
             <input class="trial" type="button" value="{{label}}" on:click="demo" />
         </div>

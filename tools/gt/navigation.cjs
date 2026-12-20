@@ -13,16 +13,16 @@ module.exports=function navigation({html,css,js},name,scale,files,prefix){
 .viewport { width:466px; height:466px; }
 .position { left:${rooms?207:199}px; top:449px; width:${rooms?52:68}px; height:14px; }
 `+(history?'.side { left:449px; top:207px; width:14px; height:52px; }\n':''));
-  if(!dial)css=css.replaceAll('#080e16','#000000');
+  if(!dial)css=css.replaceAll('var(--dial)','var(--black)');
   if(rooms){
     ({html,css,js}=require('./stock-rooms.cjs')({html,css,js},scale,files,prefix));
   } else {
     const landing=(field)=>`<div class="landing"><text class="near">{{${field}}}</text><text class="place">{{room}}</text></div>`;
     css+=scale(`
-.panels { width:466px; height:466px; background-color:#000000; }
-.landing { width:466px; height:466px; background-color:#000000; flex-direction:column; justify-content:center; align-items:center; }
-.near { width:390px; height:58px; color:#ffffff; font-size:36px; text-align:center; }
-.place { width:360px; height:46px; color:#bbbbbf; font-size:26px; text-align:center; text-overflow:ellipsis; }
+.panels { width:466px; height:466px; background-color:var(--black); }
+.landing { width:466px; height:466px; background-color:var(--black); flex-direction:column; justify-content:center; align-items:center; }
+.near { width:390px; height:58px; color:var(--white); font-size:36px; text-align:center; }
+.place { width:360px; height:46px; color:var(--legacy-muted); font-size:26px; text-align:center; text-overflow:ellipsis; }
 `);
     html=html.replace(/ on:swipe="swipe"/g,'');
     html=`<swiper class="panels" index="{{panel}}" loop="false" duration="220" on:change="turn">

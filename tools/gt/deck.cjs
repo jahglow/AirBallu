@@ -138,7 +138,7 @@ function requestPair(view,q){requestDemo(view,q);}
         .replace('; font-size: {{speedFont}};',';')
         .replace(/<div class="tempSlide" if="{{tempPage === 1}}">[\s\S]*?<\/div>\s*<\/div>/,'')
         .replace(' if="{{tempPage === 0}}"','')
-        .replace('{{tempColor}}',"{{tempPage ? '#ffb66c' : tempColor}}")
+        .replace('{{tempColor}}',"{{tempPage ? 'var(--heat)' : tempColor}}")
         .replace('{{temperature}}','{{tempPage ? target : temperature}}')
         .replace('{{caption1}}','{{tempPage ? label(2) : label(1)}}');
       js=js.replace('actions:[]','menuRows:[],filterRows:[],actions:[]')
@@ -168,7 +168,7 @@ function requestPair(view,q){requestDemo(view,q);}
       .replace('normal:true,filter:false,opacity:1,','')
       .replace(/,ink: active \? green : '[^']+'/, '')
       .replace('normal:false,filter:true','filter:true');
-    files[key(name,'js')]=js.replace("flowIcon: '',flowBorder: ''","flowIcon: '/common/art/auto.png',flowBorder: '#27655f'").replaceAll('Auto display off','Auto display\\noff').replaceAll('Intake volume','Intake\\nvolume').replaceAll('Объём притока','Объём\\nпритока').replaceAll('Ночная скорость','Ночная\\nскорость').replaceAll('Автооткл. дисплея','Автооткл.\\nдисплея').replaceAll('Защита от грибка','Защита от\\nгрибка').replaceAll('Подсветка дисплея','Подсветка\\nдисплея');
+    files[key(name,'js')]=js.replace("flowIcon: '',flowBorder: ''","flowIcon: '/common/art/auto.png',flowBorder: 'var(--outline)'").replaceAll('Auto display off','Auto display\\noff').replaceAll('Intake volume','Intake\\nvolume').replaceAll('Объём притока','Объём\\nпритока').replaceAll('Ночная скорость','Ночная\\nскорость').replaceAll('Автооткл. дисплея','Автооткл.\\nдисплея').replaceAll('Защита от грибка','Защита от\\nгрибка').replaceAll('Подсветка дисплея','Подсветка\\nдисплея');
     files[key(name,'hml')]=html
       .replace(/\$item\.(name|icon|color|mark|opacity|level|ink|filter)\b/g,(_,key)=>`field($item,menuRevision,'${key}')`);
     files[key(name,'css')]=styles(html)
