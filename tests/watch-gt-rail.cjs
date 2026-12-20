@@ -48,7 +48,7 @@ console.log('GT and FIT native device lists, scrollend bindings and page hint li
 for(const shape of ['--round=466','--fit']){
   const {files}=project(read,['--gt','--paired',shape,'--settings-rail']);
   const prefix='entry/src/main/js/MainAbility/pages/';
-  assert.equal(JSON.parse(files['entry/src/main/config.json']).app.version.code,1000055);
+  assert.equal(JSON.parse(files['entry/src/main/config.json']).app.version.code,1000057);
   assert.doesNotMatch(files[prefix+'rooms/rooms.hml'],/listThumb|listRail/);
   for(const name of ['dial','climate']){
     const html=files[prefix+name+'/'+name+'.hml'];

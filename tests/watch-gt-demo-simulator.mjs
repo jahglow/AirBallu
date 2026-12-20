@@ -423,7 +423,7 @@ async function checkIdle(){
     const settled=hash(latest);
     await wait(2140);
     await capture('scroll-idle',false);
-    if([1000051,1000053,1000055].includes(config.app.version.code)){
+    if([1000051,1000053,1000055,1000057].includes(config.app.version.code)){
       assert.notEqual(hash(latest),settled,'Settings rail did not hide');
       const hidden=hash(latest);
       await wait(600);

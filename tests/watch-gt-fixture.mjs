@@ -14,6 +14,9 @@ export function isolate(assets,restored,power=false,retry=false){
     storage.airballu1='a'+n;
   }
   db.b[0][4]=21;
+  db.b[0][5]=1285;
+  db.b[1][5]=65534;
+  db.b[2][5]=-1;
   const store=`({get:function(o){var values=${JSON.stringify(storage)};o.success(values[o.key]||'');},set:function(o){o.success();}})`;
   const engine=(name)=>{
     const list=name.includes('/index/')||name.includes('/rooms/');

@@ -14,7 +14,7 @@ module.exports=function paired(files,read,args,lists){
   require('./gt/connected-rooms.cjs')(files,prefix);
   const snapshot=gt('snapshot.js');
   const cfg=JSON.parse(files[config]);
-  const build=lists.settings.rail?55:54;
+  const build=lists.settings.rail?57:56;
   cfg.app.version={name:'1.0.'+build,code:1000000+build};
   const routes=['index','rooms','dial','climate'];
   cfg.module.js[0].pages=routes.map(n=>'pages/'+n+'/'+n);

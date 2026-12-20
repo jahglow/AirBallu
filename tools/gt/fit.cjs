@@ -12,7 +12,7 @@ module.exports=function fit(files,prefix) {
     refreshKey:{width:124,height:46,'border-radius':23,'font-size':20},
     notice:{height:384},
     room:{width:372,height:118,'border-radius':38},
-    roomInfo:{width:195},unit:{width:68,height:68},degrees:{width:68},
+    roomInfo:{width:195},breezerInfo:{width:173},roomReadings:{width:90},unit:{width:68,height:68},degrees:{width:68},
     settings:{height:480},
     action:{width:372,height:117,'border-radius':35},actionName:{width:197,'font-size':24},
     icon:{width:40,height:40,'margin-left':22},mark:{width:89,'font-size':21},

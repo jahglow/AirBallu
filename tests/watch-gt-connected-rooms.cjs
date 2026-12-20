@@ -8,6 +8,11 @@ assert.doesNotMatch(files[page+'js']+files[page+'hml']+files[page+'css'],/qrOpen
 const source=files[page+'js'].replace(/^import .*$/gm,'').replace('export default','return');
 const b=['a1234567','Office',2,3,20,670,3,1,1,1,1,0,1,1,1,173],s=['c1234567','Bedroom',2,1,23,2,171,3];
 const initial=JSON.stringify([[b],[s]]);
+const palette=require('../tools/gt/colors.json');
+const [breezers,splits]=files[page+'hml'].split('ref="sKeysList"');
+assert.match(breezers,/class="roomReadings">\s*<text class="degrees">[^<]+<\/text>\s*<text class="roomPpm"/);
+assert.doesNotMatch(splits,/roomReadings|roomPpm|ppmColor/);
+assert.match(splits,/class="degrees"/);
 function start(snapshot,trial=false,lang='ru'){
   const jobs=new Map(),routes=[],saved=[],sent=[];
   let serial=0,connection;
@@ -84,12 +89,33 @@ for(const snapshot of ['',null,'not json','[[],[[]]]']){
   assert.equal(page.rooms[0].active,true);
   assert.equal(page.rooms[0].fan,3);
   assert.equal(page.rooms[0].value,'17°');
+  assert.equal(page.rooms[0].ppm,'670 ppm');
   page.chooseRoom(page.bKeys[0]);
   page.chooseRoom(page.bKeys[0]);
   assert.equal(sent.length,0);
   assert.deepEqual(routes,['pages/dial/dial']);
   assert.deepEqual(JSON.parse(data.row),b);
   assert.equal(jobs.size,0);
+}
+for(const lang of ['ru','en']){
+  const {page,fire,answer}=start(initial,false,lang);
+  fire(180);
+  for(const [ppm,ink] of [[799,'good'],[800,'warning'],[1199,'warning'],[1200,'danger'],[65534,'danger'],[65535,'muted'],[0,'muted'],[-1,'muted']]){
+    const row=[...b];
+    row[5]=ppm;
+    row[15]=-1000;
+    answer({r:[row],o:[s],c:ppm+2});
+    const card=page.rooms[0];
+    assert.equal(card.value,'–');
+    assert.equal(card.ppm,ink==='muted'?'–':ppm+' ppm');
+    assert.equal(card.ppmColor,palette[ink]);
+    assert.equal(page.cell(page.sKeys[0],'ppm'),undefined);
+    fire(5000);
+  }
+  answer({r:[[b[0],b[1],0,...b.slice(3)]],o:[s],c:20});
+  assert.equal(page.rooms[0].ppm,'');
+  assert.equal(page.rooms[0].value,'–');
+  page.onHide();
 }
 for(const invalid of [{r:[b]},{r:[b,b],o:[s]},{r:[['bad',...b.slice(1)]],o:[s]},{r:[b],o:[s.slice(0,6)]},{r:[b],o:[[s[0],null,...s.slice(2)]]}]){
   const {page,data,saved,answer,fire,jobs}=start(initial);
