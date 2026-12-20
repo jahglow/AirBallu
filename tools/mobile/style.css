@@ -59,8 +59,8 @@ h1{font-size:clamp(28px,8.35vw,36px)}h2{font-size:clamp(18px,5vw,23px)}h3{font-s
 .quad .speed,.quad .temperature{display:flex;align-items:center;height:clamp(39px,12.4vw,52px);font-size:clamp(33px,10.9vw,45px)}
 .quad .speed{font-size:clamp(36px,11.8vw,49px)}
 .quad .speed.word{font-size:clamp(25px,7.6vw,32px)}
-.quad .wide{font-size:clamp(25px,8.35vw,35px)}
-.quad .target{font-size:12px;color:var(--hot)}
+.quad .wide{font-size:clamp(25px,8.1vw,35px)}
+.quad .target{font-size:12px;line-height:1.2;color:var(--hot)}
 .quad .target:empty{display:none}
 .powerKey{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:7px;width:80%;height:clamp(48px,13.7vw,58px);border-radius:100px;font-size:clamp(17px,5vw,21px);font-weight:650;margin-bottom:1.5%}
 .powerKey img{width:1.2em;height:1.2em}

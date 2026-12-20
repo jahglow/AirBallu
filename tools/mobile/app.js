@@ -306,18 +306,21 @@ function scale(fan){
  const mode=current[2]||pendingChoice?.x||(draft&&+draft.k[1])||current[5];
  return [mode===5?1:0,3];
 }
+function dialValue(fan){
+ return fan?(vm.speed==='Авто'?0:Number(vm.speed)):Number(vm.target);
+}
 function position(fan){
  const [min,max]=scale(fan);
- const value=fan?(vm.speed==='Авто'?0:Number(vm.speed)):Number(vm.target);
+ const value=dialValue(fan);
  return Number.isFinite(value)?Math.max(0,Math.min(1,(value-min)/(max-min))):0;
 }
-// Project both pointer coordinates onto the actual SVG arc. Keep the initial
-// finger offset, so grabbing just beside the thumb never changes a setting.
 const halfArc=Math.asin(155/159);
 const arcCenter=(135+Math.sqrt(159*159-155*155))/340;
 function coords(e,b){
  return {globalX:(e.clientX-b.left)*466/b.width,globalY:(e.clientY-b.top)*466/b.height};
 }
+const radiusOf=p=>Math.hypot(p.globalX-233,p.globalY-233);
+const gripRadius=148;
 function angle(p,fan){
  const x=p.globalX/466,y=p.globalY/466;
  return .5+Math.atan2(.5-y,Math.max(.001,fan?arcCenter-x:x+arcCenter-1))/(2*halfArc);
@@ -325,8 +328,8 @@ function angle(p,fan){
 bezel.onpointerdown=e=>{
  if(!e.isPrimary||e.target.closest('button')||e.button!==0||writing||paused||!current)return;
  const b=bezel.getBoundingClientRect(),p=coords(e,b),fan=p.globalX<233;
- const radius=Math.hypot(p.globalX-233,p.globalY-233);
- if(radius<148||radius>276)return;
+ const radius=radiusOf(p);
+ if(radius<gripRadius||radius>276)return;
  if(songPreview()>=0)return;
  if(pendingChoice&&pendingChoice.k!=='A'){
   clearTimeout(choiceTimer);pendingChoice=null;vm.render();
@@ -334,7 +337,10 @@ bezel.onpointerdown=e=>{
  const [min,max]=scale(fan);
  vm.begin(fan?'s':'t',p);
  if(!drag)return;
- gesture={id:e.pointerId,b,fan,span:max-min,origin:angle(p,fan),step:0,bend:0};
+ const origin=angle(p,fan),span=max-min;
+ const onArc=radius>=181&&radius<=247&&Math.abs(p.globalX-233)>=32;
+ const tap=onArc?min+Math.round(Math.max(0,Math.min(1,origin))*span):null;
+ gesture={id:e.pointerId,b,fan,span,origin,step:0,bend:0,tap,start:e.timeStamp,mode:current[2]};
  bezel.setPointerCapture(e.pointerId);
 };
 function track(e,release){
@@ -345,6 +351,14 @@ function track(e,release){
  if(Math.abs(delta-g.step)>=.6)g.step=Math.round(delta);
  p.steps=g.step;
  if(release){
+  if(drag&&!drag.axis&&g.tap!==null){
+   vm.move(p);
+   if(!drag.axis){
+    drag.axis='v';
+    const old=dialValue(g.fan);
+    p.steps=e.timeStamp-g.start<500&&current?.[2]===g.mode&&g.mode>0&&Number.isFinite(old)?g.tap-old:0;
+   }
+  }
   gesture=null;vm.finish(p);repaint();return;
  }
  vm.move(p);
@@ -362,8 +376,10 @@ $('.bl img').src=assets[art+'fan.png'];
 $('.br img').src=assets[art+'heat.png'];
 $('.powerKey img').src=assets[art+'power.png'];
 $('.powerKey').onclick=()=>vm.power();
-$('.tl').onclick=()=>{if(!vm.ac)vm.chart(6)};
-$('.tr').onclick=()=>vm.chart(7);
+$('.tl').onclick=$('.tr').onclick=e=>{
+ if(radiusOf(coords(e,bezel.getBoundingClientRect()))<gripRadius)
+  vm.chart(e.currentTarget.classList.contains('tl')?6:7);
+};
 function number(selector,value,color){
  const n=$(selector);
  n.textContent=value;n.style.color=color;

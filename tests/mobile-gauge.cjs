@@ -9,6 +9,44 @@ const path=require('node:path'),fs=require('node:fs'),assert=require('node:asser
   const errors=[];p.on('pageerror',err=>errors.push(err.message));
   await p.setContent(fs.readFileSync(path.resolve(__dirname,'../phone/app/src/main/assets/demo.html'),'utf8'));
   await p.waitForSelector('.room');
+  await p.evaluate(()=>{
+   const send=link.send;
+   window.commands=[];
+   link.send=body=>{
+    const q=JSON.parse(body);
+    if(q.op==='set')commands.push([q.k,q.x]);
+    send(body);
+   };
+  });
+  const scalePoint=(side,index,tick)=>p.evaluate(([side,index,tick])=>{
+    commands.length=0;
+    const marks=document.querySelectorAll('#ticks g')[side==='fan'?0:1].children;
+    const path=tick?marks[index]:document.querySelector('#'+side+'Path');
+    const at=tick ? .5 : index/(marks.length-1);
+    const pt=path.getPointAtLength(path.getTotalLength()*at).matrixTransform(path.getScreenCTM());
+    return [pt.x,pt.y,scrollY];
+  },[side,index,tick]);
+  async function tapScale(side,index,command,tick=false){
+   const [x,y,scroll]=await scalePoint(side,index,tick);
+   await p.touchscreen.tap(x,y);
+   await p.waitForFunction(()=>!writing&&!drag&&!draft);
+   assert.deepEqual(await p.evaluate(()=>commands),command?[command]:[],side+' '+index);
+   assert.equal(await p.evaluate(()=>scrollY),scroll);
+  }
+  async function interruptedScale(){
+   const client=await p.context().newCDPSession(p);
+   const [x,y]=await scalePoint('temp',16,true);
+   const touch=(type,...touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
+   for(const cancel of [true,false]){
+    await touch('touchStart',{x,y});
+    await touch('touchMove',{x,y:y+64});
+    if(!cancel)await touch('touchMove',{x,y});
+    await touch(cancel?'touchCancel':'touchEnd');
+    await p.waitForFunction(()=>!writing&&!drag&&!draft);
+    assert.deepEqual(await p.evaluate(()=>commands),[]);
+   }
+   await client.detach();
+  }
   async function check(ac){
    const issues=await p.evaluate(ac=>{
     const issues=[],visible=sel=>[...document.querySelectorAll(sel)].filter(n=>n.getClientRects().length);
@@ -70,12 +108,34 @@ const path=require('node:path'),fs=require('node:fs'),assert=require('node:asser
    }
    await p.setViewportSize({width:320,height:780});
    if(ac){
+    await tapScale('fan',0,['s',0],true);
+    await tapScale('temp',16,['t',32]);
+    await tapScale('temp',5,['t',21],true);
+    await tapScale('fan',2.6,['s',3]);
     await p.locator('.powerKey').tap();
     await p.waitForFunction(()=>document.querySelector('.powerText').textContent==='OFF');
+    await tapScale('temp',0,null);
     await check(ac);
     await p.locator('.powerKey').tap();
     await p.waitForFunction(()=>document.querySelector('.powerText').textContent==='ON');
+    await p.evaluate(()=>{conditioners[0][2]=5;window.airRefresh()});
+    await p.waitForFunction(()=>document.querySelectorAll('#ticks g:first-child path').length===3);
+    await tapScale('fan',0,['s',1],true);
+    await tapScale('fan',1,['s',2]);
    }else{
+    await interruptedScale();
+    await p.evaluate(()=>{writable=false});
+    await tapScale('temp',0,null);
+    await p.evaluate(()=>{writable=true});
+    await tapScale('fan',6,['S0',7],true);
+    await tapScale('fan',6,null);
+    await tapScale('temp',13.3,['t',18]);
+    await tapScale('temp',13.7,['t',19]);
+    await tapScale('temp',0,['t',5],true);
+    await tapScale('temp',20,['t',25]);
+    await tapScale('fan',8,['m',4]);
+    await tapScale('temp',8,null);
+    await tapScale('fan',0,['s',1]);
     await p.locator('#quick button').filter({hasText:'Турбо'}).tap();
     await p.waitForSelector('#turboClock:visible');
     for(const width of [320,360,375,393,412,450,600]){
@@ -91,6 +151,6 @@ const path=require('node:path'),fs=require('node:fs'),assert=require('node:asser
    await p.waitForSelector('.room');
   }
   assert.deepEqual(errors,[]);
-  console.log('Both gauges passed at 7 widths, long readings, labels, power ON/OFF, no duplicate buttons');
+  console.log('Both gauges passed at 7 widths, ticks, arc taps, long readings, labels, power ON/OFF, no duplicate buttons');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
