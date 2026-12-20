@@ -239,7 +239,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   });
   await stopped.setContent(src);await stopped.waitForSelector('.room');
   assert.equal(await stopped.locator('.gate').count(),0);
-  await stopped.locator('#home .refresh').click();
+  await stopped.locator('#home .room').click();
   assert.deepEqual(await stopped.evaluate(()=>events),['get','connect']);
   await stopped.evaluate(()=>airConnected(true));
   await stopped.waitForFunction(()=>events.length>2);

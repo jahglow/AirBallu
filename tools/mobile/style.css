@@ -10,7 +10,15 @@ button:focus-visible,summary:focus-visible{outline:2px solid #61beff;outline-off
 svg{display:block}button img{pointer-events:none}
 header,.sect,.subtitle,.setting,.metric,.state,.choices,.meta,.line,.legend,.axis,.devices{display:flex;align-items:center}
 header{gap:10px;min-height:62px}#home header{margin:5px 0 24px;gap:7px}#grouping[aria-pressed=true]{color:var(--ice);background:#21423f}
+#home{min-height:calc(100vh - 46px)}
 #home .heading{overflow-wrap:anywhere}
+#pullRefresh{position:fixed;top:0;left:50%;z-index:5;pointer-events:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--panel);box-shadow:0 3px 12px #0006;color:var(--muted);transform:translate(-50%,-55px);transition:transform .18s ease-out}
+#pullRefresh.pulling{transition:none;transform:translate(-50%,var(--offset))}
+#pullRefresh.ready,#pullRefresh.busy{color:var(--ice)}
+#pullRefresh.busy{transform:translate(-50%,16px)}
+#pullRefresh.busy svg{animation:refreshSpin .72s linear infinite}
+@keyframes refreshSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#pullRefresh{transition:none}#pullRefresh.busy svg{animation:none}}
 @media(max-width:350px){#home header{gap:4px}#home h1{font-size:25px}#home .tool{width:42px;height:42px}}#detail header{margin:0 0 6px}
 h1,h2,h3,p{margin:0;font-weight:600;letter-spacing:-.03em}
 h1{font-size:clamp(28px,8.35vw,36px)}h2{font-size:clamp(18px,5vw,23px)}h3{font-size:20px}

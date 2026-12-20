@@ -70,6 +70,7 @@ vm.schedule=function(c,ms){
 vm.receive=function(raw){
  let a;try{a=JSON.parse(raw)}catch(e){return}
  if(!a||a.id!==ticket||a.v!==1)return;
+ finishPull();
  if(a.link)routeLabel=a.link;
  if(timerPage.active())timerPage.update();
  if(a.u&&a.u===selected&&Number.isFinite(a.roomTemp))roomTemp=a.roomTemp;
@@ -101,6 +102,7 @@ vm.note=function(msg,color,keep){
  if(!keep)setTimeout(repaint,2350);
 };
 vm.fail=function(msg){
+ finishPull();
  if(!simulated&&online&&rows.length){
   writing=false;writable=false;this.dropRead();this.render();this.schedule(0,1300);
  }else controller.fail.call(this,msg);
@@ -125,11 +127,69 @@ window.airBack=goBack;
 all('.back').forEach(n=>n.onclick=goBack);
 $('.gear').onclick=()=>native('options');
 $('#vendor').onclick=()=>native(vm.ac?'hommyn':'firmware/'+selected);
-all('.refresh').forEach(n=>n.onclick=()=>{
+function manualRefresh(){
  if(stopped){native('connect');return}
- if(!writing&&!pendingChoice&&!draft){if(!simulated)native('refresh');vm.dropRead();vm.refresh();n.animate?.([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:420})}
+ if(!simulated)native('refresh');
+ vm.dropRead();vm.refresh();
+}
+const canRefresh=()=>!paused&&!writing&&!pendingChoice&&!draft;
+$('#detail .refresh').onclick=e=>{
+ if(!canRefresh())return;
+ manualRefresh();
+ e.currentTarget.animate?.([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:420});
+};
+const home=$('#home'),spinner=$('#pullRefresh'),pullThreshold=76;
+let pull=null,pullTimer,pullStarted=0;
+function resetPull(){
+ clearTimeout(pullTimer);
+ if(pull?.dy)repaint();
+ pull=null;pullStarted=0;
+ spinner.className='';
+ spinner.setAttribute('aria-hidden','true');
+}
+function finishPull(){
+ if(!pullStarted)return;
+ clearTimeout(pullTimer);
+ pullTimer=setTimeout(resetPull,Math.max(0,420-(performance.now()-pullStarted)));
+}
+function atListTop(){
+ return !home.hidden&&!selected&&scrollY<=0&&$('.shade').hidden&&canRefresh();
+}
+home.addEventListener('touchstart',e=>{
+ if(pull)resetPull();
+ if(pullStarted||e.touches.length!==1||!atListTop())return;
+ const p=e.touches[0];
+ pull={x:p.clientX,y:p.clientY,dy:0};
+},{passive:true});
+home.addEventListener('touchmove',e=>{
+ if(!pull)return;
+ if(roomDrag?.ready||e.defaultPrevented||!e.cancelable||e.touches.length!==1||!atListTop())return resetPull();
+ const p=e.touches[0],dy=p.clientY-pull.y,dx=Math.abs(p.clientX-pull.x);
+ if(!pull.dy&&Math.max(dx,Math.abs(dy))<=8)return;
+ if(dy<=dx)return resetPull();
+ e.preventDefault();
+ pull.dy=dy;
+ const progress=Math.min(1,dy/pullThreshold);
+ const extra=Math.min(12,Math.max(0,dy-pullThreshold)*.15);
+ spinner.className=progress===1?'pulling ready':'pulling';
+ spinner.style.setProperty('--offset',(-48+64*progress+extra)+'px');
+ spinner.firstElementChild.style.transform='rotate('+progress*270+'deg)';
+},{passive:false});
+home.addEventListener('touchcancel',()=>{if(pull)resetPull()});
+home.addEventListener('touchend',()=>{
+ if(!pull)return;
+ const ready=pull.dy>=pullThreshold&&atListTop();
+ resetPull();
+ if(!ready)return;
+ pullStarted=performance.now();
+ spinner.className='busy';
+ spinner.firstElementChild.style.transform='';
+ spinner.setAttribute('aria-hidden','false');
+ pullTimer=setTimeout(resetPull,10000);
+ manualRefresh();
 });
 window.airConnected=live=>{
+ finishPull();
  stopped=!live;
  if(!live)writable=false;
  if(timerPage.active())timerPage.update();
@@ -138,6 +198,7 @@ window.airConnected=live=>{
 window.airRefresh=()=>{if(!writing&&!draft&&!pendingChoice){vm.dropRead();vm.ask({op:'get'})}};
 window.airPause=()=>{
  if(paused)return;
+ resetPull();
  paused=true;writable=false;clearTimeout(poll);clearTimeout(noteTimer);clearTimeout(choiceTimer);
  setTurbo();
  pendingChoice=null;drag=draft=null;gesture=null;cleanupDrag();vm.dropRead();
@@ -225,7 +286,7 @@ $('#grouping').onclick=()=>{
 };
 groupingButton();
 function renderHome(){
- if(roomDrag)return;
+ if(roomDrag||pull?.dy)return;
  const br=vm.ac?other:rows,air=vm.ac?rows:other;
  const allRows=br.concat(air),total=allRows.length,live=allRows.filter(r=>r[2]>=0).length;
  $('#connection').innerHTML='<i class="dot" style="background:'+(live?'var(--ice)':'var(--hot)')+'"></i>'+
@@ -595,6 +656,7 @@ function lookup(){
  }).join('')||'<p class="empty">Модель не найдена</p>';
 }
 function catalogScreen(){
+ resetPull();
  $('#home').hidden=true;$('#models').hidden=false;$('#query').value='';window.scrollTo(0,0);lookup();
 }
 $('#query').oninput=lookup;
@@ -603,7 +665,7 @@ function paint(){
  frame=0;if(!$('#models').hidden||timerPage.active())return;
  const show=!!(current&&selected);
  const key=show?selected:'home';
- if(screenKey!==key){screenKey=key;dataKey=chartKey='';window.scrollTo(0,0)}
+ if(screenKey!==key){resetPull();screenKey=key;dataKey=chartKey='';window.scrollTo(0,0)}
  $('#home').hidden=show;$('#detail').hidden=!show;
  if(show){dial();controls();renderPlot()}else renderHome();
 }
