@@ -135,21 +135,21 @@ public class ProtocolTest {
         Unit u=Unit.parse("Офис",LINK);
         Hub h=new Hub(Collections.singletonList(u));
         h.history=(key,metric,tick)->copy.chart("room",metric,1001);
-        String result=h.handle(new JSONObject().put("v",1).put("id","810").put("op","history").put("d",u.id).put("z",0).toString());
+        String result=h.phone(new JSONObject().put("v",1).put("id","810").put("op","history").put("d",u.id).put("z",0).toString());
         assertTrue(result.getBytes(StandardCharsets.UTF_8).length<=1024);
         assertEquals(800,new JSONObject(result).getInt("now"));
         JSONObject request=new JSONObject().put("v",1).put("id","811").put("op","history").put("d",u.id).put("z",5);
-        String panel=h.handle(request.toString());
+        String panel=h.phone(request.toString());
         assertTrue(panel.getBytes(StandardCharsets.UTF_8).length<=1024);
         JSONObject packet=new JSONObject(panel);
         assertEquals(750,packet.getJSONObject("a").getJSONArray("h").getInt(23));
         assertEquals(8,packet.getJSONObject("b").getJSONArray("h").getInt(23));
         assertEquals(9,packet.getJSONObject("b").getInt("now"));
-        packet=new JSONObject(h.handle(request.put("z",6).toString()));
+        packet=new JSONObject(h.phone(request.put("z",6).toString()));
         assertEquals(750,packet.getJSONObject("a").getJSONArray("h").getInt(23));
         assertEquals(165,packet.getJSONObject("b").getJSONArray("h").getInt(23));
         assertEquals(170,packet.getJSONObject("b").getInt("now"));
-        assertNull(h.handle(request.put("z",8).toString()));
+        assertNull(h.phone(request.put("z",8).toString()));
     }
     @Test public void particlesInOneBoundedReply() throws Exception {
         Unit room=Unit.parse("Офис",LINK);
@@ -169,7 +169,7 @@ public class ProtocolTest {
                 t.put("city",2000-i*60,9998,9999);
             }
             times.clear();
-            String result=hub.handle(query);
+            String result=hub.phone(query);
             assertNotNull(result);assertTrue(result.getBytes(StandardCharsets.UTF_8).length<=1024);
             assertEquals(1,times.size());
             JSONObject reply=new JSONObject(result);assertEquals(7,reply.getInt("z"));
@@ -183,12 +183,12 @@ public class ProtocolTest {
         List<Unit> rooms=new ArrayList<>();
         for(int i=1;i<=4;i++) rooms.add(Unit.parse("Большая детск"+i,LINK.replace("11:22","1"+i+":22")));
         Hub hub=new Hub(rooms);
-        String raw=hub.handle("{\"v\":1,\"id\":\"1\",\"op\":\"get\"}");
+        String raw=hub.handle("{\"v\":2,\"id\":\"1\",\"op\":\"get\"}");
         assertTrue(raw.getBytes(StandardCharsets.UTF_8).length<1024);
         assertFalse(raw.contains("00010203")); assertFalse(raw.contains("112233445566"));
         assertEquals(4,new JSONObject(raw).getJSONArray("r").length());
         assertNull(hub.handle("invalid"));
-        assertNull(hub.handle("{\"v\":1,\"id\":\"abc\",\"op\":\"get\"}"));
+        assertNull(hub.handle("{\"v\":2,\"id\":\"abc\",\"op\":\"get\"}"));
         assertEquals("locked",hub.change(rooms.get(0).id,"s",3,2));
         hub.enable(true); assertEquals("offline",hub.change(rooms.get(0).id,"s",3,2));
         hub.close();

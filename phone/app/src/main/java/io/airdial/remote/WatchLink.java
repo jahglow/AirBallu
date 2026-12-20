@@ -57,7 +57,8 @@ final class WatchLink implements AutoCloseable {
             final boolean ac=query.optInt("a",0)==1;
             final String selected=query.optString("u","");
             final boolean waitForRooms="get".equals(operation);
-            if(!"history".equals(operation))main.post(()->{if(!closed&&current==device)demand.run();});
+            if(!Integer.valueOf(Hub.WATCH_VERSION).equals(query.opt("v"))||!("get".equals(operation)||"set".equals(operation)))return;
+            main.post(()->{if(!closed&&current==device)demand.run();});
             worker.execute(() -> {
                 if(closed || current!=device) return;
                 // Let cached LAN endpoints send the first report before replying on a cold open.

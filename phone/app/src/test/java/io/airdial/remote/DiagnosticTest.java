@@ -44,7 +44,7 @@ public class DiagnosticTest {
         for(int i=1;i<=4;i++)rooms.add(Unit.parse("寝".repeat(31)+i,LINK.replace("11",i+"1")));
         char[] pass="temporary password".toCharArray();
         Hub hub=new Hub(Backup.decode(Backup.encode(rooms,pass),pass));
-        String data=hub.handle("{\"v\":1,\"id\":\"123456789012345678\",\"op\":\"get\"}");
+        String data=hub.handle("{\"v\":2,\"id\":\"123456789012345678\",\"op\":\"get\"}");
         assertNotNull(data);assertTrue(data.getBytes(StandardCharsets.UTF_8).length<=1024);
         assertTrue(data.contains(rooms.get(3).name));hub.close();
     }

@@ -6,6 +6,7 @@ import org.json.*;
 
 /** Shared API for the phone UI and the authenticated Wear Engine receiver. */
 final class Hub {
+    static final int WATCH_VERSION=2;
     volatile List<Channel> units;
     interface History {
         JSONObject read(String id,int index,long tick) throws JSONException;
@@ -19,7 +20,7 @@ final class Hub {
     private int revision;
     private String cachedRoom;
     private long cachedMinute,cachedVersion;
-    private JSONArray cachedCharts;
+    private JSONArray cachedCharts,cachedProjection;
     private JSONArray charts(String room) throws JSONException {
         long minute=System.currentTimeMillis()/Timeline.INTERVAL,version=history.version();
         if(room.equals(cachedRoom)&&minute==cachedMinute&&version==cachedVersion)return cachedCharts;
@@ -40,6 +41,7 @@ final class Hub {
             data.put(values.toString());
         }
         cachedRoom=room;cachedMinute=minute;cachedVersion=version;
+        cachedProjection=null;
         return cachedCharts=data.put(source);
     }
     private static void append(StringBuilder out,int value,int metric){
@@ -155,10 +157,11 @@ final class Hub {
         try {
             JSONObject q=new JSONObject(raw);
             String id=q.getString("id");
-            if(!id.matches("[0-9]{1,18}") || q.getInt("v")!=1) return null;
+            int version=phone?1:WATCH_VERSION;
+            if(!id.matches("[0-9]{1,18}") || !Integer.valueOf(version).equals(q.opt("v"))) return null;
             String error="";
             boolean ac=q.optInt("a",0)==1;
-            if("history".equals(q.getString("op"))) {
+            if(phone&&"history".equals(q.getString("op"))) {
                 if(history==null) return null;
                 int index=q.getInt("z");
                 if(index<0 || index>7) return null;
@@ -188,7 +191,7 @@ final class Hub {
                 }
             } else if(!"get".equals(q.getString("op"))) return null;
             JSONArray rows=new JSONArray();
-            JSONObject reply=new JSONObject().put("v",1).put("w",enabled()?1:0).put("e",error);
+            JSONObject reply=new JSONObject().put("v",version).put("w",enabled()?1:0).put("e",error);
             String single=q.optString("u","");
             boolean lists=single.isEmpty() && q.optInt("l",0)==1;
             boolean badges=q.optInt("b",0)==1;
@@ -229,7 +232,7 @@ final class Hub {
                     previousPage=page;
                     revision=revision==Integer.MAX_VALUE?1:revision+1;
                 } else if(q.optInt("c",0)==revision) {
-                    return new JSONObject().put("v",1).put("id",id).put("n",revision).toString();
+                    return new JSONObject().put("v",version).put("id",id).put("n",revision).toString();
                 }
                 reply.put("c",revision);
             }
@@ -242,11 +245,12 @@ final class Hub {
                 reply.put("acChart",history.acChart(single,System.currentTimeMillis()/Timeline.INTERVAL));
             if(history!=null && !ac && !single.isEmpty() && rows.length()==1 && (phone||read==1)
                     && q.optInt("h",0)==1 && "get".equals(q.optString("op"))){
-                // The caller already painted the cached dial. Attach this room only,
-                // outside the revision, and fall back to per-page reads if oversized.
-                String packed=reply.put("h",charts(single)).toString();
-                if(phone||packed.getBytes(StandardCharsets.UTF_8).length<=1024)return packed;
-                reply.remove("h");
+                JSONArray historyRows=charts(single);
+                if(phone)return reply.put("h",historyRows).toString();
+                if(cachedProjection==null)cachedProjection=WatchCharts.project(historyRows);
+                String projected=reply.put("g",cachedProjection).toString();
+                if(projected.getBytes(StandardCharsets.UTF_8).length<=1024)return projected;
+                reply.remove("g");
             }
             String result=reply.toString();
             return phone||result.getBytes(StandardCharsets.UTF_8).length<=1024?result:null;

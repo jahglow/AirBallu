@@ -165,12 +165,12 @@ public class LoopbackTest {
             d.handshake(channel,15,2);
             hub.reorder(Arrays.asList(second,first));
             assertSame(channel,hub.units.get(1));assertEquals(2,channel.index);assertTrue(channel.connected());
-            assertEquals("two",new JSONObject(hub.handle("{\"v\":1,\"id\":\"1\",\"op\":\"get\"}"))
+            assertEquals("two",new JSONObject(hub.handle("{\"v\":2,\"id\":\"1\",\"op\":\"get\"}"))
                 .getJSONArray("r").getJSONArray(0).getString(0));
             hub.enable(true);
             d.emit("0102");d.emit("2249001500");d.emit("1c01");
             for(int i=0;i<3;i++)assertEquals(0,d.receive()[1]);
-            String request="{\"v\":1,\"id\":\"10\",\"op\":\"get\",\"u\":\"one\",\"f\":1}";
+            String request="{\"v\":2,\"id\":\"10\",\"op\":\"get\",\"u\":\"one\",\"f\":1}";
             JSONObject detail=new JSONObject(hub.handle(request));
             assertEquals(1,detail.getJSONArray("r").length());
             assertEquals("[73,21,1]",detail.getJSONArray("f").toString());
@@ -225,7 +225,7 @@ public class LoopbackTest {
                 assertTrue(trace.contains("HELLO_SENT "+i));assertTrue(trace.contains("STATE_RECEIVED "+i));
             }
             hub.enable(true);
-            String cmd="{\"v\":1,\"id\":\"100\",\"op\":\"set\",\"d\":\"u1\",\"k\":\"s\",\"x\":7,\"old\":2}";
+            String cmd="{\"v\":2,\"id\":\"100\",\"op\":\"set\",\"d\":\"u1\",\"k\":\"s\",\"x\":7,\"old\":2}";
             Future<String> reply=worker.submit(()->hub.handle(cmd));
             devices[1].next("0f07",true);
             JSONObject snapshot=new JSONObject(reply.get(2,TimeUnit.SECONDS));

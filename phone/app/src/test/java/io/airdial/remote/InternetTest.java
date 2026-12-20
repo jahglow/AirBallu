@@ -35,7 +35,7 @@ public class InternetTest {
             JSONObject list=new JSONObject(h.phone(get));
             assertEquals(1,list.getInt("w"));
             assertEquals(173,list.getJSONArray("o").getJSONArray(0).getInt(6));
-            assertFalse(h.handle(get).contains("link"));
+            assertFalse(h.handle(new JSONObject(get).put("v",2).toString()).contains("link"));
             assertFalse(Trace.report(36,22,2).contains(CloudWire.prefix(root.unit)));
             c.receive("error/connection","true",false);
             assertFalse(c.connected());assertSame(root,root.route());
@@ -57,7 +57,7 @@ public class InternetTest {
         assertFalse(call.isDone());
         c.receive("temperature","23",false);
         assertEquals("",new JSONObject(call.get(1,TimeUnit.SECONDS)).getString("e"));
-        hub.handle(set);assertTrue(sent.isEmpty());
+        assertNotNull(hub.handle(new JSONObject(set).put("v",2).toString()));assertTrue(sent.isEmpty());
         assertEquals("stale",hub.change(root.unit.id,"t",24,21));
         CompletableFuture<String> second=CompletableFuture.supplyAsync(()->hub.change(root.unit.id,"t",24,23));
         assertEquals("temperature=24",sent.poll(2,TimeUnit.SECONDS));
@@ -94,14 +94,15 @@ public class InternetTest {
             c.receive("time","502",false);
             JSONObject unchanged=new JSONObject(hub.phone(req+",\"c\":"+updated.getInt("c")+"}"));
             assertTrue(unchanged.has("n"));
-            JSONObject watch=new JSONObject(hub.handle(req+"}"));
+            JSONObject request=new JSONObject(req+"}").put("v",2);
+            JSONObject watch=new JSONObject(hub.handle(request.toString()));
             assertTrue(watch.getInt("turbo")>=501&&watch.getInt("turbo")<=503);
             assertFalse(watch.has("link"));
-            assertTrue(new JSONObject(hub.handle(req+",\"c\":"+watch.getInt("c")+"}")).has("n"));
-            assertFalse(new JSONObject(hub.handle("{\"v\":1,\"id\":\"8\",\"op\":\"get\",\"l\":1}")).has("turbo"));
+            assertTrue(new JSONObject(hub.handle(request.put("c",watch.getInt("c")).toString())).has("n"));
+            assertFalse(new JSONObject(hub.handle("{\"v\":2,\"id\":\"8\",\"op\":\"get\",\"l\":1}")).has("turbo"));
             c.receive("mode","1",false);
             assertFalse(new JSONObject(hub.phone(req+"}")).has("turbo"));
-            assertFalse(new JSONObject(hub.handle(req+"}")).has("turbo"));
+            assertFalse(new JSONObject(hub.handle(request.toString())).has("turbo"));
         }finally{hub.close();}
     }
     @Test public void fieldsAndBounds(){

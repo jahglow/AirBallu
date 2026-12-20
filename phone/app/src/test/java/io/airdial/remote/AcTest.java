@@ -14,7 +14,7 @@ public class AcTest {
     private static final Unit ac=Unit.parse("",LINK);
     private static final Unit supply=new Unit("23456789","Зал","123456789abd",new byte[16]);
     private static JSONObject list(Hub hub,int group)throws Exception{
-        return new JSONObject(hub.handle(new JSONObject().put("v",1).put("op","get").put("id","77").put("a",group).toString()));
+        return new JSONObject(hub.handle(new JSONObject().put("v",2).put("op","get").put("id","77").put("a",group).toString()));
     }
     @Test public void typedStorageAndOldFormat()throws Exception{
         assertTrue(ac.ac());assertEquals("Зал",ac.name);assertEquals(ac.name,Unit.roomFromLink(LINK));
@@ -127,7 +127,7 @@ public class AcTest {
         try(LoopbackTest.Device device=new LoopbackTest.Device();LoopbackTest.Device breezer=new LoopbackTest.Device()){
             Channel c=hub.units.get(1);
             breezer.handshake(hub.units.get(0),15,4);device.handshake(c,20,2);
-            JSONObject query=new JSONObject().put("v",1).put("op","get").put("id","1001")
+            JSONObject query=new JSONObject().put("v",2).put("op","get").put("id","1001")
                 .put("a",1).put("u",ac.id).put("f",1);
             JSONObject first=new JSONObject(hub.handle(query.toString()));
             query.put("c",first.getInt("c")).put("id","1002");
@@ -161,12 +161,12 @@ public class AcTest {
         Channel c=hub.units.get(0);
         try(LoopbackTest.Device device=new LoopbackTest.Device()){
             device.handshake(c,20,1);
-            JSONObject query=new JSONObject().put("v",1).put("op","get").put("id","45")
+            JSONObject query=new JSONObject().put("v",2).put("op","get").put("id","45")
                 .put("a",1).put("u",ac.id).put("j",1);
             JSONObject first=new JSONObject(hub.handle(query.toString()));
             assertEquals(1,first.getJSONArray("r").getJSONArray(0).getInt(3));
             query.put("j",2).put("id","46");
-            assertEquals(1,new JSONObject(hub.phone(query.toString())).getJSONArray("r").getJSONArray(0).getInt(3));
+            assertEquals(1,new JSONObject(hub.phone(new JSONObject(query.toString()).put("v",1).toString())).getJSONArray("r").getJSONArray(0).getInt(3));
             assertTrue(c.connected());
             device.emit("0f03");device.receive();
             JSONObject updated=new JSONObject(hub.handle(query.toString()));
@@ -184,7 +184,7 @@ public class AcTest {
         }
         Hub hub=new Hub(rooms);
         try{
-            JSONObject q=new JSONObject().put("v",1).put("op","get").put("id","112233445566778899").put("l",1);
+            JSONObject q=new JSONObject().put("v",2).put("op","get").put("id","112233445566778899").put("l",1);
             String raw=hub.handle(q.toString());
             assertTrue(raw.getBytes(StandardCharsets.UTF_8).length<=1024);
             JSONObject pages=new JSONObject(raw);
@@ -209,7 +209,7 @@ public class AcTest {
         Channel c=hub.units.get(0);
         try(LoopbackTest.Device device=new LoopbackTest.Device()){
             device.handshake(c,20,2);
-            JSONObject q=new JSONObject().put("v",1).put("op","get").put("id","900").put("l",1).put("b",1);
+            JSONObject q=new JSONObject().put("v",2).put("op","get").put("id","900").put("l",1).put("b",1);
             JSONObject base=new JSONObject(hub.handle(q.toString()));
             assertEquals(0,base.getJSONArray("o").getJSONArray(0).getInt(7));
             q.put("c",base.getInt("c"));
@@ -231,7 +231,7 @@ public class AcTest {
     @Test public void onlyInstalledGroupsAreListed()throws Exception{
         for(Unit u:List.of(supply,ac)){
             Hub single=new Hub(List.of(u));
-            JSONObject q=new JSONObject().put("v",1).put("op","get").put("id","812").put("l",1);
+            JSONObject q=new JSONObject().put("v",2).put("op","get").put("id","812").put("l",1);
             JSONObject groups=new JSONObject(single.handle(q.toString()));
             assertEquals(u.ac()?0:1,groups.getJSONArray("r").length());
             assertEquals(u.ac()?1:0,groups.getJSONArray("o").length());single.close();
@@ -252,7 +252,7 @@ public class AcTest {
             assertArrayEquals(new int[]{4,2,160,16},c.sample());
             send(d,c,"O",0,4,"0100");
             // One P2P request covers both the mode and the new target.
-            JSONObject q=new JSONObject().put("v",1).put("op","set").put("a",1).put("d",ac.id)
+            JSONObject q=new JSONObject().put("v",2).put("op","set").put("a",1).put("d",ac.id)
                 .put("u",ac.id).put("id","456").put("k","t3").put("old",16).put("x",23);
             CompletableFuture<String> reply=CompletableFuture.supplyAsync(()->hub.handle(q.toString()));
             d.next("0103",true);d.next("021700",true);
@@ -314,7 +314,7 @@ public class AcTest {
             assertEquals(4,(int)memory.get(ac.id));assertEquals("stale",c.change("O",0,4));
             send(d,c,"O",1,0,"0104");send(d,c,"O",0,4,"0100");
             assertEquals("",c.change("L",5,4));send(d,c,"O",1,0,"0105");
-            assertNull(hub.handle(new JSONObject().put("id","12").put("v",1).put("op","set")
+            assertNull(hub.handle(new JSONObject().put("id","12").put("v",2).put("op","set")
                 .put("d",ac.id).put("k","s").put("old",0).put("x",1).toString()));
             assertEquals("stale",c.change("A",3,0));
             send(d,c,"O",0,5,"0100");send(d,c,"A",3,0,"0103");
