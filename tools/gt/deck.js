@@ -1,6 +1,7 @@
 import router from '@system.router';
 __helpers__
 var session,active,unit,commands,originX,originY;
+__ARC__
 __hints__
 __source__
 __settings__
@@ -115,6 +116,12 @@ export default {
         countdown(this);
         __dial__
         if(this.screen!==1||this.ac)refreshSettings(this);
+    },
+    dialTap:function(e){
+        if(!active||this.screen!==1||drag||draft||writing||Date.now()-lastSwipe<140)return;
+        if(!scaleTap(this,e.globalX,e.globalY)&&e.globalY<__SPLIT__){
+            if(e.globalX<__MID__)this.airChart();else this.particleChart();
+        }
     },
     airChart:function(){if(Date.now()-lastSwipe>180)this.chart(6);},
     particleChart:function(){if(Date.now()-lastSwipe>180)this.chart(7);},

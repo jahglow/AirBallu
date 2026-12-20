@@ -10,5 +10,6 @@ module.exports=function lists(width,fit,scrollHeader=true){
     display,rowHeight:fit?117:px(113),visibleRows:3,contentWidth:fit?372:px(scrollHeader?368:388),
     headerHeight:scrollHeader?px(54)+px(32):0,back:'menuSwipe'
   });
+  settings.display=display;
   return {devices,settings};
 };

@@ -400,9 +400,9 @@ const history=hml.match(/<swiper [^>]*on:change="chartChanged"[^>]*>[\s\S]*?<\/s
 assert.ok(history,'History swiper missing');
 assert.match(history,/vertical="true"/);
 assert.match(history,/index="{{chartIndex}}"/);
-assert.match(hml,/on:click="particleChart"/);
+assert.equal(hml.split('on:click="dialTap"').length-1,6);
 assert.equal(hml.split('on:swipe="inspectSwipe"').length-1,2);
-assert.match(hml,/<div class="readForward" on:swipe="inspectSwipe" on:click="particleChart">/);
+assert.match(hml,/<div class="readForward" on:swipe="inspectSwipe" on:click="dialTap">/);
 assert.doesNotMatch(hml,/on:swipe="exitDial"/);
 assert.doesNotMatch(history,/<canvas\b|plotBase/);
 const pages=[...history.matchAll(/<stack\b[^>]*>([\s\S]*?)<\/stack>/g)];

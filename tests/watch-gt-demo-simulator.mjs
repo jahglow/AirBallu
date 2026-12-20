@@ -270,6 +270,12 @@ async function control(label,action,screen='dial'){
   await capture(label,false);
   if(!changed||!reply)result.issues.push('No visual change or reply for '+label);
 }
+async function arcTap(label,x,y){
+  const from=log.length;
+  await control(label,()=>press(x,fit?Math.round((36+y*408/466)*466/480):y));
+  assert(!seen('history','show',from)&&!seen('settings','show',from));
+  assert.equal((log.slice(from).match(/AB\d+ dial reply/g)||[]).length,1);
+}
 async function checkConnected(){
   await until(()=>latest&&seen('start','ready'),'start ready');
   await wait(450);
@@ -417,7 +423,7 @@ async function checkIdle(){
     const settled=hash(latest);
     await wait(2140);
     await capture('scroll-idle',false);
-    if([1000051,1000053].includes(config.app.version.code)){
+    if([1000051,1000053,1000055].includes(config.app.version.code)){
       assert.notEqual(hash(latest),settled,'Settings rail did not hide');
       const hidden=hash(latest);
       await wait(600);
@@ -576,6 +582,10 @@ async function drive(){
           await drag(139,299,192,297);await wait(350);await capture('short-horizontal',false);
           if(seen('rooms','show',from)||seen('history','show',from))result.issues.push('Short horizontal drag navigated');
         }
+        if(config.app.version.code>=1000054){
+          await arcTap('breezer-tick-speed-7',62,126);
+          await arcTap('breezer-arc-12',438,304);
+        }
         await control('breezer-speed',()=>drag(135,300,config.app.version.code>=1000031?159:135,262));
         await page('history-air','history',()=>press(142,141));
         if(config.app.version.code>=1000027){
@@ -604,6 +614,10 @@ async function drive(){
         });
       }
       if(ac&&i===1){
+        if(config.app.version.code>=1000054){
+          await arcTap('ac-arc-speed-1',31,312);
+          await arcTap('ac-tick-30',368,83);
+        }
         await control('ac-nursery-temperature',()=>drag(328,290,config.app.version.code>=1000031?313:328,270));
         await page('ac-nursery-settings','settings',left);
         if(config.app.version.code>=1000029){
@@ -654,7 +668,7 @@ finally{
   if(result.configured!==heap)result.issues.push('Unexpected heap limit');
   if(!finished)result.issues.push('Incomplete demo at '+stage);
   if(result.exited?.code!==0)result.issues.push('Simulator did not exit cleanly');
-  result.ok=finished&&result.controls.length===(fastScroll||exitRoot||exitDemo||retry||idle||slides||stress||filters||returns||fixture?0:config.app.version.code>=1000040?6:5)&&result.issues.length===0&&result.samples.length>0;
+  result.ok=finished&&result.controls.length===(fastScroll||exitRoot||exitDemo||retry||idle||slides||stress||filters||returns||fixture?0:config.app.version.code>=1000054?10:config.app.version.code>=1000040?6:5)&&result.issues.length===0&&result.samples.length>0;
   if(!result.ok)process.exitCode=1;
   if(!result.ok)fs.writeFileSync(out+'/simulator.log',log);
   result.logHints=[...new Set(log.match(/(?:load|run|parse|file|read|execute|eval|use) (?:js|bc|snapshot|bytecode)\b|\b(?:app|home|index)\.(?:bc|js)\b/gi)||[])];

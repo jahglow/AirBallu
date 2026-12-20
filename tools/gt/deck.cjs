@@ -14,14 +14,14 @@ module.exports=function deck(files,prefix,list,paired=false){
   const main=name=>between(page(name,'hml'),'<div class="root">','\n</div>\n')+'\n</div>';
   const dial=main('dial').replace('<div class="root">',`<div class="root" style="border-radius: {{flat?'0px':'${Math.round(width/2)}px'}};">`).replace('screen === 1','ac || screen < 3')
     .replace('<div class="touch">',`<div class="inspect" on:touchstart="inspectStart" on:touchend="inspectEnd">
-              <div class="readHalf" grab:swipe="inspectSwipe" on:click="airChart"></div>
-              <div class="readMiddle" on:swipe="inspectSwipe" on:click="airChart"></div>
-              <div class="readForward" on:swipe="inspectSwipe" on:click="particleChart"></div>
+              <div class="readHalf" grab:swipe="inspectSwipe" on:click="dialTap"></div>
+              <div class="readMiddle" on:swipe="inspectSwipe" on:click="dialTap"></div>
+              <div class="readForward" on:swipe="inspectSwipe" on:click="dialTap"></div>
             </div>
             <div class="touch">`)
-    .replace('<div class="half"', '<div class="edgeControl" grab:swipe="leftSwipe" on:touchstart="leftStart" on:touchmove="move" on:touchend="finish"></div><div class="half"')
+    .replace('<div class="half"', '<div class="edgeControl" on:click="dialTap" grab:swipe="leftSwipe" on:touchstart="leftStart" on:touchmove="move" on:touchend="finish"></div><div class="half"')
     .replace('<div class="half" on:click="particleChart"', '<div class="tempHalf" on:click="particleChart"')
-    .replace(/on:click="(?:airChart|particleChart)" on:swipe="(left|right)Swipe"/g,'on:swipe="$1Swipe"');
+    .replace(/on:click="(?:airChart|particleChart)" on:swipe="(left|right)Swipe"/g,'on:click="dialTap" on:swipe="$1Swipe"');
   const settings=main('settings').replace('class="root"','class="panels"').replace('screen === 3','screen !== 4 && (ac || screen !== 1)')
     .replace(/<text class="message".*<\/text>/,'')
     .replace(/<list class="menu">[\s\S]*?<\/list>/,'__rows__')
@@ -105,7 +105,10 @@ function requestPair(view,q){requestDemo(view,q);}
   files[key('rooms','js')]=page('rooms','js').replace("go('dial');","go(this.ac?'climate':'dial');");
   for(const name of ['dial','climate']){
     const ac=name==='climate';
-    let html=layout,js=code.replace('this.ac=!!session.ac;','')
+    const ticks=require('../watch-ui/arc-scale.cjs')(width,list.display.height,ac,files,prefix);
+    let html=layout.replace('<div class="face">',ticks.html+'<div class="face">');
+    let js=code.replace('__ARC__',ticks.runtime).replace('__MID__',String(width/2))
+      .replace('__SPLIT__',String(list.display.height===480?264:Math.round(width*260/466))).replace('this.ac=!!session.ac;','')
       .replace('flat:false,ac:false','flat:false,ac:'+ac)
       .replace(/\b(?:this|view)\.ac\b/g,String(ac))
       .replace('return ac ? acOptions(r[2]) : options(r);',ac?'return acOptions(r[2]);':'return options(r);');
@@ -150,6 +153,11 @@ function requestPair(view,q){requestDemo(view,q);}
         .replace("speedFont:'72px',",'')
         .replace(/this\.speedFont = false&&s===0 [^;]*;/,'');
     }
+    if(ac){
+      js=js.replace('speedFont:', 'fanOnly:false,speedFont:')
+        .replace('this.left = s > 0 ? Math.round(s * 100 / 3) : 0;',`this.fanOnly=(current[2]||current[5])===5;
+            this.left=s>0?this.fanOnly?(s-1)*50:Math.round(s*100/3):0;`);
+    }else js=js.replace('Math.round(Math.min(9,s) * 100 / 9)','Math.round((Math.min(9,s)-1)*100/8)');
     js=js.replace('actions:[]',ac?'menuRows:[],actionCount:0':'menuRows:[],filterRows:[],actionCount:0');
     html=html.replace('__rows__',require('../watch-ui/settings-rows.cjs')(ac));
     html=html.replace(/style="width: {{ac \? '(\d+px)' : '(\d+px)'}}; left: {{ac \? '(\d+px)' : '(\d+px)'}};"/, ac?'style="width: $1; left: $3;"':'style="width: $2; left: $4;"')
@@ -176,7 +184,7 @@ function requestPair(view,q){requestDemo(view,q);}
     files[key(name,'css')]=styles(html)
       .replace(/^\.touch .*$/m,scale('.touch { width:466px; height:206px; top:260px; flex-direction:row; }'))
       .replace(/^\.half .*$/m,scale('.edgeControl { width:116px; height:206px; }\n.half { width:117px; height:206px; }\n.tempHalf { width:233px; height:206px; }'))+
-      scale('.inspect { width:466px; height:260px; flex-direction:row; }\n.readHalf { width:94px; height:260px; }\n.readMiddle { width:139px; height:260px; }\n.readForward { flex:1; height:260px; }\n')+(rail?rail.css:'')+(ac?'':charts.css);
+      scale('.inspect { width:466px; height:260px; flex-direction:row; }\n.readHalf { width:94px; height:260px; }\n.readMiddle { width:139px; height:260px; }\n.readForward { width:233px; height:260px; }\n')+ticks.css+(rail?rail.css:'')+(ac?'':charts.css);
   }
   for(const name of ['history','settings'])for(const ext of ['js','hml','css'])delete files[key(name,ext)];
   for(const file of Object.keys(files)){
